@@ -1,0 +1,13 @@
+{"family": "cidr-written", "about": "Networks written: the address as its format writes it, a slash, and the prefix length in decimal, host bits as given.", "cases": [
+{"id": "cidr-written.v4.1", "format": "cidr4", "value": {"address": "00000000", "prefix_length": 0}, "written": "0.0.0.0/0"},
+{"id": "cidr-written.v4.2", "format": "cidr4", "value": {"address": "c0000200", "prefix_length": 24}, "written": "192.0.2.0/24"},
+{"id": "cidr-written.v4.3", "format": "cidr4", "value": {"address": "c0000201", "prefix_length": 24}, "written": "192.0.2.1/24"},
+{"id": "cidr-written.v4.4", "format": "cidr4", "value": {"address": "ffffffff", "prefix_length": 32}, "written": "255.255.255.255/32"},
+{"id": "cidr-written.v4.5", "format": "cidr4", "value": {"address": "0a000000", "prefix_length": 8}, "written": "10.0.0.0/8"},
+{"id": "cidr-written.v6.1", "format": "cidr6", "value": {"address": "00000000000000000000000000000000", "prefix_length": 0}, "written": "::/0"},
+{"id": "cidr-written.v6.2", "format": "cidr6", "value": {"address": "20010db8000000000000000000000000", "prefix_length": 32}, "written": "2001:db8::/32"},
+{"id": "cidr-written.v6.3", "format": "cidr6", "value": {"address": "20010db8000000000000000000000001", "prefix_length": 32}, "written": "2001:db8::1/32"},
+{"id": "cidr-written.v6.4", "format": "cidr6", "value": {"address": "00000000000000000000ffffc0000200", "prefix_length": 120}, "written": "::ffff:192.0.2.0/120"},
+{"id": "cidr-written.v6.5", "format": "cidr6", "value": {"address": "ffffffffffffffffffffffffffffffff", "prefix_length": 128}, "written": "ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff/128"},
+{"id": "cidr-written.v6.6", "format": "cidr6", "value": {"address": "20010db8000000010000000000000000", "prefix_length": 48}, "written": "2001:db8:0:1::/48"}
+]}
