@@ -157,5 +157,9 @@
 {"id": "reference-options.iri.12", "format": "iri-reference", "options": {"allow_fragment": false}, "input": "s:\udb80\udc00", "refused": {"reason": "PRIVATE_USE", "index": 2}},
 {"id": "reference-options.iri.13", "format": "iri-reference", "options": {"schemes": ["https"]}, "input": "ss:x", "refused": {"constraint": "schemes"}},
 {"id": "reference-options.iri.14", "format": "iri-reference", "options": {"allow_relative": false}, "input": "ss:x", "accepted": {"path": "x", "relative": false, "scheme": "ss"}},
-{"id": "reference-options.iri.15", "format": "iri-reference", "options": {"allow_fragment": false}, "input": "ss:x", "accepted": {"path": "x", "relative": false, "scheme": "ss"}}
+{"id": "reference-options.iri.15", "format": "iri-reference", "options": {"allow_fragment": false}, "input": "ss:x", "accepted": {"path": "x", "relative": false, "scheme": "ss"}},
+{"id": "reference-options.uri.empty.1", "format": "uri-reference", "options": {"schemes": []}, "refused": {"options": true}},
+{"id": "reference-options.uri.empty.2", "format": "uri-reference", "options": {"allow_relative": true, "schemes": []}, "refused": {"options": true}},
+{"id": "reference-options.iri.empty.1", "format": "iri-reference", "options": {"schemes": []}, "refused": {"options": true}},
+{"id": "reference-options.iri.empty.2", "format": "iri-reference", "options": {"allow_relative": true, "schemes": []}, "refused": {"options": true}}
 ]}

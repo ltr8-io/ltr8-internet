@@ -13,15 +13,53 @@ from __future__ import annotations
 
 import argparse
 import sys
+import unicodedata
 from pathlib import Path
+
+# The newest Unicode version whose answers the checker's own data, Python's unicodedata, verifies:
+# the README's ceiling, below which the checker refuses to run. It is judged before the tools are
+# imported, so that an older Python is told what it lacks, not failing on what it cannot read.
+CEILING = (15, 1)
+PYTHON = (3, 13)
+UNICODE = tuple(map(int, unicodedata.unidata_version.split(".")[:2]))
+if sys.version_info < PYTHON or UNICODE < CEILING:
+    sys.exit(
+        f"check.py needs Python {PYTHON[0]}.{PYTHON[1]} or later, whose Unicode data is at least"
+        f" {CEILING[0]}.{CEILING[1]}, the README's ceiling; this is Python"
+        f" {sys.version_info[0]}.{sys.version_info[1]}, with Unicode {unicodedata.unidata_version}"
+    )
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+import addresses as ad  # noqa: E402
 import ltr8cases as lc  # noqa: E402
 import write_cases  # noqa: E402
 
-NETWORKS = lc.strings(r"[0-9A-Fa-f:.]+/[0-9]+")
+
+def a_network_list(v):
+    """A list of networks' texts, each read as ``cidr4`` reads it, or ``cidr6`` where it holds a
+    ``:``: an option's network that is none would make a case of the options refused for no reason
+    the README states."""
+    fault = lc.strings()(v)
+    if fault:
+        return fault
+    for text in v:
+        fmt = "cidr6" if ":" in text else "cidr4"
+        if ad.scan_cidr(fmt, [ord(c) for c in text])[0] != "accepted":
+            return f"{text!r}, no network"
+    return None
+
+
+def other_family(case: dict) -> list[str]:
+    """``other_family_network``: an option's network of the other family than the format's."""
+    fmt, options = case.get("format", ""), case.get("options", {})
+    v6 = fmt.startswith(("ipv6", "cidr6"))
+    nets = [n for k in ("within", "excluding") for n in options.get(k, []) if isinstance(n, str)]
+    return ["other_family_network"] if any((":" in n) != v6 for n in nets) else []
+
+
+NETWORKS = a_network_list
 ADDRESS = ["UNEXPECTED_CHARACTER", "UNEXPECTED_END", "LEADING_ZERO", "OCTET_ABOVE_255",
            "OCTET_COUNT"]  # fmt: skip
 IPV6 = [*ADDRESS, "GROUP_TOO_LONG", "GROUP_COUNT", "SECOND_COMPRESSION"]
@@ -36,6 +74,7 @@ REFERENCE = ["NON_ASCII", "CHARACTER", "PERCENT_ENCODING", "PRIVATE_USE", "NOT_U
 MAILBOX = {r: r not in ("LOCAL_PART_TOO_LONG", "DOMAIN_TOO_LONG") for r in [
     "MISSING_AT", "SECOND_AT", "EMPTY_LOCAL_PART", "EMPTY_DOMAIN", "EMPTY_ATOM", "CHARACTER",
     "LOCAL_PART_TOO_LONG", "DOMAIN", "DOMAIN_TOO_LONG"]}  # fmt: skip
+PUNYCODE = ["NOT_BASIC", "DIGIT", "TRUNCATED", "OVERFLOW", "CODE_POINT"]
 TEXT = lc.a_string()
 
 
@@ -77,6 +116,8 @@ def network(name: str, octets: int, parser: bool) -> lc.Format:
 def eui(name: str, octets: int) -> lc.Format:
     return lc.Format(
         name,
+        writes=True,
+        written=True,
         reasons=dict.fromkeys(["DIGIT", "SEPARATOR", "LENGTH"], True),
         value=lc.a_string(f"[0-9a-f]{{{2 * octets}}}"),
     )
@@ -101,6 +142,7 @@ def reference(name: str) -> lc.Format:
         reasons=dict.fromkeys(REFERENCE, True),
         constraints=frozenset(options),
         value=lc.an_object(fields, frozenset(fields) - {"path", "relative"}),
+        options_refused=True,
     )
 
 
@@ -135,12 +177,20 @@ SPEC = lc.Spec(
         "mailbox": lc.Format(
             "mailbox",
             reasons=MAILBOX,
-            options={"domain_dot_atom": lc.a_bool, "internationalized": lc.a_bool},
+            options={"allow_dot_atom_domain": lc.a_bool, "allow_internationalized": lc.a_bool},
             value=lc.an_object({"domain": TEXT, "local_part": TEXT}),
         ),
         "uri-reference": reference("uri-reference"),
         "iri-reference": reference("iri-reference"),
-    }
+        "punycode": lc.Format(
+            "punycode",
+            writes=True,
+            written=True,
+            reasons=dict.fromkeys(PUNYCODE, True),
+            value=TEXT,
+        ),
+    },
+    marks=other_family,
 )
 
 

@@ -31,6 +31,7 @@ sys.path.insert(0, str(HERE))
 import addresses as ad  # noqa: E402
 import ltr8cases as lc  # noqa: E402
 import names  # noqa: E402
+import punycode as pc  # noqa: E402
 import references as rf  # noqa: E402
 
 # Characters beyond ASCII put where a format's characters belong: a Latin-1 letter, a control, a
@@ -69,6 +70,8 @@ def scan(fmt: str, t: list[int], options: dict):
         return names.scan_host(t)
     if fmt == "mailbox":
         return rf.scan_mailbox(t, options)
+    if fmt == "punycode":
+        return pc.decode(t)
     return rf.scan_reference(fmt, t)
 
 
@@ -85,6 +88,8 @@ def independent(fmt: str, t: list[int], options: dict):
         return names.independent_host(t)
     if fmt == "mailbox":
         return rf.independent_mailbox(t, options)
+    if fmt == "punycode":
+        return pc.independent_decode(t)
     return rf.independent_reference(fmt, t)
 
 
@@ -93,6 +98,8 @@ def as_json(fmt: str, value):
         return value.hex()
     if fmt in ("cidr4", "cidr6"):
         return {"address": value[0].hex(), "prefix_length": value[1]}
+    if fmt == "punycode":
+        return lc.text(value)
     return value
 
 
@@ -105,6 +112,12 @@ def written(fmt: str, value) -> str | None:
         return value["unicode"]
     if fmt == "host":
         return names.written_host(value)
+    if fmt in ("eui48", "eui64"):
+        return "-".join(f"{b:02X}" for b in value)
+    if fmt == "punycode":
+        text = pc.encode(value)
+        assert text is None or text == pc.independent_encode(value), value
+        return text
     return None
 
 
@@ -150,6 +163,9 @@ def constraint(fmt: str, options: dict, value) -> str | None:
 
 
 def builds(fmt: str, options: dict) -> bool:
+    # A list that admits what it holds admits nothing when empty; excluding nothing builds.
+    if options.get("within") == [] or options.get("schemes") == []:
+        return False
     family = 4 if fmt in ("ipv4", "cidr4") else 6
     for name in ("within", "excluding"):
         for text in options.get(name, []):
@@ -174,6 +190,7 @@ class Writer:
         self.disputed: dict[str, list[dict]] = {}
         self.counters: dict[str, int] = {}
         self.used: set = set()
+        self.chosen: list[str] = []
 
     def family(self, name: str, about: str) -> list[dict]:
         cases: list[dict] = []
@@ -191,7 +208,15 @@ class Writer:
         answer = scan(reads, t, options or {})
         other = independent(reads, t, options or {})
         value = answer[1] if answer[0] == "accepted" else None
-        if (value is None) != (other is None) or (value is not None and value != other):
+        # Section 6.4's maxint is the library's 2^31 - 1, which Python's codec does not hold, and a
+        # decoded surrogate is refused by the library's choice, where Python's codec gives one.
+        chosen = reads == "punycode" and (
+            answer[1:2] == ("OVERFLOW",)
+            or (other is not None and any(0xD800 <= c <= 0xDFFF for c in other))
+        )
+        if chosen:
+            self.chosen.append(f"{family}.{group}.{self.counters.get(f'{family}.{group}', 0) + 1}")
+        elif (value is None) != (other is None) or (value is not None and value != other):
             raise SystemExit(
                 f"{fmt} {text!r}: the scan answers {answer}, the independent {other!r}"
             )
@@ -223,14 +248,14 @@ class Writer:
 
     def write_value(self, cases, family: str, group: str, fmt: str, value) -> None:
         text = written(fmt, value)
-        cases.append(
-            {
-                "id": self.next_id(family, group),
-                "format": fmt,
-                "value": as_json(fmt, value),
-                "written": text,
-            }
-        )
+        case = {"id": self.next_id(family, group), "format": fmt, "value": as_json(fmt, value)}
+        if text is None:
+            assert fmt == "punycode", (fmt, value)
+            self.chosen.append(case["id"])
+            case["refused"] = {"reason": "OVERFLOW"}
+        else:
+            case["written"] = text
+        cases.append(case)
 
     def refuse_options(self, cases, family: str, group: str, fmt: str, options: dict) -> None:
         assert not builds(NETWORK_PARSERS.get(fmt, fmt), options), (fmt, options)
@@ -247,14 +272,16 @@ class Writer:
 def families() -> tuple[list[lc.Family], list[lc.Family]]:
     w = Writer()
     for make in [ipv4, ipv6, ipv6_written, choice_ipv6_mixed, address_options, cidr, cidr_written,
-                 cidr_options, eui, choice_eui_colon, host_name_ldh, host_name_idna, rfc3492,
-                 choice_host_name, host, choice_host, mailbox, mailbox_options, choice_mailbox, rfc3986, rfc3987,
+                 cidr_options, eui, choice_eui_colon, eui_written, host_name_ldh, host_name_idna, rfc3492,
+                 punycode, choice_host_name, host, choice_host, mailbox, mailbox_options, choice_mailbox, rfc3986, rfc3987,
                  uri_characters, iri_characters, reference_structure, reference_options,
                  module_tables, sampled]:  # fmt: skip
         make(w)
     unused = set(DISPUTED) - w.used
     if unused:
         raise SystemExit(f"disputes for no case: {sorted(unused)}")
+    if w.chosen != PUNYCODE_CHOICES:
+        raise SystemExit(f"the cases resting on the Punycode choices are {w.chosen}")
     disputed = [
         lc.Family(
             name, f"The cases of {name} on which the Java module and the suite differ.", cases
@@ -416,6 +443,12 @@ def address_options(w: Writer) -> None:
         for opts in [{"within": [other]}, {"excluding": [other]}, {"within": [mine, other]},
                      {"within": [mine], "excluding": [other]}]:  # fmt: skip
             w.refuse_options(cases, f, f"{fmt}.refused", fmt, opts)
+    for fmt, mine, texts in [("ipv4", "10.0.0.0/8", ["10.0.0.1", "192.0.2.1"]), ("ipv6", "2001:db8::/32", ["2001:db8::1", "::1"])]:  # fmt: skip
+        for opts in [{"within": []}, {"within": [], "excluding": [mine]}]:
+            w.refuse_options(cases, f, f"{fmt}.empty", fmt, opts)
+        for opts in [{"excluding": []}, {"within": [mine], "excluding": []}]:
+            for text in texts:
+                w.read(cases, f, f"{fmt}.empty", fmt, text, opts)
 
 
 def cidr(w: Writer) -> None:
@@ -508,6 +541,12 @@ def cidr_options(w: Writer) -> None:
             {"min_prefix": width, "max_prefix": width},
         ]:
             w.read(cases, f, f"{fmt}.bounds", f"{fmt}-network", mine, opts)
+    for fmt, mine, outside in [("cidr4", "10.0.0.0/8", "192.0.2.0/24"), ("cidr6", "2001:db8::/32", "fe80::/10")]:  # fmt: skip
+        for opts in [{"within": []}, {"within": [], "min_prefix": 8}]:
+            w.refuse_options(cases, f, f"{fmt}.empty", f"{fmt}-network", opts)
+        for opts in [{"excluding": []}, {"within": [mine], "excluding": []}]:
+            for text in [mine, outside]:
+                w.read(cases, f, f"{fmt}.empty", f"{fmt}-network", text, opts)
 
 
 def eui(w: Writer) -> None:
@@ -547,7 +586,24 @@ def choice_eui_colon(w: Writer) -> None:
     for fmt, text in [("eui48", "00:00:5E:00:53:00"), ("eui48", "00:00:5e:00:53:00"), ("eui48", "ff:ff:ff:ff:ff:ff"),
                       ("eui64", "02:00:5E:10:00:00:00:01"), ("eui64", "00:00:5e:ef:10:00:00:00"),
                       ("eui48", "00:00-5E-00-53-00"), ("eui48", "00-00:5E-00-53-00"), ("eui48", "00:00:5E:00:53-00"),
-                      ("eui64", "02:00:5E:10:00:00:00-01"), ("eui64", "02-00-5E-10-00-00-00:01")]:  # fmt: skip
+                      ("eui64", "02:00:5E:10:00:00:00-01"), ("eui64", "02-00-5E-10-00-00-00:01"),
+                      ("eui48", "0a:0b:0c:0d:0e:0f"), ("eui64", "0f:0e:0d:0c:0b:0a:09:08")]:  # fmt: skip
+        w.read(cases, f, fmt, fmt, text)
+
+
+def eui_written(w: Writer) -> None:
+    f = "eui-written"
+    cases = w.family(
+        f,
+        "EUI-48 and EUI-64 addresses written from their octets in RFC 9542 section 1.1's"
+        " form: upper-case hexadecimal, two digits an octet, separated by hyphens.",
+    )
+    for hexed in ["00005e005300", "0a0b0c0d0e0f", "000000000000", "ffffffffffff", "01005e7fffff", "abcdef012345"]:  # fmt: skip
+        w.write_value(cases, f, "eui48", "eui48", bytes.fromhex(hexed))
+    for hexed in ["00005eef10000000", "0200 5e10 0000 0001".replace(" ", ""), "0000000000000000", "ffffffffffffffff",
+                  "0f0e0d0c0b0a0908"]:  # fmt: skip
+        w.write_value(cases, f, "eui64", "eui64", bytes.fromhex(hexed))
+    for fmt, text in [("eui48", "0a-0b-0c-0d-0e-0f"), ("eui48", "ab-cd-ef-01-23-45"), ("eui64", "0f-0e-0d-0c-0b-0a-09-08")]:  # fmt: skip
         w.read(cases, f, fmt, fmt, text)
 
 
@@ -668,6 +724,50 @@ def rfc3492(w: Writer) -> None:
             w.read(cases, f, f"{sample}.lower", "host-name", f"{u_label.lower()}.example")
 
 
+# A text of 1,999 basic code points and one other, m: the encoder's delta is first (m - 128) * 2,000,
+# within 2^31 - 1, and the 1,999 increments after it take it to 2,147,483,999, past it, where m is
+# U+1062CD, and to 2,147,481,999 where m is one less.
+LONG_BASIC = [ord("a")] * 1999
+
+
+def punycode(w: Writer) -> None:
+    f = "punycode"
+    cases = w.family(
+        f,
+        "Punycode (RFC 3492, IDNA's parameters): section 7.1's samples read and written,"
+        " the delimiter, digits and integers in each place, and the overflow of section 6.4.",
+    )
+    samples = {**RFC3492, "s": "-> $1.00 <--"}
+    for sample, puny in samples.items():
+        w.read(cases, f, f"rfc3492.{sample}", "punycode", puny)
+    for sample, puny in samples.items():
+        decoded = pc.decode([ord(c) for c in puny])[1]
+        w.write_value(cases, f, f"rfc3492.{sample}.value", "punycode", decoded)
+    for text in ["", "-", "--", "a", "a-", "-a", "a--", "abc", "abc-", "a-a", "a-b", "a-9", "a-z", "A-A", "ab-c-d",
+                 "a-b-", "bcher-kva", "BCHER-KVA", "bcher-kva-", "xn--bcher-kva", "ls8h", "wca", "4dbrk0ce",
+                 "\u00e9-a", "a\u00e9-a", "a-\u00e9", "a-a\U0001f600", "a b-a", "a-a b", "a-.", "a-_", "a-!",
+                 "zz", "zzz", "9", "99", "a-99", "aaaaaaaa", "99999999999999", "zzzzzzzzzzzzzzzzzz",
+                 "a-zzzzzzzzzzzzzzzz"]:  # fmt: skip
+        w.read(cases, f, "text", "punycode", text)
+    for cps in [[], [0x61], [0x80], [0xE9], [0x10FFFF], [0x1F600], [0x61, 0x10FFFF], [0xFFFD, 0x10000],
+                [0x2D], [0x2D, 0xE9], [0x41, 0xE9, 0x42]]:  # fmt: skip
+        w.write_value(cases, f, "value", "punycode", cps)
+    beyond = pc.encode([0x110000], None)
+    surrogate = pc.encode([0xD800], None)
+    for text in [beyond, surrogate, "a-" + surrogate, pc.encode([0x61, 0xDFFF], None)]:
+        w.read(cases, f, "code-point", "punycode", text)
+    for last in [0x1062CC, 0x1062CD]:
+        w.write_value(cases, f, "maxint", "punycode", [*LONG_BASIC, last])
+    for last in [0x1062CC, 0x1062CD]:
+        w.read(cases, f, "maxint", "punycode", pc.encode([*LONG_BASIC, last], None))
+
+
+# The cases resting on the library's choices for Punycode: its integers held to 2^31 - 1, and a
+# surrogate decoded refused.
+PUNYCODE_CHOICES = ["punycode.text.39", "punycode.code-point.2", "punycode.code-point.4", "punycode.maxint.2",
+                    "punycode.maxint.4"]  # fmt: skip
+
+
 def choice_host_name(w: Writer) -> None:
     f = "choice-host-name"
     cases = w.family(
@@ -732,8 +832,8 @@ def choice_host(w: Writer) -> None:
 # Mailboxes
 
 
-MODES = [None, {"domain_dot_atom": True}, {"internationalized": True},
-         {"domain_dot_atom": True, "internationalized": True}]  # fmt: skip
+MODES = [None, {"allow_dot_atom_domain": True}, {"allow_internationalized": True},
+         {"allow_dot_atom_domain": True, "allow_internationalized": True}]  # fmt: skip
 
 
 def mailbox(w: Writer) -> None:
@@ -770,7 +870,7 @@ def mailbox_options(w: Writer) -> None:
     f = "mailbox-options"
     cases = w.family(
         f,
-        "The options domain_dot_atom and internationalized, alone and together: a domain"
+        "The options allow_dot_atom_domain and allow_internationalized, alone and together: a domain"
         " of any dot-atom-text and no lengths, and RFC 6531's UTF-8 in atext and U-labels.",
     )
     texts = ["a@example.com", "a@-example.com", "a@example-.com", "a@_dmarc.example.com", "a@ex!ample.com", "a@#.com",
@@ -940,6 +1040,9 @@ def reference_options(w: Writer) -> None:
     for text in ["https://\u00e9.example/#f", "\u00e9", "https://x/\u00e9", "s:\U000f0000", "ss:x"]:
         for opts in [{"schemes": ["https"]}, {"allow_relative": False}, {"allow_fragment": False}]:
             w.read(cases, f, "iri", "iri-reference", text, opts)
+    for fmt in ("uri-reference", "iri-reference"):
+        for opts in [{"schemes": []}, {"schemes": [], "allow_relative": True}]:
+            w.refuse_options(cases, f, f"{fmt[:3]}.empty", fmt, opts)
 
 
 def module_tables(w: Writer) -> None:

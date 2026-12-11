@@ -16,14 +16,12 @@ this repository for changes and updates the website from them, so what is on `ma
 website's source. The manager does not edit the website: what the website should say is written
 here.
 
-The project is being set up. The library is being prepared within the TSON implementations for
-Java and TypeScript, which write and confirm it first, and it moves to the ports here once they
-have confirmed it. Until then no port holds an implementation, the conformance suite is not
-written, and nothing is released.
+The project is being set up. The library is written in Java and TypeScript first, outside the
+ports' repositories, and moves to them once both answer the conformance suite. The suite's stated
+cases are written, and nothing is released.
 
-What the library answers is not settled here. It is settled when the library moves, and each
-question joins `docs/surface.md` then. A question of it before that is a proposal, and an issue
-here.
+Each question the library answers, and its name in each port, is in `docs/surface.md`. A new
+question is a proposal, and an issue here.
 
 The library is expected to depend on ltr8-unicode-identifier
 (`io.ltr8:ltr8-unicode-identifier`) for Unicode normalization and properties once it holds its
@@ -69,9 +67,10 @@ A new port's directory is `../ltr8-internet-<language>` and its repository
   type, or its type cannot hold the standard's value exactly, as `java.net.URI` cannot hold an IRI
   reference, the port defines its own. The ports agree in their answers, not in their types.
 - **A parser refuses with a typed syntax exception** that carries a stable reason code and an
-  index, and nothing returns null. The reason and the index are the contract between ports; the
-  message is each port's own. A check that answers a boolean, with no exception, may stand beside
-  a parser.
+  index. Beside it a read may answer nothing where it refuses, an empty optional or an absent
+  value, and a check may answer a boolean, each with no exception, as the case format's entry
+  points say. The reason and the index are the contract between ports; the message is each port's
+  own.
 - **All work goes through a pull request**, here and in every port. Nothing is committed to `main`
   directly, and `main` is protected so that it takes only a pull request whose checks passed.
 - **A pull request of code is assessed by an agent that did not write it.** The assessor is given
@@ -179,7 +178,7 @@ gh pr list -R ltr8-io/ltr8-internet-java  # a port's open pull requests
 git branch -r --merged origin/main        # in a repository: what a closed issue leaves to delete
 ```
 
-The suite's commands join these when it is written.
+The suite's own commands are in `conformance/cases/README.md`, The tools.
 
 ## Working here
 

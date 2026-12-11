@@ -1,12 +1,14 @@
 {"family": "choice-eui-colon", "about": "EUI-48 and EUI-64 addresses separated by colons, which RFC 9542 does not write and the library reads in the hyphen's place, one separator throughout.", "cases": [
-{"id": "choice-eui-colon.eui48.1", "format": "eui48", "input": "00:00:5E:00:53:00", "accepted": "00005e005300"},
-{"id": "choice-eui-colon.eui48.2", "format": "eui48", "input": "00:00:5e:00:53:00", "accepted": "00005e005300"},
-{"id": "choice-eui-colon.eui48.3", "format": "eui48", "input": "ff:ff:ff:ff:ff:ff", "accepted": "ffffffffffff"},
-{"id": "choice-eui-colon.eui64.1", "format": "eui64", "input": "02:00:5E:10:00:00:00:01", "accepted": "02005e1000000001"},
-{"id": "choice-eui-colon.eui64.2", "format": "eui64", "input": "00:00:5e:ef:10:00:00:00", "accepted": "00005eef10000000"},
+{"id": "choice-eui-colon.eui48.1", "format": "eui48", "input": "00:00:5E:00:53:00", "accepted": "00005e005300", "written": "00-00-5E-00-53-00"},
+{"id": "choice-eui-colon.eui48.2", "format": "eui48", "input": "00:00:5e:00:53:00", "accepted": "00005e005300", "written": "00-00-5E-00-53-00"},
+{"id": "choice-eui-colon.eui48.3", "format": "eui48", "input": "ff:ff:ff:ff:ff:ff", "accepted": "ffffffffffff", "written": "FF-FF-FF-FF-FF-FF"},
+{"id": "choice-eui-colon.eui64.1", "format": "eui64", "input": "02:00:5E:10:00:00:00:01", "accepted": "02005e1000000001", "written": "02-00-5E-10-00-00-00-01"},
+{"id": "choice-eui-colon.eui64.2", "format": "eui64", "input": "00:00:5e:ef:10:00:00:00", "accepted": "00005eef10000000", "written": "00-00-5E-EF-10-00-00-00"},
 {"id": "choice-eui-colon.eui48.4", "format": "eui48", "input": "00:00-5E-00-53-00", "refused": {"reason": "SEPARATOR", "index": 5}},
 {"id": "choice-eui-colon.eui48.5", "format": "eui48", "input": "00-00:5E-00-53-00", "refused": {"reason": "SEPARATOR", "index": 5}},
 {"id": "choice-eui-colon.eui48.6", "format": "eui48", "input": "00:00:5E:00:53-00", "refused": {"reason": "SEPARATOR", "index": 14}},
 {"id": "choice-eui-colon.eui64.3", "format": "eui64", "input": "02:00:5E:10:00:00:00-01", "refused": {"reason": "SEPARATOR", "index": 20}},
-{"id": "choice-eui-colon.eui64.4", "format": "eui64", "input": "02-00-5E-10-00-00-00:01", "refused": {"reason": "SEPARATOR", "index": 20}}
+{"id": "choice-eui-colon.eui64.4", "format": "eui64", "input": "02-00-5E-10-00-00-00:01", "refused": {"reason": "SEPARATOR", "index": 20}},
+{"id": "choice-eui-colon.eui48.7", "format": "eui48", "input": "0a:0b:0c:0d:0e:0f", "accepted": "0a0b0c0d0e0f", "written": "0A-0B-0C-0D-0E-0F"},
+{"id": "choice-eui-colon.eui64.5", "format": "eui64", "input": "0f:0e:0d:0c:0b:0a:09:08", "accepted": "0f0e0d0c0b0a0908", "written": "0F-0E-0D-0C-0B-0A-09-08"}
 ]}

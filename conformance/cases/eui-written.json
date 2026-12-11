@@ -1,0 +1,16 @@
+{"family": "eui-written", "about": "EUI-48 and EUI-64 addresses written from their octets in RFC 9542 section 1.1's form: upper-case hexadecimal, two digits an octet, separated by hyphens.", "cases": [
+{"id": "eui-written.eui48.1", "format": "eui48", "value": "00005e005300", "written": "00-00-5E-00-53-00"},
+{"id": "eui-written.eui48.2", "format": "eui48", "value": "0a0b0c0d0e0f", "written": "0A-0B-0C-0D-0E-0F"},
+{"id": "eui-written.eui48.3", "format": "eui48", "value": "000000000000", "written": "00-00-00-00-00-00"},
+{"id": "eui-written.eui48.4", "format": "eui48", "value": "ffffffffffff", "written": "FF-FF-FF-FF-FF-FF"},
+{"id": "eui-written.eui48.5", "format": "eui48", "value": "01005e7fffff", "written": "01-00-5E-7F-FF-FF"},
+{"id": "eui-written.eui48.6", "format": "eui48", "value": "abcdef012345", "written": "AB-CD-EF-01-23-45"},
+{"id": "eui-written.eui64.1", "format": "eui64", "value": "00005eef10000000", "written": "00-00-5E-EF-10-00-00-00"},
+{"id": "eui-written.eui64.2", "format": "eui64", "value": "02005e1000000001", "written": "02-00-5E-10-00-00-00-01"},
+{"id": "eui-written.eui64.3", "format": "eui64", "value": "0000000000000000", "written": "00-00-00-00-00-00-00-00"},
+{"id": "eui-written.eui64.4", "format": "eui64", "value": "ffffffffffffffff", "written": "FF-FF-FF-FF-FF-FF-FF-FF"},
+{"id": "eui-written.eui64.5", "format": "eui64", "value": "0f0e0d0c0b0a0908", "written": "0F-0E-0D-0C-0B-0A-09-08"},
+{"id": "eui-written.eui48.7", "format": "eui48", "input": "0a-0b-0c-0d-0e-0f", "accepted": "0a0b0c0d0e0f", "written": "0A-0B-0C-0D-0E-0F"},
+{"id": "eui-written.eui48.8", "format": "eui48", "input": "ab-cd-ef-01-23-45", "accepted": "abcdef012345", "written": "AB-CD-EF-01-23-45"},
+{"id": "eui-written.eui64.6", "format": "eui64", "input": "0f-0e-0d-0c-0b-0a-09-08", "accepted": "0f0e0d0c0b0a0908", "written": "0F-0E-0D-0C-0B-0A-09-08"}
+]}

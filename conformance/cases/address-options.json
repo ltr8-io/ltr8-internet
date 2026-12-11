@@ -150,5 +150,17 @@
 {"id": "address-options.ipv6.refused.1", "format": "ipv6", "options": {"within": ["10.0.0.0/8"]}, "refused": {"options": true}},
 {"id": "address-options.ipv6.refused.2", "format": "ipv6", "options": {"excluding": ["10.0.0.0/8"]}, "refused": {"options": true}},
 {"id": "address-options.ipv6.refused.3", "format": "ipv6", "options": {"within": ["2001:db8::/32", "10.0.0.0/8"]}, "refused": {"options": true}},
-{"id": "address-options.ipv6.refused.4", "format": "ipv6", "options": {"excluding": ["10.0.0.0/8"], "within": ["2001:db8::/32"]}, "refused": {"options": true}}
+{"id": "address-options.ipv6.refused.4", "format": "ipv6", "options": {"excluding": ["10.0.0.0/8"], "within": ["2001:db8::/32"]}, "refused": {"options": true}},
+{"id": "address-options.ipv4.empty.1", "format": "ipv4", "options": {"within": []}, "refused": {"options": true}},
+{"id": "address-options.ipv4.empty.2", "format": "ipv4", "options": {"excluding": ["10.0.0.0/8"], "within": []}, "refused": {"options": true}},
+{"id": "address-options.ipv4.empty.3", "format": "ipv4", "options": {"excluding": []}, "input": "10.0.0.1", "accepted": "0a000001", "written": "10.0.0.1"},
+{"id": "address-options.ipv4.empty.4", "format": "ipv4", "options": {"excluding": []}, "input": "192.0.2.1", "accepted": "c0000201", "written": "192.0.2.1"},
+{"id": "address-options.ipv4.empty.5", "format": "ipv4", "options": {"excluding": [], "within": ["10.0.0.0/8"]}, "input": "10.0.0.1", "accepted": "0a000001", "written": "10.0.0.1"},
+{"id": "address-options.ipv4.empty.6", "format": "ipv4", "options": {"excluding": [], "within": ["10.0.0.0/8"]}, "input": "192.0.2.1", "refused": {"constraint": "within"}},
+{"id": "address-options.ipv6.empty.1", "format": "ipv6", "options": {"within": []}, "refused": {"options": true}},
+{"id": "address-options.ipv6.empty.2", "format": "ipv6", "options": {"excluding": ["2001:db8::/32"], "within": []}, "refused": {"options": true}},
+{"id": "address-options.ipv6.empty.3", "format": "ipv6", "options": {"excluding": []}, "input": "2001:db8::1", "accepted": "20010db8000000000000000000000001", "written": "2001:db8::1"},
+{"id": "address-options.ipv6.empty.4", "format": "ipv6", "options": {"excluding": []}, "input": "::1", "accepted": "00000000000000000000000000000001", "written": "::1"},
+{"id": "address-options.ipv6.empty.5", "format": "ipv6", "options": {"excluding": [], "within": ["2001:db8::/32"]}, "input": "2001:db8::1", "accepted": "20010db8000000000000000000000001", "written": "2001:db8::1"},
+{"id": "address-options.ipv6.empty.6", "format": "ipv6", "options": {"excluding": [], "within": ["2001:db8::/32"]}, "input": "::1", "refused": {"constraint": "within"}}
 ]}

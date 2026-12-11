@@ -169,7 +169,7 @@ def abnf(iri: bool) -> re.Pattern:
     ucs = (r"\u00a0-\ud7ff\uf900-\ufdcf\ufdf0-\uffef"
            + "".join(f"\\U{p:04x}0000-\\U{p:04x}fffd" for p in range(1, 14))
            + r"\U000e1000-\U000efffd") if iri else ""  # fmt: skip
-    private = r"-\U000f0000-\U000ffffd\U00100000-\U0010fffd" if iri else ""
+    private = r"\ue000-\uf8ff\U000f0000-\U000ffffd\U00100000-\U0010fffd" if iri else ""
     unreserved = rf"[A-Za-z0-9\-._~{ucs}]"
     pct = "%[0-9A-Fa-f]{2}"
     sub = r"[!$&'()*+,;=]"
@@ -256,10 +256,10 @@ def is_atext(c: int, intl: bool) -> bool:
 
 
 def scan_mailbox(t: list[int], options: dict | None = None):
-    """A mailbox under the options ``domain_dot_atom`` and ``internationalized``."""
+    """A mailbox under the options ``allow_dot_atom_domain`` and ``allow_internationalized``."""
     options = options or {}
-    intl = options.get("internationalized", False)
-    dot_atom = options.get("domain_dot_atom", False)
+    intl = options.get("allow_internationalized", False)
+    dot_atom = options.get("allow_dot_atom_domain", False)
     at = -1
     in_atom = False
     for i, c in enumerate(t):
@@ -316,17 +316,17 @@ def independent_mailbox(t: list[int], options: dict | None = None) -> dict | Non
     """By the README's ABNF: a dot-atom-text, an @, and the domain as a dot-atom-text or, by
     ``names``' independent reading, a host name; with RFC 5321's 64-octet local part."""
     options = options or {}
-    atext = ATEXT_INTL_RE if options.get("internationalized") else ATEXT_RE
+    atext = ATEXT_INTL_RE if options.get("allow_internationalized") else ATEXT_RE
     dot_atom = f"{atext}+(?:\\.{atext}+)*"
     s = "".join(map(chr, t))
-    if options.get("domain_dot_atom"):
+    if options.get("allow_dot_atom_domain"):
         m = re.fullmatch(f"({dot_atom})@({dot_atom})", s)
         return {"domain": m.group(2), "local_part": m.group(1)} if m else None
     m = re.fullmatch(f"({dot_atom})@(.+)", s, re.DOTALL)
     if not m or len(m.group(1).encode("utf-8")) > 64:
         return None
     domain = m.group(2)
-    if not options.get("internationalized") and not domain.isascii():
+    if not options.get("allow_internationalized") and not domain.isascii():
         return None
     if names.independent_host_name([ord(c) for c in domain]) is None:
         return None

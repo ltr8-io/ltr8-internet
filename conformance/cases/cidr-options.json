@@ -161,5 +161,17 @@
 {"id": "cidr-options.cidr6.refused.9", "format": "cidr6-network", "options": {"within": ["2001:db8::/32", "10.0.0.0/8"]}, "refused": {"options": true}},
 {"id": "cidr-options.cidr6.bounds.1", "format": "cidr6-network", "options": {"min_prefix": 0}, "input": "2001:db8::/32", "accepted": {"address": "20010db8000000000000000000000000", "prefix_length": 32}, "written": "2001:db8::/32"},
 {"id": "cidr-options.cidr6.bounds.2", "format": "cidr6-network", "options": {"max_prefix": 128}, "input": "2001:db8::/32", "accepted": {"address": "20010db8000000000000000000000000", "prefix_length": 32}, "written": "2001:db8::/32"},
-{"id": "cidr-options.cidr6.bounds.3", "format": "cidr6-network", "options": {"max_prefix": 128, "min_prefix": 128}, "input": "2001:db8::/32", "refused": {"constraint": "min_prefix"}}
+{"id": "cidr-options.cidr6.bounds.3", "format": "cidr6-network", "options": {"max_prefix": 128, "min_prefix": 128}, "input": "2001:db8::/32", "refused": {"constraint": "min_prefix"}},
+{"id": "cidr-options.cidr4.empty.1", "format": "cidr4-network", "options": {"within": []}, "refused": {"options": true}},
+{"id": "cidr-options.cidr4.empty.2", "format": "cidr4-network", "options": {"min_prefix": 8, "within": []}, "refused": {"options": true}},
+{"id": "cidr-options.cidr4.empty.3", "format": "cidr4-network", "options": {"excluding": []}, "input": "10.0.0.0/8", "accepted": {"address": "0a000000", "prefix_length": 8}, "written": "10.0.0.0/8"},
+{"id": "cidr-options.cidr4.empty.4", "format": "cidr4-network", "options": {"excluding": []}, "input": "192.0.2.0/24", "accepted": {"address": "c0000200", "prefix_length": 24}, "written": "192.0.2.0/24"},
+{"id": "cidr-options.cidr4.empty.5", "format": "cidr4-network", "options": {"excluding": [], "within": ["10.0.0.0/8"]}, "input": "10.0.0.0/8", "accepted": {"address": "0a000000", "prefix_length": 8}, "written": "10.0.0.0/8"},
+{"id": "cidr-options.cidr4.empty.6", "format": "cidr4-network", "options": {"excluding": [], "within": ["10.0.0.0/8"]}, "input": "192.0.2.0/24", "refused": {"constraint": "within"}},
+{"id": "cidr-options.cidr6.empty.1", "format": "cidr6-network", "options": {"within": []}, "refused": {"options": true}},
+{"id": "cidr-options.cidr6.empty.2", "format": "cidr6-network", "options": {"min_prefix": 8, "within": []}, "refused": {"options": true}},
+{"id": "cidr-options.cidr6.empty.3", "format": "cidr6-network", "options": {"excluding": []}, "input": "2001:db8::/32", "accepted": {"address": "20010db8000000000000000000000000", "prefix_length": 32}, "written": "2001:db8::/32"},
+{"id": "cidr-options.cidr6.empty.4", "format": "cidr6-network", "options": {"excluding": []}, "input": "fe80::/10", "accepted": {"address": "fe800000000000000000000000000000", "prefix_length": 10}, "written": "fe80::/10"},
+{"id": "cidr-options.cidr6.empty.5", "format": "cidr6-network", "options": {"excluding": [], "within": ["2001:db8::/32"]}, "input": "2001:db8::/32", "accepted": {"address": "20010db8000000000000000000000000", "prefix_length": 32}, "written": "2001:db8::/32"},
+{"id": "cidr-options.cidr6.empty.6", "format": "cidr6-network", "options": {"excluding": [], "within": ["2001:db8::/32"]}, "input": "fe80::/10", "refused": {"constraint": "within"}}
 ]}
