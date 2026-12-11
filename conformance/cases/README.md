@@ -7,10 +7,21 @@ needs. Its first sections are the contract every ltr8 hub's suite shares, held b
 ltr8-io-standards' `docs/case-format.md`; the later ones are this hub's formats, options, values,
 reasons and families.
 
-A port reads the suite at a hub commit it pins. Until the library moves to its ports, the TSON
-implementations, which build it first, read this directory from a sibling checkout.
+A port reads the suite at a hub commit it pins, or a checkout the hub's checker has passed.
+
+The cases are written to version 2 of the case format.
 
 <!-- common: begin -->
+## The version
+
+This is version 2 of the case format. The version is raised when a reader written to the last one
+would misread a case. The hub's README states the version its cases are written to on a line of
+its own, before this contract, reading exactly `The cases are written to version N of the case
+format.`, and the hub's checker holds that line to the version it checks. A reader states the
+versions it reads. It finds that line first, and a suite with no such line, or of a version it
+does not read, is refused as a fault whose message names the version found and the versions the
+reader reads; no case of it is judged.
+
 ## Discovery
 
 The suite is every regular file in this directory whose name ends in `.json`, matched
@@ -26,8 +37,8 @@ A file is ASCII alone: every byte is a printable ASCII character (0x20 to 0x7E) 
 (0x0A), and there is no byte order mark. It is strict JSON (RFC 8259): no object holds a key
 twice, no number is `NaN` or `Infinity`, and nothing follows the object but its final line feed.
 `null` appears nowhere. A reader's JSON parser may keep the last of a repeated key, so a reader is
-not asked to catch one: the hub's own checker does, and a port reads a pinned commit that passed
-it.
+not asked to catch one: the hub's own checker does, and a port reads a pinned commit, or a checkout
+the hub's checker has passed.
 
 A file is one JSON object with exactly these keys:
 
@@ -67,7 +78,11 @@ A case is a JSON object with these keys, in this order:
   reads a text to a value, writes a value as text, or both.
 - `options`: absent, or an object of the options the question is asked under, each named and
   valued as this README's table of options says for the format. An option the object does not
-  name is unset. Which reads the question is asked of follows from it (Judging a case).
+  name is unset. Which reads the question is asked of follows from it (Judging a case). An
+  option whose value is a list is the set the list holds, never a way of saying the option is
+  unset. A list this README says admits what it holds admits nothing when it is empty, so no
+  parser is made with it and the case refuses the options; a list that excludes what it holds
+  excludes nothing when it is empty, and the parser is made as the options are written.
 - At most one of:
   - `input`: a text value (below), read by the format.
   - `octets`: a string of lower-case base16 digits, the octets read by a format this README says
@@ -83,21 +98,26 @@ A case is a JSON object with these keys, in this order:
   - `reason`, a string, one of the format's reasons in this README, and `index`, an integer of
     zero or more. With `input` or `octets`, the port refuses the text with its syntax refusal, of
     that reason, at that index, and `index` is absent exactly where this README says the reason
-    names no position. With `value`, the port's writer refuses the value with its refusal of that
-    reason, and `index` is absent: a value has no position.
+    names no position. With `value`, the port's writer refuses the value, and `index` is absent: a
+    value has no position. The reason is the case's name for why the value is refused, and a
+    port's writer refusal need not carry it as data (Judging a case).
   - `constraint`, a string, the name of the option the value read breaks, as `options` names it,
     or of a rule this README lists for the format: one its parser holds every value to, which no
     option sets. The text is of the format, and the port refuses its value with its constraint
-    refusal, naming that option or rule.
+    refusal, naming that option or rule. A port names a constraint as it names the option or the
+    rule, in its own casing: `allow_idn` is `ALLOW_IDN` or `allowIdn`, and nothing else.
   - `options`, the value `true`: building a parser with the case's options is refused.
-- `accepted`: the value read, in the shape this README gives the format. A format that asks only
-  whether a text is of it reads no value, and its `accepted` is `true`.
+- `accepted`: the value read, in the shape this README gives the format. A format that answers
+  only whether a text is of it reads no value: its `accepted` is `true` where the text is of it
+  and `false` where it is not, and its `refused` is only ever the options.
 - `written`: a text value, the text the format writes for the value: the value read, for a case
   with `input` or `octets`, or `value`.
 
 ## Text values
 
-A text value is a sequence of Unicode code points, written in one of two ways:
+A text value is a sequence of Unicode code points. Every string in a case is one: an `input`, a
+`written`, and any string within a `value`, an `accepted` or an option. Each is written in one of
+two ways:
 
 - a JSON string, whose escapes the reader's JSON parser decodes. A string never holds a lone
   surrogate, escaped or not; a surrogate pair's escapes denote the one supplementary code point
@@ -107,8 +127,15 @@ A text value is a sequence of Unicode code points, written in one of two ways:
   surrogate directly followed by a low one.
 
 "Exactly when" holds both ways: an array that holds no lone surrogate, the empty array among them,
-is a fault, and so is a string that holds a lone surrogate. A port whose string type cannot hold a
-lone surrogate declares that it lacks the capability `lone_surrogates` (below).
+is a fault where a text is, and so is a string that holds a lone surrogate. No shape a hub gives a
+value holds an array of integers one of which is from 55296 to 57343 (U+D800 to U+DFFF) but as a
+text, so a reader tells a text written as an array by its content. A port whose string type
+cannot hold a lone surrogate declares that it lacks the capability `lone_surrogates` (below).
+
+A text that holds a lone surrogate has no octets: no UTF-8 encodes it, and it is never read as
+octets. An encoder that writes U+FFFD in its place, as JavaScript's `TextEncoder` and Java's
+`String.getBytes` do, gives the octets of another text, so a reader that reads a case's `input`
+as its UTF-8 octets asks no such read of such an input.
 
 ## Indexes and lengths
 
@@ -118,7 +145,8 @@ supplementary character counting as one; the end of the text is its length. Wher
 the octet index of the code-point index `i` is the length of the UTF-8 encoding of the text's
 first `i` code points. A port whose own index counts another unit, UTF-16 units in Java and
 JavaScript or octets in Go and Rust, converts it before comparing. The conversion is exact: an
-index stands before a character or at the end, never inside one.
+index stands before a character or at the end, never inside one. A port's index that falls
+outside the text, or inside a character, fails the case: the reader never reads it as no index.
 
 A length a format judges a text by, a whole number of quanta or a maximum, counts code points too,
 unless this README says otherwise for the format. Most texts are ASCII, where every unit agrees. A
@@ -128,42 +156,64 @@ the option, and not the text's.
 ## Judging a case
 
 A case with no `options` is asked of every read the port has for the format: its plain reads and a
-parser made with no option. A case with `options` is asked of the parser made with them alone. Of
-each, the reader asks the question through every entry point it gives the format: the read that
-refuses by raising, each read that answers without raising (an optional, a boolean), and a read of
-a range of a larger text where the port has one, the index then counted from the start of the
-larger text. It holds each to the case:
+parser made with no option. A case with `options` is asked of the parser made with them alone.
+The questions a port may answer for a format are these, and the hub's `docs/surface.md` gives each
+port's name for each:
+
+- a read that raises a refusal;
+- a read that answers nothing where it refuses, an absent value;
+- a read that answers whether the text is of the format;
+- a read of octets;
+- a read of a range of a larger text, where both a refusal's index and an accepted read's end
+  count from the larger text's start;
+- the making of a parser from options;
+- the judgement of a value by the options, which answers the option or rule it breaks, or none;
+- why and where a text is refused, answered without raising;
+- a write.
+
+A reader asks a case through every one of these its port has. A port that lacks a read of a range
+or a refusal answered without raising skips no case for it, and declares nothing; a port that
+cannot answer a case at all declares a capability (below). The reader holds each answer to the
+case:
 
 - **Refused, with a reason.** The raising read raises the port's syntax refusal for the format,
   whose reason is the case's and whose index is the case's, or has none where the case states
-  none. Every other entry point refuses. A port that gives the format no raising read, only a
-  boolean or an optional, is held to the verdict alone: the reason, which this README then names
-  itself, and the index are checked only where this README says how the port answers them.
+  none. The refusal answered without raising gives the same. Every other read refuses. A port that
+  gives the format no raising read, only a boolean or an absent value, is held to the verdict
+  alone.
 - **Refused, with a constraint.** The raising read raises the port's constraint refusal, naming
-  the case's option or rule. Every other entry point refuses.
-- **Refused, the options.** Building the parser with the case's options is refused. This is a
+  the case's option or rule. The judgement by the case's options of the value read with none
+  names the same. Every other read refuses.
+- **Refused, the options.** Making the parser with the case's options is refused. This is a
   verdict alone: a case never states why options admit nothing, and the names a port gives to why
   are its own, in its language's idiom.
-- **Accepted.** Every entry point accepts, and the value read equals `accepted` as this README says
-  for the format. Where the case holds `written`, the port's writer for the format, given the value
-  read, writes exactly that text.
+- **Accepted.** Every read accepts, and the value read equals `accepted` as this README says for
+  the format; the judgement of it by the case's options names nothing. Where the case holds
+  `written`, the port's writer for the format, given the value read, writes exactly that text. A
+  format that answers whether answers `true` or `false` through every read, as `accepted` states.
 - **A value.** The reader makes the port's value from `value`, as this README says, and writes it:
-  the text is exactly `written`, or the writer refuses with the reason `refused` names.
+  the text is exactly `written`, or the writer refuses. A writer's refusal is held to the verdict
+  alone: it is the port's own error, which need not carry the reason as data, and the reader fails
+  the case only where the value is written.
 
-Raising anything else, a refusal of another type or reason, or any abnormal end, fails the case.
-A case passes when all of this holds. Where this README allows a port another answer, a rule that
-names the port's entry in the hub's `docs/differences.md` and allows that and nothing wider, a
-reader holds the port to the rule.
+What a read's refusal carries, by this contract, is its reason and its index, or its constraint. Its
+message, the text it quotes, the value it refused and its cause are each port's own, and no case
+states them. Raising anything else, a refusal of another type or reason, or any abnormal end, fails
+the case. A case passes when all of this holds. Where this README allows a port another answer, a
+rule that names the port's entry in the hub's `docs/differences.md` and allows that and nothing
+wider, a reader holds the port to the rule.
 
 ## Capabilities
 
 A capability is a question some cases ask that a port may be unable to ask. A case's content marks
-each capability it asks, and there are three kinds:
+each capability it asks, and there are four kinds:
 
 - `octets`: a case holding `octets`. Reading octets is optional for a port.
-- `lone_surrogates`: a case whose `input` or `written` is an array of code points.
+- `lone_surrogates`: a case holding a text written as an array of code points, anywhere.
 - a writer's reason, named as the reason is: a `value` case refused for that reason. A port whose
   value cannot hold what the writer refuses for that reason lacks it.
+- a capability of the hub's own, which its README states in one sentence: what in a case's content
+  marks it, and what a port lacks that cannot ask it.
 
 The hub's README lists each capability a case of its suite marks, under the heading
 `## The capabilities`, in a table of one row a capability: its name in backquotes, then the number
@@ -177,7 +227,10 @@ fails the reader, and so does a skip that no declaration marks. No other case is
 A family's name says the format it asks and what it aims at. A family whose answers rest on a
 choice the library makes where its standard leaves one open, or on a place where the library
 departs from its standard, is named `choice-…`, and its row in this README's table names the
-document that makes the choice. Every other family's answers are the standard's.
+document that makes the choice. Where such a choice is met within a family of the standard's
+answers, this README lists it instead, under the heading `## The choices`, in a table of one row a
+choice whose last cell names, each in backquotes, the ids of the cases that rest on it; the hub's
+checker holds each id to the suite. Every other answer is the standard's.
 
 A case on which a port and the standard, or the suite's own derivation, disagree is not in the
 suite. It is in `../disputed/`, laid out as a family's file, each case holding after its other keys
@@ -189,6 +242,7 @@ that directory; it waits for the owner's ruling, and then moves into the suite o
 A reader fails, as a fault of the suite and not as a case, on anything this README does not
 describe:
 
+- in the README: no line stating the version, or a version the reader does not read;
 - in the directory: an entry whose name ends in `.json` that is not a regular file; no file; no
   case in any file;
 - in a file: a byte that is neither printable ASCII nor a line feed, or a byte order mark; a breach
@@ -198,7 +252,7 @@ describe:
   missing; a case holding two of `input`, `octets` and `value`, or two of `refused`, `accepted` and
   `written` where one is allowed;
 - a value of the wrong kind: a number that is no integer, a string holding a lone surrogate, an
-  array of code points holding none, an `octets` that is no lower-case base16;
+  array of code points holding none where a text is, an `octets` that is no lower-case base16;
 - a format, an option, a reason or a constraint this README does not list for the format;
 - an id not of the form `FAMILY.NAME` of its file's family, or an id that appears twice.
 
@@ -222,15 +276,17 @@ suite held no fault.
 | `ipv6` | an IPv6 address | RFC 4291 section 2.2 | its 16 octets | RFC 5952's text |
 | `cidr4`, `cidr6` | a network | RFC 4632, RFC 4291 section 2.3 | `{"address", "prefix_length"}` | the address's text, `/`, the length |
 | `cidr4-network`, `cidr6-network` | a network, by the library's network parser | the same | the same | the same |
-| `eui48`, `eui64` | an EUI-48 or EUI-64 address | RFC 9542 section 1.1 | its 6 or 8 octets | nothing |
+| `eui48`, `eui64` | an EUI-48 or EUI-64 address | RFC 9542 section 1.1 | its 6 or 8 octets | RFC 9542 section 1.1's text |
 | `host-name` | a host name | RFC 1123 section 2.1, IDNA2008 (RFC 5890 to 5893), RFC 3492 | `{"ascii", "unicode"}` | `unicode` |
 | `host` | a host name, a dotted quad or an IPv6 address | RFC 3987's `ihost`, with a DNS name | below | below |
 | `mailbox` | a mailbox | RFC 5321 section 4.1.2, by the owner's ruling (below) | `{"domain", "local_part"}` | nothing |
 | `uri-reference` | a URI reference | RFC 3986 Appendix A's `URI-reference` | its components | nothing |
 | `iri-reference` | an IRI reference | RFC 3987 section 2.2's `IRI-reference` | its components | nothing |
+| `punycode` | the Punycode an A-label carries after its `xn--` | RFC 3492, with IDNA's parameters (section 5) | the text it decodes to | the text's Punycode |
 
 A value's octets are lower-case base16. Every accepted case of a format that writes holds
-`written`; `ipv4`, `ipv6`, `cidr4` and `cidr6` also write a case's `value`.
+`written`; `ipv4`, `ipv6`, `cidr4`, `cidr6`, `eui48`, `eui64` and `punycode` also write a case's
+`value`.
 
 - **Addresses.** A `dec-octet` is `0` to `255` with no leading zero; nothing else is read: no
   short form, no octal or hexadecimal, no zone identifier, no character beyond ASCII. An IPv6
@@ -245,7 +301,9 @@ A value's octets are lower-case base16. Every accepted case of a format that wri
   as written, host bits kept, and the length; it is written as the address's text, `/`, and the
   length.
 - **EUIs.** Six or eight octets, each two hexadecimal digits in either case, separated by `-`
-  throughout or, the library's choice, `:` throughout (`choice-eui-colon`).
+  throughout or, the library's choice, `:` throughout (`choice-eui-colon`). An EUI is written in
+  RFC 9542 section 1.1's form, whatever the spelling read: two upper-case hexadecimal digits an
+  octet, separated by `-`.
 - **Host names.** Labels separated by `.`. ASCII letters are folded to lower case before anything
   is judged. A label of ASCII is an A-label where it begins `xn--`, and otherwise letters, digits
   and hyphens, not beginning or ending with a hyphen, with no `--` in its third and fourth places
@@ -271,6 +329,15 @@ A value's octets are lower-case base16. Every accepted case of a format that wri
   4.5.3.1.1). The domain is a host name, as `host-name` reads it, of ASCII. The value is the text
   either side of the first `@`, as written. Quoted local parts, comments and folding white space,
   RFC 5322's obsolete forms and address literals are refused in every mode (`choice-mailbox`).
+- **Punycode** is RFC 3492's: the basic code points before the last `-` are copied, where any
+  are, and that `-` is consumed only then (section 6.2), so a text whose only `-` is its first
+  reads the `-` as a digit; what follows is integers of base-36 digits, either case, each
+  inserting one code point. The integers are held to 2^31 - 1, the library's maxint (section
+  6.4), and a decoded code point beyond U+10FFFF, or a surrogate, by the library's choice, is
+  refused. A text with no delimiter is digits alone: `abc` reads to U+0082 U+0081 U+0080. Its
+  value is the text decoded, and it is written by section 6.3: basic code points as given, then
+  `-` where there is any, digits in lower case. Nothing is judged of the text decoded: it is
+  RFC 3492's alone, and IDNA2008's checks are `host-name`'s.
 - **A reference** is read by RFC 3986 Appendix A's grammar, or RFC 3987 section 2.2's, which adds
   `ucschar` where `unreserved` stands and `iprivate` in the query. Nothing is resolved,
   normalised, case-folded or percent-decoded. Its value is an object of the components present,
@@ -356,8 +423,9 @@ U-label's refusal is reported at the label's start, the U-label being no text of
 
 **`mailbox`**, judged in this order: the local part from the left up to the first `@`; then
 `MISSING_AT`, `LOCAL_PART_TOO_LONG` and `EMPTY_DOMAIN`; then a second `@`; then, without
-`internationalized`, a character beyond ASCII in the domain; then the domain as a host name.
-Under `domain_dot_atom` the whole text is read from the left, the domain as the local part is.
+`allow_internationalized`, a character beyond ASCII in the domain; then the domain as a host name.
+Under `allow_dot_atom_domain` the whole text is read from the left, the domain as the local part
+is.
 
 | Reason | What is wrong | `index` |
 |---|---|---|
@@ -366,7 +434,7 @@ Under `domain_dot_atom` the whole text is read from the left, the domain as the 
 | `EMPTY_LOCAL_PART` | an `@` first | 0 |
 | `EMPTY_DOMAIN` | nothing after the `@` | the text's length |
 | `EMPTY_ATOM` | a `.` first, after another `.` or before the `@`, or a `.` last | that `.`, the `@`, or the text's length |
-| `CHARACTER` | a character that is no `atext`, `.` or `@` in the local part, or in a dot-atom domain; beyond ASCII in a domain without `internationalized` | that character |
+| `CHARACTER` | a character that is no `atext`, `.` or `@` in the local part, or in a dot-atom domain; beyond ASCII in a domain without `allow_internationalized` | that character |
 | `LOCAL_PART_TOO_LONG` | a local part of more than 64 octets | absent |
 | `DOMAIN` | a domain that is no host name | the host name's refusal's index, counted from the text's start |
 | `DOMAIN_TOO_LONG` | a domain of more than 253 octets as A-labels | absent |
@@ -392,6 +460,19 @@ path, query, fragment.
 | `PORT` | a port holding other than digits | the first that is not one |
 | `COLON_IN_FIRST_SEGMENT` | no scheme or authority, and a `:` in the first path segment (section 4.2) | the `:` |
 
+**`punycode`**, read from the left: the basic code points, then each integer's digits.
+
+| Reason | What is wrong | `index` |
+|---|---|---|
+| `NOT_BASIC` | a character beyond ASCII before the last `-` | that character |
+| `DIGIT` | after it, or anywhere with none, a character that is no base-36 digit | that character |
+| `TRUNCATED` | the text ends inside an integer | the text's length |
+| `OVERFLOW` | an integer, or the code point it gives, passes 2^31 - 1 | the integer's first digit |
+| `CODE_POINT` | the code point an integer gives is beyond U+10FFFF or a surrogate | the integer's first digit |
+
+Written, a text is refused with `OVERFLOW`, naming no index, where section 6.3's delta passes
+2^31 - 1. No other text is refused.
+
 ## The options
 
 | Format | Option | Value | Admits | Constraint |
@@ -403,15 +484,19 @@ path, query, fragment.
 | | `within` | networks' texts | a subnet of one of them | `within` |
 | | `excluding` | networks' texts | a network overlapping none of them | `excluding` |
 | `host-name` | `allow_idn` | boolean | where false, a name of no A-label or U-label | `allow_idn` |
-| `mailbox` | `domain_dot_atom` | boolean | where true, a domain of any `dot-atom-text`, and no length limit on either side | none |
-| | `internationalized` | boolean | where true, RFC 6531's mailbox: `atext` also any character beyond ASCII but a surrogate (RFC 6532's `UTF8-non-ascii`), and U-labels in a host-name domain | none |
+| `mailbox` | `allow_dot_atom_domain` | boolean | where true, a domain of any `dot-atom-text`, and no length limit on either side | none |
+| | `allow_internationalized` | boolean | where true, RFC 6531's mailbox: `atext` also any character beyond ASCII but a surrogate (RFC 6532's `UTF8-non-ascii`), and U-labels in a host-name domain | none |
 | `uri-reference`, `iri-reference` | `allow_relative` | boolean | where false, a reference with a scheme | `allow_relative` |
 | | `schemes` | strings | a reference whose scheme is one of them, compared with ASCII letters folded | `schemes` |
 | | `allow_fragment` | boolean | where false, a reference with no fragment | `allow_fragment` |
 
-An option a case does not name is unset: a list admits everything, `allow_idn`, `allow_relative`
-and `allow_fragment` are true, and every other boolean is false. A network's text in an option is as `cidr4` or `cidr6` reads it, host bits and
-all; one holding an `IPv4address` is IPv4's, one holding a `:` IPv6's. Options judge a value once
+An option a case does not name is unset: an unset list admits everything, `allow_idn`,
+`allow_relative` and `allow_fragment` are true, and every other boolean is false. A list is the
+set it holds: an empty `within` or `schemes` admits nothing, so no parser is made with it, and an
+empty `excluding` excludes nothing, the parser made as written. A network's text in an option is
+as `cidr4` or `cidr6` reads it, host bits and all; one holding an `IPv4address` is IPv4's, one
+holding a `:` IPv6's. The checker holds every network an option names to be one, so that no case
+refuses its options for a text that is no network. Options judge a value once
 the text is of the format: a text not of it is refused for that first. Where a value breaks more
 than one, the constraint named is the first in the table's order for its format.
 
@@ -422,8 +507,8 @@ option set, the rule alone is judged.
 
 A parser is not built, and the case is `{"options": true}`, where a network in `within` or
 `excluding` is of the other family, or a prefix bound is outside 0 to the family's width or
-`min_prefix` is above `max_prefix`. The mailbox's two options change what is read rather than
-narrowing it, and break no constraint.
+`min_prefix` is above `max_prefix`, or `within` or `schemes` is empty. The mailbox's two options
+change what is read rather than narrowing it, and break no constraint.
 
 Options are the library's own surface, which no RFC speaks of; their answers are this README's.
 
@@ -432,21 +517,35 @@ Options are the library's own surface, which no RFC speaks of; their answers are
 | Capability | Cases | A port lacks it where |
 |---|---:|---|
 | `lone_surrogates` | 24 | its string cannot hold a lone surrogate |
+| `OVERFLOW` | 1 | its value cannot hold a text the writer refuses for it |
+| `other_family_network` | 14 | its types make a network of the other family unwritable in an option |
+
+`other_family_network` is this hub's own: it marks a case whose `within` or `excluding` names a
+network of the other family than its format's, one holding a `:` for `ipv4` or `cidr4-network`,
+one holding none for `ipv6` or `cidr6-network`.
+
+## The choices
+
+| Choice | Made by | Cases |
+|---|---|---|
+| Punycode's integers held to 2^31 - 1, the maxint RFC 3492 section 6.4 leaves to the implementation | the library | `punycode.text.39`, `punycode.maxint.2`, `punycode.maxint.4` |
+| A surrogate decoded from Punycode refused, where RFC 3492 decodes any code point | the library | `punycode.code-point.2`, `punycode.code-point.4` |
 
 ## The families
 
 | Family | Cases | What it aims at | Answers from |
 |---|---:|---|---|
-| [`address-options`](address-options.json) | 152 | `within` and `excluding` at a network's edges, together, after a syntax refusal, and refused | this README |
-| [`choice-eui-colon`](choice-eui-colon.json) | 10 | EUIs separated by `:`, and mixed separators | the library's choice; RFC 9542 section 1.1 writes `-` |
+| [`address-options`](address-options.json) | 164 | `within` and `excluding` at a network's edges, together, after a syntax refusal, empty, and refused | this README |
+| [`choice-eui-colon`](choice-eui-colon.json) | 12 | EUIs separated by `:`, and mixed separators | the library's choice; RFC 9542 section 1.1 writes `-` |
 | [`choice-host`](choice-host.json) | 12 | A bare IPv6 address as a host, and zone identifiers refused | the library's choice and the owner's ruling, beside RFC 3986 section 3.2.2 and RFC 6874 |
 | [`choice-host-name`](choice-host-name.json) | 56 | Names a lookup might map or trim: UTS #46 mappings, trailing dots, percent-encoding, a last label beginning with a digit, and `allow_idn` | the library's choice: IDNA2008 without UTS #46; its reading of RFC 1123 section 2.1 for the last label |
 | [`choice-ipv6-mixed`](choice-ipv6-mixed.json) | 10 | Addresses with an IPv4 address in their last 32 bits outside `::ffff:0:0/96`, written in hexadecimal | the library's choice, against RFC 5952 section 5's recommendation |
 | [`choice-mailbox`](choice-mailbox.json) | 60 | Quoted local parts, comments, obsolete forms and address literals, refused in every mode | the owner's ruling, beside RFC 5321 section 4.1.2, RFC 5322 sections 3.4.1 and 4.4, RFC 6531 section 3.3 |
 | [`cidr`](cidr.json) | 159 | RFC 4632's and RFC 4291 section 2.3's networks, every prefix length, and each fault in order | RFC 4632, RFC 4291 section 2.3; this README's order |
-| [`cidr-options`](cidr-options.json) | 163 | The rule `zero_host_bits`, and `min_prefix`, `max_prefix`, `within`, `excluding`, together and refused | this README |
+| [`cidr-options`](cidr-options.json) | 175 | The rule `zero_host_bits`, and `min_prefix`, `max_prefix`, `within`, `excluding`, together, empty and refused | this README |
 | [`cidr-written`](cidr-written.json) | 11 | Networks written from their value | RFC 5952 section 4; this README |
 | [`eui`](eui.json) | 225 | RFC 9542's identifiers, each character in each place, every length | RFC 9542 section 1.1 |
+| [`eui-written`](eui-written.json) | 14 | EUIs written from their octets, an octet of a zero high digit among them, and lower case read and written in upper | RFC 9542 section 1.1 |
 | [`host`](host.json) | 69 | Each form of a host and its refusals | RFC 3987 section 2.2's `ihost`; this README |
 | [`host-name-idna`](host-name-idna.json) | 311 | U-labels and A-labels, each check of RFC 5891 section 5.4, RFC 5892's properties and contexts, the Bidi rule, a label's length | RFC 5891, RFC 5892, RFC 5893, RFC 3492 |
 | [`host-name-ldh`](host-name-ldh.json) | 160 | Names of ASCII labels: every character, a label's and a name's length | RFC 1123 section 2.1, RFC 1035 section 2.3.4 |
@@ -455,45 +554,71 @@ Options are the library's own surface, which no RFC speaks of; their answers are
 | [`ipv6-written`](ipv6-written.json) | 98 | Addresses of zero groups in many places written from their octets | RFC 5952 sections 4 and 5 |
 | [`iri-characters`](iri-characters.json) | 306 | Characters at each edge of `ucschar` and `iprivate`, a lone surrogate among them, in each component | RFC 3987 section 2.2 |
 | [`mailbox`](mailbox.json) | 160 | Mailboxes: each character on each side, empty atoms and sides, lengths, the domain as a host name | RFC 5321 sections 4.1.2 and 4.5.3.1, RFC 5322 section 3.2.3, by the owner's ruling |
-| [`mailbox-options`](mailbox-options.json) | 93 | `domain_dot_atom` and `internationalized`, alone and together | RFC 5322 section 3.4.1; RFC 6531 section 3.3 and RFC 6532 section 3.1, by the owner's ruling |
-| [`module-tables`](module-tables.json) | 53 | The texts the Java module's own tests state answers for | as each case's format |
-| [`reference-options`](reference-options.json) | 159 | `schemes`, `allow_relative`, `allow_fragment`, alone and together | this README |
+| [`mailbox-options`](mailbox-options.json) | 93 | `allow_dot_atom_domain` and `allow_internationalized`, alone and together | RFC 5322 section 3.4.1; RFC 6531 section 3.3 and RFC 6532 section 3.1, by the owner's ruling |
+| [`module-tables`](module-tables.json) | 53 | Texts first stated by one port's own tests, kept as cases; no port is the reference, and each answer is derived here as every other case's | as each case's format |
+| [`punycode`](punycode.json) | 98 | RFC 3492's samples read and written, the delimiter, digits and integers in each place, code points out of range, and the overflow of section 6.4 | RFC 3492 sections 5, 6 and 7.1; The choices |
+| [`reference-options`](reference-options.json) | 163 | `schemes`, `allow_relative`, `allow_fragment`, alone, together and empty | this README |
 | [`reference-structure`](reference-structure.json) | 214 | References of every shape and each fault of structure | RFC 3986 sections 3 and 4 |
 | [`rfc3492`](rfc3492.json) | 44 | RFC 3492's sample strings as A-labels and U-labels | RFC 3492 section 7.1; IDNA2008 |
 | [`rfc3986`](rfc3986.json) | 140 | RFC 3986's own references, read under each grammar | RFC 3986 sections 1.1.2, 3 and 5.4 |
 | [`rfc3987`](rfc3987.json) | 32 | RFC 3987's IRIs and others like them, read under each grammar | RFC 3987 sections 2.2, 3.1 and 3.2 |
 | [`sampled`](sampled.json) | 165 | Texts drawn at random from each format's characters | as each case's format |
 | [`uri-characters`](uri-characters.json) | 293 | Every printable ASCII character that is no letter or digit, in each component | RFC 3986 Appendix A |
-| Total | 3,579 | | |
+| Total | 3,721 | | |
 
 Every verdict and every value in the suite is computed twice, by `../tools/write_cases.py`'s
 scans, written from this README, and by an independent reading that shares no code with them:
 Python's `ipaddress` and RFC 3986's ABNF as regular expressions for an address, regular
 expressions of the forms for a network and an EUI, RFC 3986 Appendix A's and RFC 3987's ABNF with
-Appendix B's split for a reference, the ABNF for a mailbox's sides, and RFC 1123's LDH syntax and
-Python's Punycode codec for a host name. A case is written only where the two agree. The reason
-and the index are the scans', by the rules above; no RFC names them. The text an address is
-written as is Python's `ipaddress`'s.
+Appendix B's split for a reference, the ABNF for a mailbox's sides, RFC 1123's LDH syntax and
+Python's Punycode codec for a host name, and that codec for Punycode. A case is written only where
+the two agree, but where it rests on a choice of The choices, which the codec does not make. The
+reason and the index are the scans', by the rules above; no RFC names them. The text an address
+is written as is Python's `ipaddress`'s.
 
 IDNA2008's verdict on a character beyond ASCII has one derivation here, not two: RFC 5892
 section 3's algorithm over Python's `unicodedata`, with the properties that module lacks
 (Default_Ignorable_Code_Point, Hangul_Syllable_Type, Script, Joining_Type) given for the code
-points the suite asks of. Those code points are chosen so that every answer is the same in each
-Unicode version from 6.0 to 16.0: the suite is written with Python's Unicode 15.1 and passes the
-Java module on the JDK's Unicode 16.0. One kind of answer turns on the version: a code point
-unassigned, refused as `CHARACTER_NOT_PERMITTED`. The suite asks only of U+0378 and U+2FFFD,
-unassigned in every version to 16.0; a later version that assigns either changes that answer.
+points the suite asks of.
+
+## The Unicode version
+
+A host name's verdict reads Unicode's properties: those RFC 5892's derived property and its
+contextual rules are built from, General_Category among them, RFC 5893's Bidi_Class, and NFC. A
+port judges by one Unicode version it states, for every property the judgement reads but NFC, and
+takes NFC from a host at least that new. It refuses to judge on a host older than its tables, and
+it gives the version it judges by as a value.
+
+| Bound | Unicode version |
+|---|---|
+| Floor | 6.0 |
+| Ceiling | 15.1 |
+
+Every answer of the suite is the same in each version from the floor to the ceiling: its code
+points are chosen so. The ceiling is the newest version the checker's own data, Python's
+`unicodedata`, verifies, and `check.py` refuses to run on data older than it. One kind of answer
+would turn on a version past the ceiling: a code point unassigned, refused as
+`CHARACTER_NOT_PERMITTED`. The suite asks only of U+0378 and U+2FFFD, unassigned in every version
+to the ceiling. Two ports that state different versions may part on a code point assigned between
+them, and only there: `../../docs/differences.md` lists that by this rule.
+
+The rule has three reasons. A host older than a port's tables changes a verdict through NFC: a
+character the tables permit and the host's NFC does not know is left as it is, or normalised
+otherwise. A host newer than the tables can move a reason: a character the host assigns and the
+tables do not is refused there for one reason and judged here by another. And Script and
+General_Category are not stable for an assigned character, so two hosts can answer differently for
+a character both know.
 
 ## Disputed cases
 
 `../disputed/` holds the cases on which a port and this suite differ, out of the suite until the
 owner rules, each stating the suite's answer and, in `dispute`, the other. There are none, so the
-directory does not exist: the Java module answers every case as stated, the mailbox's apart, which
-state the owner's ruling and wait for the module to implement it.
+directory does not exist: no port disputes a case.
 
 ## The tools
 
-They are in [`../tools/`](../tools/) and need Python 3.11 or later and nothing else.
+They are in [`../tools/`](../tools/) and need Python 3.13 or later, whose Unicode data is the
+ceiling's, and nothing else.
 
 ```bash
 python3 conformance/tools/write_cases.py        # writes the families and the disputed cases
@@ -506,8 +631,8 @@ ruff check conformance/tools           # the lint, by tools/ruff.toml; it needs 
 ruff format --check conformance/tools  # the layout, by the same
 ```
 
-`ltr8cases.py` is ltr8-io-standards' shared code, copied byte for byte; it is changed there and
-synced. `write_cases.py` writes the families; `addresses.py`, `names.py` and `references.py` hold
-each format's scan and independent reading. A new case goes at the end of its group in
-`write_cases.py`, so that no id moves; a new family is a new file here, written by the tool, with
-its row in the table above.
+`ltr8cases.py` and `ruff.toml` are ltr8-io-standards' shared code, copied byte for byte; they are
+changed there and synced. `write_cases.py` writes the families; `addresses.py`, `names.py`,
+`punycode.py` and `references.py` hold each format's scan and independent reading. A new case goes
+at the end of its group in `write_cases.py`, so that no id moves; a new family is a new file here,
+written by the tool, with its row in the table above.

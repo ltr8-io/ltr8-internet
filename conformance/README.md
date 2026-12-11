@@ -25,7 +25,7 @@ page says what the whole is held to, so that the first port and the suite are de
   them. A comparison of ports alone cannot find a mistake every port shares.
 - **Every answer can be stated.** Each case is a text, a question, and the answer, or the reason
   and the index of the refusal. A refusal's message is each port's own and is not compared. A
-  host name's cases have the same answers in every Unicode version from 6.0 to 16.0, as
+  host name's cases have the same answers in every Unicode version from the floor to the ceiling
   [`cases/README.md`](cases/README.md) states.
 - **A deliberate difference is a rule that names its entry** of `docs/differences.md`, allows that
   difference and nothing wider, and is added with the entry in one change.
