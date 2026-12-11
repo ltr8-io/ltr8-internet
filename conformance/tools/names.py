@@ -24,10 +24,10 @@ import addresses
 EXCEPTIONS = {
     **dict.fromkeys([0x00DF, 0x03C2, 0x06FD, 0x06FE, 0x0F0B, 0x3007], "PVALID"),
     **dict.fromkeys([0x00B7, 0x0375, 0x05F3, 0x05F4, 0x30FB, *range(0x0660, 0x066A),
-                     *range(0x06F0, 0x06FA)], "CONTEXTO"),  # fmt: skip
+                     *range(0x06F0, 0x06FA)], "CONTEXTO"),
     **dict.fromkeys([0x0640, 0x07FA, 0x302E, 0x302F, *range(0x3031, 0x3036), 0x303B],
-                    "DISALLOWED"),  # fmt: skip
-}
+                    "DISALLOWED"),
+}  # fmt: skip
 # Unicode's DerivedCoreProperties Default_Ignorable_Code_Point, which unicodedata lacks.
 DEFAULT_IGNORABLE = [(0x00AD, 0x00AD), (0x034F, 0x034F), (0x061C, 0x061C), (0x115F, 0x1160),
                      (0x17B4, 0x17B5), (0x180B, 0x180F), (0x200B, 0x200F), (0x202A, 0x202E),
@@ -353,9 +353,12 @@ def independent_host_name(t: list[int]) -> dict | None:
     if len(ascii_name) > 253 or unicodedata.category(last[0]) == "Nd":
         return None
     labels = [[ord(c) for c in u] for u in unicode_labels]
-    if any(a.startswith("xn--") for a in ascii_labels) and any(map(has_right_to_left, labels)):
-        if any(map(breaks_bidi_rule, labels)):
-            return None
+    if (
+        any(a.startswith("xn--") for a in ascii_labels)
+        and any(map(has_right_to_left, labels))
+        and any(map(breaks_bidi_rule, labels))
+    ):
+        return None
     return {"ascii": ascii_name, "unicode": ".".join(unicode_labels)}
 
 

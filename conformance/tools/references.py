@@ -166,7 +166,7 @@ def characters(iri: bool, t: list[int], start: int, to: int, extra: str, private
 
 
 def abnf(iri: bool) -> re.Pattern:
-    ucs = (r" -퟿豈-﷏ﷰ-￯"
+    ucs = (r"\u00a0-\ud7ff\uf900-\ufdcf\ufdf0-\uffef"
            + "".join(f"\\U{p:04x}0000-\\U{p:04x}fffd" for p in range(1, 14))
            + r"\U000e1000-\U000efffd") if iri else ""  # fmt: skip
     private = r"-\U000f0000-\U000ffffd\U00100000-\U0010fffd" if iri else ""

@@ -23,12 +23,13 @@ import write_cases  # noqa: E402
 
 NETWORKS = lc.strings(r"[0-9A-Fa-f:.]+/[0-9]+")
 ADDRESS = ["UNEXPECTED_CHARACTER", "UNEXPECTED_END", "LEADING_ZERO", "OCTET_ABOVE_255",
-           "OCTET_COUNT"]
-IPV6 = ADDRESS + ["GROUP_TOO_LONG", "GROUP_COUNT", "SECOND_COMPRESSION"]
+           "OCTET_COUNT"]  # fmt: skip
+IPV6 = [*ADDRESS, "GROUP_TOO_LONG", "GROUP_COUNT", "SECOND_COMPRESSION"]
 HOST_NAME = {r: r != "NAME_TOO_LONG" for r in [
     "EMPTY", "PERCENT_ENCODED", "TRAILING_DOT", "EMPTY_LABEL", "NOT_AN_A_LABEL", "LABEL_CHARACTER",
     "LABEL_HYPHEN", "RESERVED_HYPHENS", "NOT_NFC", "LEADING_COMBINING_MARK",
-    "CHARACTER_NOT_PERMITTED", "LABEL_TOO_LONG", "LAST_LABEL_DIGIT", "BIDI_RULE", "NAME_TOO_LONG"]}
+    "CHARACTER_NOT_PERMITTED", "LABEL_TOO_LONG", "LAST_LABEL_DIGIT", "BIDI_RULE",
+    "NAME_TOO_LONG"]}  # fmt: skip
 REFERENCE = ["NON_ASCII", "CHARACTER", "PERCENT_ENCODING", "PRIVATE_USE", "NOT_UCSCHAR",
              "UNCLOSED_IP_LITERAL", "AFTER_IP_LITERAL", "IPV6_ADDRESS", "IP_FUTURE", "PORT",
              "COLON_IN_FIRST_SEGMENT"]  # fmt: skip
@@ -63,26 +64,44 @@ def network(name: str, octets: int, parser: bool) -> lc.Format:
         options=options,
         reasons=dict.fromkeys(["SLASH", "PREFIX_LENGTH", "PREFIX_ABOVE_WIDTH", "ADDRESS"], True),
         constraints=frozenset(options) | {"zero_host_bits"} if parser else frozenset(),
-        value=lc.an_object({"address": lc.a_string(f"[0-9a-f]{{{2 * octets}}}"),
-                            "prefix_length": lc.an_int(0, 8 * octets)}),
+        value=lc.an_object(
+            {
+                "address": lc.a_string(f"[0-9a-f]{{{2 * octets}}}"),
+                "prefix_length": lc.an_int(0, 8 * octets),
+            }
+        ),
         options_refused=parser,
     )
 
 
 def eui(name: str, octets: int) -> lc.Format:
-    return lc.Format(name, reasons=dict.fromkeys(["DIGIT", "SEPARATOR", "LENGTH"], True),
-                     value=lc.a_string(f"[0-9a-f]{{{2 * octets}}}"))
+    return lc.Format(
+        name,
+        reasons=dict.fromkeys(["DIGIT", "SEPARATOR", "LENGTH"], True),
+        value=lc.a_string(f"[0-9a-f]{{{2 * octets}}}"),
+    )
 
 
 def reference(name: str) -> lc.Format:
     options = {"schemes": lc.strings(), "allow_relative": lc.a_bool, "allow_fragment": lc.a_bool}
-    fields = {"scheme": TEXT, "userinfo": TEXT, "host": TEXT,
-              "host_kind": lc.a_string("reg-name|ipv4|ipv6|ip-future"),
-              "port": lc.a_string("[0-9]*"),
-              "path": TEXT, "query": TEXT, "fragment": TEXT, "relative": lc.a_bool}
-    return lc.Format(name, options=options, reasons=dict.fromkeys(REFERENCE, True),
-                     constraints=frozenset(options),
-                     value=lc.an_object(fields, frozenset(fields) - {"path", "relative"}))
+    fields = {
+        "scheme": TEXT,
+        "userinfo": TEXT,
+        "host": TEXT,
+        "host_kind": lc.a_string("reg-name|ipv4|ipv6|ip-future"),
+        "port": lc.a_string("[0-9]*"),
+        "path": TEXT,
+        "query": TEXT,
+        "fragment": TEXT,
+        "relative": lc.a_bool,
+    }
+    return lc.Format(
+        name,
+        options=options,
+        reasons=dict.fromkeys(REFERENCE, True),
+        constraints=frozenset(options),
+        value=lc.an_object(fields, frozenset(fields) - {"path", "relative"}),
+    )
 
 
 NAME_VALUE = {"ascii": TEXT, "unicode": TEXT}
@@ -96,18 +115,29 @@ SPEC = lc.Spec(
         "cidr6-network": network("cidr6-network", 16, parser=True),
         "eui48": eui("eui48", 6),
         "eui64": eui("eui64", 8),
-        "host-name": lc.Format("host-name", written=True, options={"allow_idn": lc.a_bool},
-                               reasons=HOST_NAME, constraints=frozenset({"allow_idn"}),
-                               value=lc.an_object(NAME_VALUE)),
-        "host": lc.Format("host", written=True,
-                          reasons={**HOST_NAME, "ZONE_IDENTIFIER": True, "NOT_IPV6": True,
-                                   "NOT_IPV4": True},
-                          value=lc.an_object({**NAME_VALUE, "kind": lc.a_string("name|ipv4|ipv6"),
-                                              "octets": lc.an_octet_string},
-                                             frozenset({"ascii", "unicode", "octets"}))),
-        "mailbox": lc.Format("mailbox", reasons=MAILBOX,
-                             options={"domain_dot_atom": lc.a_bool, "internationalized": lc.a_bool},
-                             value=lc.an_object({"domain": TEXT, "local_part": TEXT})),
+        "host-name": lc.Format(
+            "host-name",
+            written=True,
+            options={"allow_idn": lc.a_bool},
+            reasons=HOST_NAME,
+            constraints=frozenset({"allow_idn"}),
+            value=lc.an_object(NAME_VALUE),
+        ),
+        "host": lc.Format(
+            "host",
+            written=True,
+            reasons={**HOST_NAME, "ZONE_IDENTIFIER": True, "NOT_IPV6": True, "NOT_IPV4": True},
+            value=lc.an_object(
+                {**NAME_VALUE, "kind": lc.a_string("name|ipv4|ipv6"), "octets": lc.an_octet_string},
+                frozenset({"ascii", "unicode", "octets"}),
+            ),
+        ),
+        "mailbox": lc.Format(
+            "mailbox",
+            reasons=MAILBOX,
+            options={"domain_dot_atom": lc.a_bool, "internationalized": lc.a_bool},
+            value=lc.an_object({"domain": TEXT, "local_part": TEXT}),
+        ),
         "uri-reference": reference("uri-reference"),
         "iri-reference": reference("iri-reference"),
     }
