@@ -79,13 +79,17 @@ A case is a JSON object with these keys, in this order:
   - with none of the three, `refused`, holding `options`: the options build no parser.
 - `refused`: an object with exactly one of these, in this order:
   - `reason`, a string, one of the format's reasons in this README, and `index`, an integer of
-    zero or more, which is absent exactly where this README says the reason names no position.
-    The port refuses the text with its syntax refusal, of that reason, at that index.
-  - `constraint`, a string, the name of the option the value read breaks, as `options` names it.
-    The text is of the format, and the port refuses its value with its constraint refusal, naming
-    that option.
+    zero or more. With `input` or `octets`, the port refuses the text with its syntax refusal, of
+    that reason, at that index, and `index` is absent exactly where this README says the reason
+    names no position. With `value`, the port's writer refuses the value with its refusal of that
+    reason, and `index` is absent: a value has no position.
+  - `constraint`, a string, the name of the option the value read breaks, as `options` names it,
+    or of a rule this README lists for the format: one its parser holds every value to, which no
+    option sets. The text is of the format, and the port refuses its value with its constraint
+    refusal, naming that option or rule.
   - `options`, the value `true`: building a parser with the case's options is refused.
-- `accepted`: the value read, in the shape this README gives the format.
+- `accepted`: the value read, in the shape this README gives the format. A format that asks only
+  whether a text is of it reads no value, and its `accepted` is `true`.
 - `written`: a text value, the text the format writes for the value: the value read, for a case
   with `input` or `octets`, or `value`.
 
@@ -128,18 +132,22 @@ the larger text. It holds each to the case:
 
 - **Refused, with a reason.** The raising read raises the port's syntax refusal for the format,
   whose reason is the case's and whose index is the case's, or has none where the case states
-  none. Every other entry point refuses.
+  none. Every other entry point refuses. A port that gives the format no raising read, only a
+  boolean or an optional, is held to the verdict alone: the reason, which this README then names
+  itself, and the index are checked only where this README says how the port answers them.
 - **Refused, with a constraint.** The raising read raises the port's constraint refusal, naming
-  the case's option. Every other entry point refuses.
+  the case's option or rule. Every other entry point refuses.
 - **Refused, the options.** Building the parser with the case's options is refused.
 - **Accepted.** Every entry point accepts, and the value read equals `accepted` as this README says
   for the format. Where the case holds `written`, the port's writer for the format, given the value
   read, writes exactly that text.
 - **A value.** The reader makes the port's value from `value`, as this README says, and writes it:
-  the text is exactly `written`, or the writer refuses, as `refused` says.
+  the text is exactly `written`, or the writer refuses with the reason `refused` names.
 
 Raising anything else, a refusal of another type or reason, or any abnormal end, fails the case.
-A case passes when all of this holds.
+A case passes when all of this holds. Where this README allows a port another answer, a rule that
+names the port's entry in the hub's `docs/differences.md` and allows that and nothing wider, a
+reader holds the port to the rule.
 
 ## Families
 
@@ -190,6 +198,7 @@ no fault.
 | `ipv4` | an IPv4 address | RFC 3986 section 3.2.2's `IPv4address` | its 4 octets | the dotted quad |
 | `ipv6` | an IPv6 address | RFC 4291 section 2.2 | its 16 octets | RFC 5952's text |
 | `cidr4`, `cidr6` | a network | RFC 4632, RFC 4291 section 2.3 | `{"address", "prefix_length"}` | the address's text, `/`, the length |
+| `cidr4-network`, `cidr6-network` | a network, by the library's network parser | the same | the same | the same |
 | `eui48`, `eui64` | an EUI-48 or EUI-64 address | RFC 9542 section 1.1 | its 6 or 8 octets | nothing |
 | `host-name` | a host name | RFC 1123 section 2.1, IDNA2008 (RFC 5890 to 5893), RFC 3492 | `{"ascii", "unicode"}` | `unicode` |
 | `host` | a host name, a dotted quad or an IPv6 address | RFC 3987's `ihost`, with a DNS name | below | below |
@@ -366,8 +375,7 @@ path, query, fragment.
 |---|---|---|---|---|
 | `ipv4`, `ipv6` | `within` | networks' texts | an address inside one of them | `within` |
 | | `excluding` | networks' texts | an address inside none of them | `excluding` |
-| `cidr4`, `cidr6` | `zero_host_bits` | boolean | a network whose bits beyond its prefix are zero | `zero_host_bits` |
-| | `min_prefix` | integer | a prefix length at least this | `min_prefix` |
+| `cidr4-network`, `cidr6-network` | `min_prefix` | integer | a prefix length at least this | `min_prefix` |
 | | `max_prefix` | integer | a prefix length at most this | `max_prefix` |
 | | `within` | networks' texts | a subnet of one of them | `within` |
 | | `excluding` | networks' texts | a network overlapping none of them | `excluding` |
@@ -384,10 +392,10 @@ all; one holding an `IPv4address` is IPv4's, one holding a `:` IPv6's. Options j
 the text is of the format: a text not of it is refused for that first. Where a value breaks more
 than one, the constraint named is the first in the table's order for its format.
 
-A `cidr4` or `cidr6` case giving any option but `zero_host_bits` gives `zero_host_bits` true: the
-library's configurable network parser always refuses host bits, and a port need build no parser
-that does not. Without options, or with `zero_host_bits` false, a network's host bits are not
-judged.
+`cidr4` and `cidr6` take no option and judge no host bits. `cidr4-network` and `cidr6-network`
+read a text as they do, then hold the network to a rule no option sets, before any option: its
+bits beyond its prefix are zero, or it is refused with the constraint `zero_host_bits`. With no
+option set, the rule alone is judged.
 
 A parser is not built, and the case is `{"options": true}`, where a network in `within` or
 `excluding` is of the other family, or a prefix bound is outside 0 to the family's width or
@@ -407,7 +415,7 @@ Options are the library's own surface, which no RFC speaks of; their answers are
 | [`choice-ipv6-mixed`](choice-ipv6-mixed.json) | 10 | Addresses with an IPv4 address in their last 32 bits outside `::ffff:0:0/96`, written in hexadecimal | the library's choice, against RFC 5952 section 5's recommendation |
 | [`choice-mailbox`](choice-mailbox.json) | 60 | Quoted local parts, comments, obsolete forms and address literals, refused in every mode | the owner's ruling, beside RFC 5321 section 4.1.2, RFC 5322 sections 3.4.1 and 4.4, RFC 6531 section 3.3 |
 | [`cidr`](cidr.json) | 159 | RFC 4632's and RFC 4291 section 2.3's networks, every prefix length, and each fault in order | RFC 4632, RFC 4291 section 2.3; this README's order |
-| [`cidr-options`](cidr-options.json) | 163 | `zero_host_bits`, `min_prefix`, `max_prefix`, `within`, `excluding`, together and refused | this README |
+| [`cidr-options`](cidr-options.json) | 163 | The rule `zero_host_bits`, and `min_prefix`, `max_prefix`, `within`, `excluding`, together and refused | this README |
 | [`cidr-written`](cidr-written.json) | 11 | Networks written from their value | RFC 5952 section 4; this README |
 | [`eui`](eui.json) | 225 | RFC 9542's identifiers, each character in each place, every length | RFC 9542 section 1.1 |
 | [`host`](host.json) | 69 | Each form of a host and its refusals | RFC 3987 section 2.2's `ihost`; this README |

@@ -51,19 +51,21 @@ def address(name: str, octets: int, reasons: list[str]) -> lc.Format:
     )
 
 
-def network(name: str, octets: int) -> lc.Format:
-    options = {"zero_host_bits": lc.a_bool, "min_prefix": lc.an_int(-lc.LARGEST),
-               "max_prefix": lc.an_int(-lc.LARGEST), "within": NETWORKS, "excluding": NETWORKS}
+def network(name: str, octets: int, parser: bool) -> lc.Format:
+    """A network's text; or, by its ``parser``, a network held to its rule, ``zero_host_bits``, and
+    to its options."""
+    options = {"min_prefix": lc.an_int(-lc.LARGEST), "max_prefix": lc.an_int(-lc.LARGEST),
+               "within": NETWORKS, "excluding": NETWORKS} if parser else {}  # fmt: skip
     return lc.Format(
         name,
-        writes=True,
+        writes=not parser,
         written=True,
         options=options,
         reasons=dict.fromkeys(["SLASH", "PREFIX_LENGTH", "PREFIX_ABOVE_WIDTH", "ADDRESS"], True),
-        constraints=frozenset(options),
+        constraints=frozenset(options) | {"zero_host_bits"} if parser else frozenset(),
         value=lc.an_object({"address": lc.a_string(f"[0-9a-f]{{{2 * octets}}}"),
                             "prefix_length": lc.an_int(0, 8 * octets)}),
-        options_refused=True,
+        options_refused=parser,
     )
 
 
@@ -88,8 +90,10 @@ SPEC = lc.Spec(
     {
         "ipv4": address("ipv4", 4, ADDRESS),
         "ipv6": address("ipv6", 16, IPV6),
-        "cidr4": network("cidr4", 4),
-        "cidr6": network("cidr6", 16),
+        "cidr4": network("cidr4", 4, parser=False),
+        "cidr6": network("cidr6", 16, parser=False),
+        "cidr4-network": network("cidr4-network", 4, parser=True),
+        "cidr6-network": network("cidr6-network", 16, parser=True),
         "eui48": eui("eui48", 6),
         "eui64": eui("eui64", 8),
         "host-name": lc.Format("host-name", written=True, options={"allow_idn": lc.a_bool},

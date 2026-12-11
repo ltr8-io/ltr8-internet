@@ -51,6 +51,10 @@ def key(fmt: str, text, options) -> tuple[str, str, str]:
 
 # Each format: its scan, its independent reading, its value as JSON and its written text.
 
+# A network parser's format reads a text as its network's format does, then holds the value to its
+# rule, zero host bits, and its options.
+NETWORK_PARSERS = {"cidr4-network": "cidr4", "cidr6-network": "cidr6"}
+
 
 def scan(fmt: str, t: list[int], options: dict):
     if fmt in ("ipv4", "ipv6"):
@@ -116,10 +120,10 @@ def constraint(fmt: str, options: dict, value) -> str | None:
             return "excluding"
         return None
     if fmt in ("cidr4", "cidr6"):
+        assert not options, options
+        return None
+    if fmt in NETWORK_PARSERS:
         octets, length = value
-        if not options.get("zero_host_bits", False):
-            assert set(options) <= {"zero_host_bits"}, options
-            return None
         if not ad.host_bits_zero(octets, length):
             return "zero_host_bits"
         if "min_prefix" in options and length < options["min_prefix"]:
@@ -178,15 +182,16 @@ class Writer:
         return f"{k}.{self.counters[k]}"
 
     def read(self, cases, family: str, group: str, fmt: str, text, options=None) -> dict:
+        reads = NETWORK_PARSERS.get(fmt, fmt)
         t = lc.code_points(text)
-        answer = scan(fmt, t, options or {})
-        other = independent(fmt, t, options or {})
+        answer = scan(reads, t, options or {})
+        other = independent(reads, t, options or {})
         value = answer[1] if answer[0] == "accepted" else None
         if (value is None) != (other is None) or (value is not None and value != other):
             raise SystemExit(f"{fmt} {text!r}: the scan answers {answer}, the independent {other!r}")
         case = {"id": self.next_id(family, group), "format": fmt}
         if options:
-            assert builds(fmt, options), (fmt, options)
+            assert builds(reads, options), (fmt, options)
             case["options"] = options
         case["input"] = lc.text(text)
         if value is None:
@@ -198,9 +203,9 @@ class Writer:
             if broken:
                 case["refused"] = {"constraint": broken}
             else:
-                case["accepted"] = as_json(fmt, value)
-                if written(fmt, value) is not None:
-                    case["written"] = lc.text(written(fmt, value))
+                case["accepted"] = as_json(reads, value)
+                if written(reads, value) is not None:
+                    case["written"] = lc.text(written(reads, value))
         k = key(fmt, text, options)
         if k in DISPUTED:
             self.used.add(k)
@@ -216,7 +221,7 @@ class Writer:
                       "written": text})
 
     def refuse_options(self, cases, family: str, group: str, fmt: str, options: dict) -> None:
-        assert not builds(fmt, options), (fmt, options)
+        assert not builds(NETWORK_PARSERS.get(fmt, fmt), options), (fmt, options)
         cases.append({"id": self.next_id(family, group), "format": fmt, "options": options,
                       "refused": {"options": True}})
 
@@ -412,38 +417,34 @@ def cidr_written(w: Writer) -> None:
 
 def cidr_options(w: Writer) -> None:
     f = "cidr-options"
-    cases = w.family(f, "A network parser's options: zero_host_bits, min_prefix, max_prefix, within and"
-                     " excluding, at their bounds, together and in the order judged, and refused.")
+    cases = w.family(f, "A network parser's rule of zero host bits and its options, min_prefix, max_prefix,"
+                     " within and excluding, at their bounds, together and in the order judged, and refused.")
     texts4 = ["10.0.0.0/8", "10.0.0.0/7", "10.0.0.0/9", "10.0.0.1/8", "10.255.0.0/16", "0.0.0.0/0", "11.0.0.0/8",
               "192.0.2.128/25"]
-    for opts in [{"zero_host_bits": True}, {"zero_host_bits": False}, {"zero_host_bits": True, "min_prefix": 8},
-                 {"zero_host_bits": True, "max_prefix": 16}, {"zero_host_bits": True, "min_prefix": 8, "max_prefix": 8},
-                 {"zero_host_bits": True, "min_prefix": 0, "max_prefix": 32},
-                 {"zero_host_bits": True, "within": ["10.0.0.0/8"]}, {"zero_host_bits": True, "excluding": ["10.0.0.0/8"]},
-                 {"zero_host_bits": True, "excluding": ["10.255.0.0/16"]},
-                 {"zero_host_bits": True, "within": ["10.0.0.0/8", "192.0.2.0/24"], "excluding": ["10.255.0.0/16"]},
-                 {"zero_host_bits": True, "min_prefix": 9, "within": ["11.0.0.0/8"]},
-                 {"zero_host_bits": True, "max_prefix": 7, "excluding": ["10.0.0.0/8"]}]:
+    # None is the network's own read beside the parser's, which judges no host bits.
+    for opts in [{}, None, {"min_prefix": 8}, {"max_prefix": 16}, {"min_prefix": 8, "max_prefix": 8},
+                 {"min_prefix": 0, "max_prefix": 32}, {"within": ["10.0.0.0/8"]}, {"excluding": ["10.0.0.0/8"]},
+                 {"excluding": ["10.255.0.0/16"]},
+                 {"within": ["10.0.0.0/8", "192.0.2.0/24"], "excluding": ["10.255.0.0/16"]},
+                 {"min_prefix": 9, "within": ["11.0.0.0/8"]}, {"max_prefix": 7, "excluding": ["10.0.0.0/8"]}]:
         for text in texts4:
-            w.read(cases, f, "v4", "cidr4", text, opts)
+            w.read(cases, f, "v4", "cidr4" if opts is None else "cidr4-network", text, opts)
     texts6 = ["2001:db8::/32", "2001:db8::/31", "2001:db8::/33", "2001:db8:1::/48", "2001:db8::1/32", "::/0",
               "2001:db8::1/128", "fe80::/10"]
-    for opts in [{"zero_host_bits": True}, {"zero_host_bits": True, "min_prefix": 32, "max_prefix": 48},
-                 {"zero_host_bits": True, "within": ["2001:db8::/32"]},
-                 {"zero_host_bits": True, "excluding": ["2001:db8:1::/48"]},
-                 {"zero_host_bits": True, "min_prefix": 128}]:
+    for opts in [{}, {"min_prefix": 32, "max_prefix": 48}, {"within": ["2001:db8::/32"]},
+                 {"excluding": ["2001:db8:1::/48"]}, {"min_prefix": 128}]:
         for text in texts6:
-            w.read(cases, f, "v6", "cidr6", text, opts)
+            w.read(cases, f, "v6", "cidr6-network", text, opts)
     for fmt, text in [("cidr4", "10.0.0.0/33"), ("cidr4", "10.0.0/8"), ("cidr6", "2001:db8::/129")]:
-        w.read(cases, f, "syntax-first", fmt, text, {"zero_host_bits": True, "min_prefix": 0})
+        w.read(cases, f, "syntax-first", f"{fmt}-network", text, {"min_prefix": 0})
     for fmt, width, mine, other in [("cidr4", 32, "10.0.0.0/8", "2001:db8::/32"),
                                     ("cidr6", 128, "2001:db8::/32", "10.0.0.0/8")]:
         for opts in [{"min_prefix": -1}, {"max_prefix": -1}, {"min_prefix": width + 1}, {"max_prefix": width + 1},
                      {"min_prefix": 9, "max_prefix": 8}, {"min_prefix": 9007199254740991}, {"within": [other]},
                      {"excluding": [other]}, {"within": [mine, other]}]:
-            w.refuse_options(cases, f, f"{fmt}.refused", fmt, {"zero_host_bits": True, **opts})
+            w.refuse_options(cases, f, f"{fmt}.refused", f"{fmt}-network", opts)
         for opts in [{"min_prefix": 0}, {"max_prefix": width}, {"min_prefix": width, "max_prefix": width}]:
-            w.read(cases, f, f"{fmt}.bounds", fmt, mine, {"zero_host_bits": True, **opts})
+            w.read(cases, f, f"{fmt}.bounds", f"{fmt}-network", mine, opts)
 
 
 def eui(w: Writer) -> None:
