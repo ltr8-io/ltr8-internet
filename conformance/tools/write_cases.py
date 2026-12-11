@@ -114,7 +114,9 @@ def networks(texts: list[str]):
 
 def constraint(fmt: str, options: dict, value) -> str | None:
     if fmt in ("ipv4", "ipv6"):
-        if "within" in options and not any(ad.contains(n, value) for n in networks(options["within"])):
+        if "within" in options and not any(
+            ad.contains(n, value) for n in networks(options["within"])
+        ):
             return "within"
         if any(ad.contains(n, value) for n in networks(options.get("excluding", []))):
             return "excluding"
@@ -130,7 +132,9 @@ def constraint(fmt: str, options: dict, value) -> str | None:
             return "min_prefix"
         if "max_prefix" in options and length > options["max_prefix"]:
             return "max_prefix"
-        if "within" in options and not any(ad.contains(n, octets, length) for n in networks(options["within"])):
+        if "within" in options and not any(
+            ad.contains(n, octets, length) for n in networks(options["within"])
+        ):
             return "within"
         for n in networks(options.get("excluding", [])):
             if ad.contains(n, octets, length) or ad.contains((octets, length), n[0], n[1]):
@@ -188,7 +192,9 @@ class Writer:
         other = independent(reads, t, options or {})
         value = answer[1] if answer[0] == "accepted" else None
         if (value is None) != (other is None) or (value is not None and value != other):
-            raise SystemExit(f"{fmt} {text!r}: the scan answers {answer}, the independent {other!r}")
+            raise SystemExit(
+                f"{fmt} {text!r}: the scan answers {answer}, the independent {other!r}"
+            )
         case = {"id": self.next_id(family, group), "format": fmt}
         if options:
             assert builds(reads, options), (fmt, options)
@@ -217,13 +223,25 @@ class Writer:
 
     def write_value(self, cases, family: str, group: str, fmt: str, value) -> None:
         text = written(fmt, value)
-        cases.append({"id": self.next_id(family, group), "format": fmt, "value": as_json(fmt, value),
-                      "written": text})
+        cases.append(
+            {
+                "id": self.next_id(family, group),
+                "format": fmt,
+                "value": as_json(fmt, value),
+                "written": text,
+            }
+        )
 
     def refuse_options(self, cases, family: str, group: str, fmt: str, options: dict) -> None:
         assert not builds(NETWORK_PARSERS.get(fmt, fmt), options), (fmt, options)
-        cases.append({"id": self.next_id(family, group), "format": fmt, "options": options,
-                      "refused": {"options": True}})
+        cases.append(
+            {
+                "id": self.next_id(family, group),
+                "format": fmt,
+                "options": options,
+                "refused": {"options": True},
+            }
+        )
 
 
 def families() -> tuple[list[lc.Family], list[lc.Family]]:
@@ -232,13 +250,17 @@ def families() -> tuple[list[lc.Family], list[lc.Family]]:
                  cidr_options, eui, choice_eui_colon, host_name_ldh, host_name_idna, rfc3492,
                  choice_host_name, host, choice_host, mailbox, mailbox_options, choice_mailbox, rfc3986, rfc3987,
                  uri_characters, iri_characters, reference_structure, reference_options,
-                 module_tables, sampled]:
+                 module_tables, sampled]:  # fmt: skip
         make(w)
     unused = set(DISPUTED) - w.used
     if unused:
         raise SystemExit(f"disputes for no case: {sorted(unused)}")
-    disputed = [lc.Family(name, f"The cases of {name} on which the Java module and the suite differ.", cases)
-                for name, cases in w.disputed.items()]
+    disputed = [
+        lc.Family(
+            name, f"The cases of {name} on which the Java module and the suite differ.", cases
+        )
+        for name, cases in w.disputed.items()
+    ]
     return w.families, disputed
 
 
@@ -247,14 +269,17 @@ def families() -> tuple[list[lc.Family], list[lc.Family]]:
 
 def ipv4(w: Writer) -> None:
     f = "ipv4"
-    cases = w.family(f, "IPv4 addresses (RFC 3986 section 3.2.2's IPv4address): each dec-octet's"
-                     " bounds, leading zeros, octet counts and every character in each place.")
+    cases = w.family(
+        f,
+        "IPv4 addresses (RFC 3986 section 3.2.2's IPv4address): each dec-octet's"
+        " bounds, leading zeros, octet counts and every character in each place.",
+    )
     for text in ["192.0.2.16", "0.0.0.0", "255.255.255.255", "127.0.0.1", "198.51.100.7", "203.0.113.255",
-                 "10.0.0.1", "1.2.3.4"]:
+                 "10.0.0.1", "1.2.3.4"]:  # fmt: skip
         w.read(cases, f, "rfc", "ipv4", text)
     octets = ["0", "9", "10", "99", "100", "199", "200", "249", "250", "255", "256", "260", "300", "999",
               "1000", "2550", "00", "01", "001", "010", "0255", "", "a", "-1", "+1", " 1", "1 ", "0x1", "1e1",
-              "\uff11", "\u0661", "\U0001d7cf"]
+              "\uff11", "\u0661", "\U0001d7cf"]  # fmt: skip
     for place in range(4):
         for octet in octets:
             parts = ["192", "0", "2", "1"]
@@ -263,7 +288,7 @@ def ipv4(w: Writer) -> None:
     for text in ["", ".", "1", "1.", "1.2", "1.2.3", "1.2.3.", "1.2.3.4.", "1.2.3.4.5", "1..2.3", ".1.2.3",
                  "1.2.3.4/32", "1.2.3.4:80", "1,2,3,4", "1.2.3.4 ", " 1.2.3.4", "01.02.03.04", "0.0.0.00",
                  "4294967295", "0x7f.0.0.1", "0177.0.0.1", "127.1", "1.2.3.4\n", "1\u30022.3.4",
-                 "1.2.3.\U0001f600", "\U0001f600.1.2.3", "1.2.\u00e9.4"]:
+                 "1.2.3.\U0001f600", "\U0001f600.1.2.3", "1.2.\u00e9.4"]:  # fmt: skip
         w.read(cases, f, "count", "ipv4", text)
     for c in MARKS + [chr(c) for c in BEYOND_ASCII]:
         if c.isdigit() and c.isascii():
@@ -273,12 +298,15 @@ def ipv4(w: Writer) -> None:
 
 def ipv6(w: Writer) -> None:
     f = "ipv6"
-    cases = w.family(f, "IPv6 addresses (RFC 4291 section 2.2): its own examples, RFC 5952's spellings of"
-                     " one address, groups and compression in every place, and embedded IPv4.")
+    cases = w.family(
+        f,
+        "IPv6 addresses (RFC 4291 section 2.2): its own examples, RFC 5952's spellings of"
+        " one address, groups and compression in every place, and embedded IPv4.",
+    )
     for text in ["ABCD:EF01:2345:6789:ABCD:EF01:2345:6789", "2001:DB8:0:0:8:800:200C:417A",
                  "2001:DB8::8:800:200C:417A", "FF01:0:0:0:0:0:0:101", "FF01::101", "0:0:0:0:0:0:0:1", "::1",
                  "0:0:0:0:0:0:0:0", "::", "0:0:0:0:0:0:13.1.68.3", "0:0:0:0:0:FFFF:129.144.52.38", "::13.1.68.3",
-                 "::FFFF:129.144.52.38"]:
+                 "::FFFF:129.144.52.38"]:  # fmt: skip
         w.read(cases, f, "rfc4291", "ipv6", text)
     for text in ["2001:db8:0:0:1:0:0:1", "2001:0db8:0:0:1:0:0:1", "2001:db8::1:0:0:1", "2001:db8::0:1:0:0:1",
                  "2001:0db8::1:0:0:1", "2001:db8:0:0:1::1", "2001:db8:0000:0:1::1", "2001:DB8:0:0:1::1",
@@ -287,13 +315,19 @@ def ipv6(w: Writer) -> None:
                  "2001:db8:aaaa:bbbb:cccc:dddd::1", "2001:db8:aaaa:bbbb:cccc:dddd:0:1", "2001:db8:0:0:0::1",
                  "2001:db8:0:0::1", "2001:db8:0::1", "2001:db8::1", "2001:db8::aaaa:0:0:1", "2001:db8:0:0:aaaa::1",
                  "2001:db8::0:1", "2001:db8:0:1:1:1:1:1", "2001:0:0:1:0:0:0:1", "2001:db8:0:0:1:0:0:1",
-                 "2001:DB8::1", "2001:db8::1", "::ffff:192.0.2.1", "0:0:0:0:0:ffff:192.0.2.1"]:
+                 "2001:DB8::1", "2001:db8::1", "::ffff:192.0.2.1", "0:0:0:0:0:ffff:192.0.2.1"]:  # fmt: skip
         w.read(cases, f, "rfc5952", "ipv6", text)
     groups = ["1", "2", "3", "4", "5", "6", "7", "8", "9"]
     for n in range(1, 10):
         w.read(cases, f, "count", "ipv6", ":".join(groups[:n]))
         for at in range(n + 1):
-            w.read(cases, f, "compressed", "ipv6", ":".join(groups[:at]) + "::" + ":".join(groups[at:n]))
+            w.read(
+                cases,
+                f,
+                "compressed",
+                "ipv6",
+                ":".join(groups[:at]) + "::" + ":".join(groups[at:n]),
+            )
     for text in [":", ":::", "::::", "1:::2", ":1:2:3:4:5:6:7:8", "1:2:3:4:5:6:7:8:", ":1::", "::1:", "1::2::3",
                  "::1::", "1:2:3:4:5:6:7::8", "1::2:3:4:5:6:7:8", "12345::", "::12345", "1:22:333:4444:55555::",
                  "0:0:0:0:0:0:0:0:0", "::0:0:0:0:0:0:0", "::0:0:0:0:0:0:0:0", "fe80::1%eth0", "fe80::1%25eth0",
@@ -304,7 +338,7 @@ def ipv6(w: Writer) -> None:
                  "::ffff:1.2.3.4", "::FFFF:1.2.3.4", "::ffff:0:1.2.3.4", "64:ff9b::192.0.2.33", "1.2.3.4::",
                  "::12345.1.1.1", "::1234.1.1.1", "::0.0.0.0", "::255.255.255.255", "ABCD::", "abcd::", "AbCd::",
                  "0000:0000:0000:0000:0000:0000:0000:0000", "00000::", "::\uff11", "\u00e9::", "::\U0001f600",
-                 "1:\U0001f600::", " ::1", "::1 ", "::-1", "::+1"]:
+                 "1:\U0001f600::", " ::1", "::1 ", "::-1", "::+1"]:  # fmt: skip
         w.read(cases, f, "shape", "ipv6", text)
     for c in MARKS + ["g", "G", "x"] + [chr(c) for c in BEYOND_ASCII]:
         if c in "0123456789abcdefABCDEF":
@@ -314,16 +348,21 @@ def ipv6(w: Writer) -> None:
 
 def ipv6_written(w: Writer) -> None:
     f = "ipv6-written"
-    cases = w.family(f, "IPv6 addresses written in RFC 5952 section 4's text: the longest run of zero"
-                     " groups compressed, the first of two as long, one zero group never, lower case.")
+    cases = w.family(
+        f,
+        "IPv6 addresses written in RFC 5952 section 4's text: the longest run of zero"
+        " groups compressed, the first of two as long, one zero group never, lower case.",
+    )
     for mask in range(0, 256, 3):
         # Each group zero or not, by the bits of mask, its value the place's.
-        octets = b"".join((0 if mask >> (7 - i) & 1 else 0x1000 * (i + 1) + 0xA).to_bytes(2, "big")
-                          for i in range(8))
+        octets = b"".join(
+            (0 if mask >> (7 - i) & 1 else 0x1000 * (i + 1) + 0xA).to_bytes(2, "big")
+            for i in range(8)
+        )
         w.write_value(cases, f, "zeros", "ipv6", octets)
     for octets in [bytes(16), bytes(15) + b"\x01", b"\xff" * 16, bytes.fromhex("20010db8000000000001000000000001"),
                    bytes.fromhex("00000000000000000000ffffc0000201"), bytes.fromhex("0000000000000000000000000000ffff"),
-                   bytes.fromhex("000000000000000000000001c0000201"), bytes.fromhex("00000000000000000000fffec0000201")]:
+                   bytes.fromhex("000000000000000000000001c0000201"), bytes.fromhex("00000000000000000000fffec0000201")]:  # fmt: skip
         w.write_value(cases, f, "special", "ipv6", octets)
     for octets in [bytes(4), b"\xff" * 4, bytes([192, 0, 2, 1]), bytes([10, 0, 0, 255])]:
         w.write_value(cases, f, "ipv4", "ipv4", octets)
@@ -331,131 +370,158 @@ def ipv6_written(w: Writer) -> None:
 
 def choice_ipv6_mixed(w: Writer) -> None:
     f = "choice-ipv6-mixed"
-    cases = w.family(f, "IPv6 addresses with an IPv4 address in their last 32 bits, written in mixed"
-                     " notation only under the IPv4-mapped prefix ::ffff:0:0/96.")
+    cases = w.family(
+        f,
+        "IPv6 addresses with an IPv4 address in their last 32 bits, written in mixed"
+        " notation only under the IPv4-mapped prefix ::ffff:0:0/96.",
+    )
     for text in ["::ffff:0:192.0.2.1", "::192.0.2.1", "64:ff9b::192.0.2.33", "::ffff:0:0:0", "::0.0.0.2",
-                 "2001:db8::192.0.2.1", "::fffe:192.0.2.1"]:
+                 "2001:db8::192.0.2.1", "::fffe:192.0.2.1"]:  # fmt: skip
         w.read(cases, f, "read", "ipv6", text)
-    for hexed in ["0000000000000000ffff0000c0000201", "000000000000000000000000c0000201",
-                  "0064ff9b0000000000000000c0000221"]:
+    for hexed in [
+        "0000000000000000ffff0000c0000201",
+        "000000000000000000000000c0000201",
+        "0064ff9b0000000000000000c0000221",
+    ]:
         w.write_value(cases, f, "value", "ipv6", bytes.fromhex(hexed))
 
 
 def address_options(w: Writer) -> None:
     f = "address-options"
-    cases = w.family(f, "The options within and excluding of an IPv4 and an IPv6 parser: at a network's"
-                     " edges and outside it, together, after a syntax refusal, and of the other family.")
+    cases = w.family(
+        f,
+        "The options within and excluding of an IPv4 and an IPv6 parser: at a network's"
+        " edges and outside it, together, after a syntax refusal, and of the other family.",
+    )
     v4 = ["10.0.0.0", "10.255.255.255", "9.255.255.255", "11.0.0.0", "10.1.2.3", "192.0.2.1", "0.0.0.0",
-          "255.255.255.255", "10.255.0.0", "10.255.255.0"]
+          "255.255.255.255", "10.255.0.0", "10.255.255.0"]  # fmt: skip
     for opts in [{"within": ["10.0.0.0/8"]}, {"excluding": ["10.0.0.0/8"]}, {"within": ["10.0.0.0/8"], "excluding": ["10.255.0.0/16"]},
                  {"within": ["0.0.0.0/0"]}, {"excluding": ["0.0.0.0/0"]}, {"within": ["10.1.2.3/32"]},
-                 {"within": ["10.1.2.0/8"]}, {"within": ["192.0.2.0/24"], "excluding": ["10.0.0.0/8"]}]:
+                 {"within": ["10.1.2.0/8"]}, {"within": ["192.0.2.0/24"], "excluding": ["10.0.0.0/8"]}]:  # fmt: skip
         for text in v4:
             w.read(cases, f, "ipv4", "ipv4", text, opts)
     v6 = ["2001:db8::", "2001:db8:ffff:ffff:ffff:ffff:ffff:ffff", "2001:db7:ffff:ffff:ffff:ffff:ffff:ffff",
-          "2001:db9::", "::1", "fe80::1", "::ffff:10.0.0.1", "2001:db8:1::1"]
+          "2001:db9::", "::1", "fe80::1", "::ffff:10.0.0.1", "2001:db8:1::1"]  # fmt: skip
     for opts in [{"within": ["2001:db8::/32"]}, {"excluding": ["2001:db8::/32"]},
                  {"within": ["2001:db8::/32", "fe80::/10"]}, {"within": ["2001:db8::/32"], "excluding": ["2001:db8:1::/48"]},
-                 {"within": ["::/0"]}, {"excluding": ["::1/128"]}, {"within": ["::ffff:0:0/96"]}]:
+                 {"within": ["::/0"]}, {"excluding": ["::1/128"]}, {"within": ["::ffff:0:0/96"]}]:  # fmt: skip
         for text in v6:
             w.read(cases, f, "ipv6", "ipv6", text, opts)
-    for fmt, text in [("ipv4", "10.0.0.256"), ("ipv4", ""), ("ipv6", "2001:db8:::1"), ("ipv6", "fe80::1%1")]:
+    for fmt, text in [("ipv4", "10.0.0.256"), ("ipv4", ""), ("ipv6", "2001:db8:::1"), ("ipv6", "fe80::1%1")]:  # fmt: skip
         net = "10.0.0.0/8" if fmt == "ipv4" else "2001:db8::/32"
         for name in ("within", "excluding"):
             w.read(cases, f, f"{fmt}.syntax-first", fmt, text, {name: [net]})
     for fmt, other in [("ipv4", "2001:db8::/32"), ("ipv6", "10.0.0.0/8")]:
         mine = "10.0.0.0/8" if fmt == "ipv4" else "2001:db8::/32"
         for opts in [{"within": [other]}, {"excluding": [other]}, {"within": [mine, other]},
-                     {"within": [mine], "excluding": [other]}]:
+                     {"within": [mine], "excluding": [other]}]:  # fmt: skip
             w.refuse_options(cases, f, f"{fmt}.refused", fmt, opts)
 
 
 def cidr(w: Writer) -> None:
     f = "cidr"
-    cases = w.family(f, "CIDR networks (RFC 4632, RFC 4291 section 2.3), their host bits unjudged: the"
-                     " RFCs' own, every prefix length, and each fault in the order judged.")
+    cases = w.family(
+        f,
+        "CIDR networks (RFC 4632, RFC 4291 section 2.3), their host bits unjudged: the"
+        " RFCs' own, every prefix length, and each fault in the order judged.",
+    )
     for text in ["172.16.0.0/16", "192.168.99.0/24", "0.0.0.0/0", "128.0.0.0/1", "192.0.0.0/2", "192.168.0.0/16",
                  "192.168.65.0/24", "172.25.0.0/16", "10.2.0.0/16", "10.0.0.0/8", "10.24.0.0/13", "10.24.0.0/21",
-                 "10.24.16.0/20", "10.24.8.0/22", "10.24.12.0/22", "10.24.32.0/23", "10.32.0.0/20", "10.24.12.0/20"]:
+                 "10.24.16.0/20", "10.24.8.0/22", "10.24.12.0/22", "10.24.32.0/23", "10.32.0.0/20", "10.24.12.0/20"]:  # fmt: skip
         w.read(cases, f, "rfc4632", "cidr4", text)
     for text in ["2001:0DB8:0000:CD30:0000:0000:0000:0000/60", "2001:0DB8::CD30:0:0:0:0/60", "2001:0DB8:0:CD30::/60",
                  "2001:0DB8:0:CD3/60", "2001:0DB8::CD30/60", "2001:0DB8::CD3/60", "2001:0DB8:0:CD30:123:4567:89AB:CDEF/60",
-                 "2001:0DB8:0:CD30::/64"]:
+                 "2001:0DB8:0:CD30::/64"]:  # fmt: skip
         w.read(cases, f, "rfc4291", "cidr6", text)
-    for n in range(0, 34):
+    for n in range(34):
         w.read(cases, f, "length4", "cidr4", f"192.0.2.0/{n}")
     for n in [0, 1, 7, 8, 9, 63, 64, 65, 127, 128, 129, 200, 999]:
         w.read(cases, f, "length6", "cidr6", f"2001:db8::/{n}")
     for fmt, addr in [("cidr4", "192.0.2.0"), ("cidr6", "2001:db8::")]:
         for prefix in ["", "00", "01", "024", "0024", "1000", "+8", "-8", " 8", "8 ", "8a", "a", "\uff18", "8/8",
-                       "/8", "8.0", "0x8", "\u0668", "8\U0001f600"]:
+                       "/8", "8.0", "0x8", "\u0668", "8\U0001f600"]:  # fmt: skip
             w.read(cases, f, f"{fmt}.prefix", fmt, f"{addr}/{prefix}")
         for text in [addr, "", "/", "//8", addr + "//8", "/8", addr + "/8/", addr + "\\8", addr + " /8",
-                     "\U0001f600/8", "\U0001f600/" + ("33" if fmt == "cidr4" else "129"), "\u00e9" + addr + "/8"]:
+                     "\U0001f600/8", "\U0001f600/" + ("33" if fmt == "cidr4" else "129"), "\u00e9" + addr + "/8"]:  # fmt: skip
             w.read(cases, f, f"{fmt}.slash", fmt, text)
     for text in ["192.0.2/24", "192.0.2.0.0/24", "192.0.2.256/24", "192.0.02.0/24", "192.0.2.256/33",
                  "192.0.2.256/024", "192.0.2.256/8/8", "1.2.3.4/32", "1.2.3.4/0", "255.255.255.255/32",
-                 "255.255.255.255/31", "10.0.0.1/8"]:
+                 "255.255.255.255/31", "10.0.0.1/8"]:  # fmt: skip
         w.read(cases, f, "address4", "cidr4", text)
     for text in ["2001:db8:::/32", "2001:db8::g/32", "2001:db8::/1290", "1:2:3:4:5:6:7:8:9/64", "::/0",
                  "::1/128", "::1/127", "::ffff:192.0.2.0/120", "::ffff:192.0.2.0/96", "fe80::1%eth0/64",
-                 "[2001:db8::]/32", "2001:DB8::/32"]:
+                 "[2001:db8::]/32", "2001:DB8::/32"]:  # fmt: skip
         w.read(cases, f, "address6", "cidr6", text)
 
 
 def cidr_written(w: Writer) -> None:
     f = "cidr-written"
-    cases = w.family(f, "Networks written: the address as its format writes it, a slash, and the"
-                     " prefix length in decimal, host bits as given.")
+    cases = w.family(
+        f,
+        "Networks written: the address as its format writes it, a slash, and the"
+        " prefix length in decimal, host bits as given.",
+    )
     for octets, n in [(bytes(4), 0), (bytes([192, 0, 2, 0]), 24), (bytes([192, 0, 2, 1]), 24), (b"\xff" * 4, 32),
-                      (bytes([10, 0, 0, 0]), 8)]:
+                      (bytes([10, 0, 0, 0]), 8)]:  # fmt: skip
         w.write_value(cases, f, "v4", "cidr4", (octets, n))
     for hexed, n in [("00" * 16, 0), ("20010db8" + "00" * 12, 32), ("20010db8" + "00" * 11 + "01", 32),
-                     ("00" * 10 + "ffff" + "c0000200", 120), ("ff" * 16, 128), ("20010db8000000010000000000000000", 48)]:
+                     ("00" * 10 + "ffff" + "c0000200", 120), ("ff" * 16, 128), ("20010db8000000010000000000000000", 48)]:  # fmt: skip
         w.write_value(cases, f, "v6", "cidr6", (bytes.fromhex(hexed), n))
 
 
 def cidr_options(w: Writer) -> None:
     f = "cidr-options"
-    cases = w.family(f, "A network parser's rule of zero host bits and its options, min_prefix, max_prefix,"
-                     " within and excluding, at their bounds, together and in the order judged, and refused.")
+    cases = w.family(
+        f,
+        "A network parser's rule of zero host bits and its options, min_prefix, max_prefix,"
+        " within and excluding, at their bounds, together and in the order judged, and refused.",
+    )
     texts4 = ["10.0.0.0/8", "10.0.0.0/7", "10.0.0.0/9", "10.0.0.1/8", "10.255.0.0/16", "0.0.0.0/0", "11.0.0.0/8",
-              "192.0.2.128/25"]
+              "192.0.2.128/25"]  # fmt: skip
     # None is the network's own read beside the parser's, which judges no host bits.
     for opts in [{}, None, {"min_prefix": 8}, {"max_prefix": 16}, {"min_prefix": 8, "max_prefix": 8},
                  {"min_prefix": 0, "max_prefix": 32}, {"within": ["10.0.0.0/8"]}, {"excluding": ["10.0.0.0/8"]},
                  {"excluding": ["10.255.0.0/16"]},
                  {"within": ["10.0.0.0/8", "192.0.2.0/24"], "excluding": ["10.255.0.0/16"]},
-                 {"min_prefix": 9, "within": ["11.0.0.0/8"]}, {"max_prefix": 7, "excluding": ["10.0.0.0/8"]}]:
+                 {"min_prefix": 9, "within": ["11.0.0.0/8"]}, {"max_prefix": 7, "excluding": ["10.0.0.0/8"]}]:  # fmt: skip
         for text in texts4:
             w.read(cases, f, "v4", "cidr4" if opts is None else "cidr4-network", text, opts)
     texts6 = ["2001:db8::/32", "2001:db8::/31", "2001:db8::/33", "2001:db8:1::/48", "2001:db8::1/32", "::/0",
-              "2001:db8::1/128", "fe80::/10"]
+              "2001:db8::1/128", "fe80::/10"]  # fmt: skip
     for opts in [{}, {"min_prefix": 32, "max_prefix": 48}, {"within": ["2001:db8::/32"]},
-                 {"excluding": ["2001:db8:1::/48"]}, {"min_prefix": 128}]:
+                 {"excluding": ["2001:db8:1::/48"]}, {"min_prefix": 128}]:  # fmt: skip
         for text in texts6:
             w.read(cases, f, "v6", "cidr6-network", text, opts)
     for fmt, text in [("cidr4", "10.0.0.0/33"), ("cidr4", "10.0.0/8"), ("cidr6", "2001:db8::/129")]:
         w.read(cases, f, "syntax-first", f"{fmt}-network", text, {"min_prefix": 0})
-    for fmt, width, mine, other in [("cidr4", 32, "10.0.0.0/8", "2001:db8::/32"),
-                                    ("cidr6", 128, "2001:db8::/32", "10.0.0.0/8")]:
+    for fmt, width, mine, other in [
+        ("cidr4", 32, "10.0.0.0/8", "2001:db8::/32"),
+        ("cidr6", 128, "2001:db8::/32", "10.0.0.0/8"),
+    ]:
         for opts in [{"min_prefix": -1}, {"max_prefix": -1}, {"min_prefix": width + 1}, {"max_prefix": width + 1},
                      {"min_prefix": 9, "max_prefix": 8}, {"min_prefix": 9007199254740991}, {"within": [other]},
-                     {"excluding": [other]}, {"within": [mine, other]}]:
+                     {"excluding": [other]}, {"within": [mine, other]}]:  # fmt: skip
             w.refuse_options(cases, f, f"{fmt}.refused", f"{fmt}-network", opts)
-        for opts in [{"min_prefix": 0}, {"max_prefix": width}, {"min_prefix": width, "max_prefix": width}]:
+        for opts in [
+            {"min_prefix": 0},
+            {"max_prefix": width},
+            {"min_prefix": width, "max_prefix": width},
+        ]:
             w.read(cases, f, f"{fmt}.bounds", f"{fmt}-network", mine, opts)
 
 
 def eui(w: Writer) -> None:
     f = "eui"
-    cases = w.family(f, "EUI-48 and EUI-64 addresses in RFC 9542 section 1.1's notation: its examples,"
-                     " every character in each place, every length, and the separators.")
+    cases = w.family(
+        f,
+        "EUI-48 and EUI-64 addresses in RFC 9542 section 1.1's notation: its examples,"
+        " every character in each place, every length, and the separators.",
+    )
     for text in ["00-00-5E-00-53-00", "00-00-5E-00-53-FF", "01-00-5E-90-10-00", "01-00-5E-90-10-FF", "00-00-5E-00-00-00",
-                 "01-00-5E-7F-FF-FF", "00-00-5e-00-53-00", "FF-FF-FF-FF-FF-FF", "00-00-00-00-00-00"]:
+                 "01-00-5E-7F-FF-FF", "00-00-5e-00-53-00", "FF-FF-FF-FF-FF-FF", "00-00-00-00-00-00"]:  # fmt: skip
         w.read(cases, f, "rfc9542.48", "eui48", text)
     for text in ["00-00-5E-EF-10-00-00-00", "00-00-5E-EF-10-00-00-FF", "02-00-5E-10-00-00-00-01",
-                 "02-00-5E-FE-F0-00-00-00", "00-00-5E-FF-FE-00-53-00", "00-00-5e-ef-10-00-00-00"]:
+                 "02-00-5E-FE-F0-00-00-00", "00-00-5E-FF-FE-00-53-00", "00-00-5e-ef-10-00-00-00"]:  # fmt: skip
         w.read(cases, f, "rfc9542.64", "eui64", text)
     for fmt, good in [("eui48", "00-00-5E-00-53-01"), ("eui64", "02-00-5E-10-00-00-00-01")]:
         for n in range(len(good) + 3):
@@ -467,18 +533,21 @@ def eui(w: Writer) -> None:
                 w.read(cases, f, f"{fmt}.place", fmt, good[:at] + c + good[at + 1 :])
         other = "00-00-5E-00-53-01" if fmt == "eui64" else "02-00-5E-10-00-00-00-01"
         for text in [other, good.replace("-", ""), good.replace("-", "."), good + "-", good + " ", " " + good,
-                     good.lower(), good + "\U0001f600"]:
+                     good.lower(), good + "\U0001f600"]:  # fmt: skip
             w.read(cases, f, f"{fmt}.form", fmt, text)
 
 
 def choice_eui_colon(w: Writer) -> None:
     f = "choice-eui-colon"
-    cases = w.family(f, "EUI-48 and EUI-64 addresses separated by colons, which RFC 9542 does not"
-                     " write and the library reads in the hyphen's place, one separator throughout.")
+    cases = w.family(
+        f,
+        "EUI-48 and EUI-64 addresses separated by colons, which RFC 9542 does not"
+        " write and the library reads in the hyphen's place, one separator throughout.",
+    )
     for fmt, text in [("eui48", "00:00:5E:00:53:00"), ("eui48", "00:00:5e:00:53:00"), ("eui48", "ff:ff:ff:ff:ff:ff"),
                       ("eui64", "02:00:5E:10:00:00:00:01"), ("eui64", "00:00:5e:ef:10:00:00:00"),
                       ("eui48", "00:00-5E-00-53-00"), ("eui48", "00-00:5E-00-53-00"), ("eui48", "00:00:5E:00:53-00"),
-                      ("eui64", "02:00:5E:10:00:00:00-01"), ("eui64", "02-00-5E-10-00-00-00:01")]:
+                      ("eui64", "02:00:5E:10:00:00:00-01"), ("eui64", "02-00-5E-10-00-00-00:01")]:  # fmt: skip
         w.read(cases, f, fmt, fmt, text)
 
 
@@ -487,11 +556,14 @@ def choice_eui_colon(w: Writer) -> None:
 
 def host_name_ldh(w: Writer) -> None:
     f = "host-name-ldh"
-    cases = w.family(f, "Host names of ASCII labels (RFC 1123 section 2.1): letters, digits and hyphens,"
-                     " a label's length to 63 and a name's to 253, and each character in each place.")
+    cases = w.family(
+        f,
+        "Host names of ASCII labels (RFC 1123 section 2.1): letters, digits and hyphens,"
+        " a label's length to 63 and a name's to 253, and each character in each place.",
+    )
     for text in ["example.com", "a", "a.b", "3com.example", "localhost", "x-y.example", "a1.b2.c3", "EXAMPLE.COM",
                  "Api.Example.COM", "0.example", "123.example", "a.b.c.d.e.f.g.h.i.j", "www.ietf.org", "ftp.is.co.za",
-                 "a-b-c.example", "xn-a.example", "xn--.example", "a--b.example", "ab--c.example", "ab-c.example"]:
+                 "a-b-c.example", "xn-a.example", "xn--.example", "a--b.example", "ab--c.example", "ab-c.example"]:  # fmt: skip
         w.read(cases, f, "name", "host-name", text)
     for n in [1, 2, 62, 63, 64, 100]:
         w.read(cases, f, "label", "host-name", "a" * n + ".example")
@@ -513,23 +585,26 @@ def host_name_ldh(w: Writer) -> None:
             w.read(cases, f, "character", "host-name", template.format(c))
     for text in ["", ".", "..", "a..b", ".a", "a.", "-a.example", "a-.example", "a.-b", "a.b-", "-", "a.-",
                  "ab--cd.example", "xn--.example", "1.2.3.4", "a.1", "a.1b", "a.b1", "a.b-1", "192.0.2.1",
-                 "a%41.b", "a.b%", "%", "a.b.", "a.b.%", "a..b.", "a_b.example.", "a b"]:
+                 "a%41.b", "a.b%", "%", "a.b.", "a.b.%", "a..b.", "a_b.example.", "a b"]:  # fmt: skip
         w.read(cases, f, "shape", "host-name", text)
 
 
 # Code points whose IDNA2008 answer is the same from Unicode 6.0 to 16.0, by what they test.
 PERMITTED = [0x00E9, 0x00FC, 0x00DF, 0x03C2, 0x03B1, 0x044F, 0x0627, 0x05D0, 0x4E2D, 0x3042, 0x30AB, 0x0915,
-             0x0E01, 0xAC00, 0x0101, 0x00F1, 0x0161, 0x1F00, 0x20000, 0x3007, 0x06FD]
+             0x0E01, 0xAC00, 0x0101, 0x00F1, 0x0161, 0x1F00, 0x20000, 0x3007, 0x06FD]  # fmt: skip
 NOT_PERMITTED = [0x00C9, 0x00DC, 0x03A3, 0x0410, 0xFF41, 0xFF45, 0x3002, 0xFF0E, 0x00A0, 0x2028, 0x00AD, 0x0640,
                  0x2163, 0xFB01, 0x00BD, 0x2122, 0x1F600, 0xFDD0, 0xFFFD, 0xE000, 0x034F, 0x200B, 0x0378,
                  0x2FFFD, 0x1100, 0x302E, 0x07FA, 0x0F0B + 1, 0x20DD, 0x1D165, 0x00B7, 0x0375, 0x30FB,
-                 0x200C, 0x200D, 0x2010, 0x2212, 0x00E0 - 0x20, 0x0130, 0x1E9E]
+                 0x200C, 0x200D, 0x2010, 0x2212, 0x00E0 - 0x20, 0x0130, 0x1E9E]  # fmt: skip
 
 
 def host_name_idna(w: Writer) -> None:
     f = "host-name-idna"
-    cases = w.family(f, "Internationalized host names (RFC 5890 to 5893): U-labels and A-labels, each"
-                     " rule of RFC 5891 section 5.4, RFC 5892's properties and contexts, and the Bidi rule.")
+    cases = w.family(
+        f,
+        "Internationalized host names (RFC 5890 to 5893): U-labels and A-labels, each"
+        " rule of RFC 5891 section 5.4, RFC 5892's properties and contexts, and the Bidi rule.",
+    )
     for text in ["b\u00fccher.example", "xn--bcher-kva.example", "XN--BCHER-KVA.Example", "Xn--Bcher-Kva.example",
                  "\u0e15\u0e31\u0e27\u0e2d\u0e22\u0e48\u0e32\u0e07.\u0e44\u0e17\u0e22", "\u0645\u062b\u0627\u0644.example",
                  "\u4f8b\u3048.\u30c6\u30b9\u30c8", "\u043f\u0440\u0438\u043c\u0435\u0440.\u0438\u0441\u043f\u044b\u0442\u0430\u043d\u0438\u0435",
@@ -550,7 +625,7 @@ def host_name_idna(w: Writer) -> None:
                  "xn--4dbrk0ce.example", "xn--abc.example", "xn--.example", "xn--a-.example", "xn--zz.example",
                  "xn--ls8h.example", "xn--example-.example", "xn--wca.example", "xn----9fa.example", "xn--a.example",
                  "xn--bcher-kva-.example", "xn--bcher--kva.example", "xn--bcher-kv.example", "xn--bcher-kvaa.example",
-                 "xn--99999999999999.example", "xn--bcher-\u00e9.example", "xn--ab--c-zza.example"]:
+                 "xn--99999999999999.example", "xn--bcher-\u00e9.example", "xn--ab--c-zza.example"]:  # fmt: skip
         w.read(cases, f, "name", "host-name", text)
     for cp in PERMITTED + NOT_PERMITTED:
         for template in ["{}.example", "a{}b.example", "example.a{}"]:
@@ -574,13 +649,16 @@ RFC3492 = {"a": "egbpdaj6bu4bxfgehfvwxn", "b": "ihqwcrb4cv8a8dqg056pqjye", "c": 
            "k": "TisaohkhngthchnitingVit-kjcr8268qyxafd2f1b9g", "l": "3B-ww4c5e180e575a65lsy2b",
            "m": "-with-SUPER-MONKEYS-pc58ag80a8qai00g7n9n", "n": "Hello-Another-Way--fc4qua05auwb3674vfr0b",
            "o": "2-u9tlzr9756bt3uc0v", "p": "MajiKoi5-783gue6qz075azm5e", "q": "de-jg4avhby1noc0d",
-           "r": "d9juau41awczczp"}
+           "r": "d9juau41awczczp"}  # fmt: skip
 
 
 def rfc3492(w: Writer) -> None:
     f = "rfc3492"
-    cases = w.family(f, "RFC 3492 section 7.1's sample strings as the first label of a host name, as an"
-                     " A-label and as the U-label Python's codec decodes it to, each judged by IDNA2008.")
+    cases = w.family(
+        f,
+        "RFC 3492 section 7.1's sample strings as the first label of a host name, as an"
+        " A-label and as the U-label Python's codec decodes it to, each judged by IDNA2008.",
+    )
     for sample, puny in RFC3492.items():
         u_label = puny.encode("ascii").decode("punycode")
         assert u_label.encode("punycode").decode("ascii").lower() == puny.lower(), sample
@@ -592,53 +670,62 @@ def rfc3492(w: Writer) -> None:
 
 def choice_host_name(w: Writer) -> None:
     f = "choice-host-name"
-    cases = w.family(f, "Host names the library refuses where a lookup might map or trim them: no UTS"
-                     " #46 mapping, no trailing dot, no percent-encoding, no last label beginning with a digit.")
+    cases = w.family(
+        f,
+        "Host names the library refuses where a lookup might map or trim them: no UTS"
+        " #46 mapping, no trailing dot, no percent-encoding, no last label beginning with a digit.",
+    )
     for text in ["B\u00dcCHER.example", "b\u00dccher.example", "\u00c9cole.example", "\uff45xample.com",
                  "example\u3002com", "example\uff0ecom", "example\uff61com", "\u2163.example", "\ufb01le.example",
-                 "stra\u00dfe.example", "\u03a3\u03b1.example", "\u0130.example", "b\u00fccher\u200b.example"]:
+                 "stra\u00dfe.example", "\u03a3\u03b1.example", "\u0130.example", "b\u00fccher\u200b.example"]:  # fmt: skip
         w.read(cases, f, "mapping", "host-name", text)
     for text in ["example.com.", "localhost.", "a.", "b\u00fccher.example.", "xn--bcher-kva.example.", "a..",
-                 "1.2.3.4."]:
+                 "1.2.3.4."]:  # fmt: skip
         w.read(cases, f, "trailing-dot", "host-name", text)
-    for text in ["b%C3%BCcher.example", "a%2eb", "example.com%", "%41.example", "a%00b.example", "a.b%2E"]:
+    for text in ["b%C3%BCcher.example", "a%2eb", "example.com%", "%41.example", "a%00b.example", "a.b%2E"]:  # fmt: skip
         w.read(cases, f, "percent", "host-name", text)
     for text in ["example.123", "a.1example", "a.0", "a.9a", "1", "1a", "a.1-a", "example.\u0661\u0662",
-                 "a.\u0966", "a.\uff11a"]:
+                 "a.\u0966", "a.\uff11a"]:  # fmt: skip
         w.read(cases, f, "last-digit", "host-name", text)
     for text in ["a.b", "a.b", "example.com"]:
         for opts in [{"allow_idn": False}, {"allow_idn": True}]:
             w.read(cases, f, "options-ascii", "host-name", text, opts)
     for text in ["b\u00fccher.example", "xn--bcher-kva.example", "example.b\u00fccher", "a.b.xn--bcher-kva",
-                 "B\u00dcCHER.example", "a..b", "xn--a.example"]:
+                 "B\u00dcCHER.example", "a..b", "xn--a.example"]:  # fmt: skip
         for opts in [{"allow_idn": False}, {"allow_idn": True}]:
             w.read(cases, f, "options", "host-name", text, opts)
 
 
 def host(w: Writer) -> None:
     f = "host"
-    cases = w.family(f, "Hosts: a host name, a dotted quad, or an IPv6 address, bracketed or bare, each"
-                     " written in its canonical text, and the refusal of each form.")
+    cases = w.family(
+        f,
+        "Hosts: a host name, a dotted quad, or an IPv6 address, bracketed or bare, each"
+        " written in its canonical text, and the refusal of each form.",
+    )
     for text in ["example.com", "Example.COM", "b\u00fccher.example", "xn--bcher-kva.example", "192.0.2.1",
                  "0.0.0.0", "255.255.255.255", "::1", "[::1]", "2001:DB8::1", "[2001:db8:0:0:0:0:0:1]",
                  "::ffff:192.0.2.1", "[::ffff:c000:201]", "localhost", "a", "3com.example", "1.2.3.4.example",
-                 "example.1a", "[::]", "::", "1::", "[1:2:3:4:5:6:7:8]"]:
+                 "example.1a", "[::]", "::", "1::", "[1:2:3:4:5:6:7:8]"]:  # fmt: skip
         w.read(cases, f, "accepted", "host", text)
     for text in ["", "[", "]", "[]", "[::1", "::1]", "[::1]x", "[::1]]", "[[::1]]", "[::1]:80", "::1:80:",
                  "1::2::3", "[1::2::3]", "[v1.x]", "[192.0.2.1]", "192.0.2.1:80", "example.com:80", "a:b",
                  "256.0.0.1", "1.2.3", "1.2.3.4.", "01.2.3.4", "1.2.3.4.5", "1..2.3", ".", "...", "0", "4294967295",
                  "1.2.3.256", "[::1%eth0]", "fe80::1%eth0", "[fe80::1%25eth0]", "%", "a%b", "_bad.example",
                  "example.com.", "a..b", "\u00e9:", "[\u00e9]", "::\u00e9", "1.2.3.\u00e9", "\U0001f600.example",
-                 "[::1\U0001f600]", "example.123", "-a.example", "[ ::1]", " ::1"]:
+                 "[::1\U0001f600]", "example.123", "-a.example", "[ ::1]", " ::1"]:  # fmt: skip
         w.read(cases, f, "refused", "host", text)
 
 
 def choice_host(w: Writer) -> None:
     f = "choice-host"
-    cases = w.family(f, "A host's forms beyond RFC 3986 section 3.2.2's host: a bare IPv6 address read"
-                     " as a bracketed one, and a zone identifier (RFC 6874) refused in either.")
+    cases = w.family(
+        f,
+        "A host's forms beyond RFC 3986 section 3.2.2's host: a bare IPv6 address read"
+        " as a bracketed one, and a zone identifier (RFC 6874) refused in either.",
+    )
     for text in ["2001:db8::1", "fe80::1", "::", "1:2:3:4:5:6:7:8", "fe80::1%eth0", "fe80::1%25eth0",
-                 "[fe80::1%eth0]", "[fe80::1%25eth0]", "fe80::1%", "[fe80::1%]", "%eth0", "fe80::%1:1"]:
+                 "[fe80::1%eth0]", "[fe80::1%25eth0]", "fe80::1%", "[fe80::1%]", "%eth0", "fe80::%1:1"]:  # fmt: skip
         w.read(cases, f, "form", "host", text)
 
 
@@ -646,17 +733,20 @@ def choice_host(w: Writer) -> None:
 
 
 MODES = [None, {"domain_dot_atom": True}, {"internationalized": True},
-         {"domain_dot_atom": True, "internationalized": True}]
+         {"domain_dot_atom": True, "internationalized": True}]  # fmt: skip
 
 
 def mailbox(w: Writer) -> None:
     f = "mailbox"
-    cases = w.family(f, "Mailboxes: a dot-atom-text local part of at most 64 octets, one @, and a host"
-                     " name, each ASCII character on each side, and the first fault from the left.")
+    cases = w.family(
+        f,
+        "Mailboxes: a dot-atom-text local part of at most 64 octets, one @, and a host"
+        " name, each ASCII character on each side, and the first fault from the left.",
+    )
     for text in ["John.Doe@example.com", "mary@example.net", "jdoe@one.test", "boss@nil.test", "sysservices@example.net",
                  "pete@silly.example", "c@a.test", "joe@where.test", "jdoe@machine.example", "a@b", "a.b.c@d.e.f",
                  "!#$%&'*+-/=?^_`{|}~@example.com", "a@localhost", "ada@Example.COM", "a@xn--bcher-kva.example",
-                 "a@3com.example"]:
+                 "a@3com.example"]:  # fmt: skip
         w.read(cases, f, "valid", "mailbox", text)
     for c in MARKS + [chr(c) for c in BEYOND_ASCII]:
         for template in ["a{}b@example.com", "ab@exa{}mple.com"]:
@@ -664,7 +754,7 @@ def mailbox(w: Writer) -> None:
     for text in ["", "@", "a", "a@", "@a", "a@b@c", "a@@b", ".a@b", "a.@b", "a..b@c", "a@.b", "a@b.", "a@b..c",
                  "@@", "a@b@", ".@", "a.@", "@.", "a@.", ".", "a.b", "a b@c", "\u00e9@x@y", "a@x\u00e9@y",
                  "a\U0001f600@b", "a@b\U0001f600", "a@b.\U0001f600", "a.@@b", "a@b c@d", "a@b..c@d", "a@-b",
-                 "a@b-", "a@b_c", "a@192.0.2.1", "a@b.1", "a@b%41", "a@ab--c", "a@xn--abc", "a@[192.0.2.1]"]:
+                 "a@b-", "a@b_c", "a@192.0.2.1", "a@b.1", "a@b%41", "a@ab--c", "a@xn--abc", "a@[192.0.2.1]"]:  # fmt: skip
         w.read(cases, f, "shape", "mailbox", text)
     for n in [63, 64, 65, 100]:
         w.read(cases, f, "local-length", "mailbox", "a" * n + "@example.com")
@@ -678,15 +768,18 @@ def mailbox(w: Writer) -> None:
 
 def mailbox_options(w: Writer) -> None:
     f = "mailbox-options"
-    cases = w.family(f, "The options domain_dot_atom and internationalized, alone and together: a domain"
-                     " of any dot-atom-text and no lengths, and RFC 6531's UTF-8 in atext and U-labels.")
+    cases = w.family(
+        f,
+        "The options domain_dot_atom and internationalized, alone and together: a domain"
+        " of any dot-atom-text and no lengths, and RFC 6531's UTF-8 in atext and U-labels.",
+    )
     texts = ["a@example.com", "a@-example.com", "a@example-.com", "a@_dmarc.example.com", "a@ex!ample.com", "a@#.com",
              "a@192.0.2.1", "a@b..c", "a@b.", "a@b@c", "a@b c", "a" * 65 + "@example.com", "a@" + "b" * 64 + ".example",
              "a@" + ".".join(["b" * 63] * 4 + ["b"]), "j\u00f6rg@example.com", "\u7528\u6237@example.com",
              "a@b\u00fccher.example", "a@B\u00dcCHER.example", "\u00e9" * 32 + "@example.com",
              "\u00e9" * 33 + "@example.com", "a\u0080b@example.com", "a\u2028@example.com", "a@\u00e9-.example",
              "\U0001f600@example.com", "a@\U0001f600.example", "a@\u0645\u062b\u0627\u0644.1abc",
-             "a@x.\u0661", "\u00e9@x@y", "a@\u00e9\u00e9", [0x61, 0xD800, 0x40, 0x62], [0x61, 0x40, 0xDC00]]
+             "a@x.\u0661", "\u00e9@x@y", "a@\u00e9\u00e9", [0x61, 0xD800, 0x40, 0x62], [0x61, 0x40, 0xDC00]]  # fmt: skip
     for opts in MODES[1:]:
         for text in texts:
             w.read(cases, f, "mode", "mailbox", text, opts)
@@ -694,12 +787,15 @@ def mailbox_options(w: Writer) -> None:
 
 def choice_mailbox(w: Writer) -> None:
     f = "choice-mailbox"
-    cases = w.family(f, "Mailboxes RFC 5321, RFC 5322 or RFC 6531 reads and the library refuses in every"
-                     " mode, by the owner's ruling: quoted local parts, comments, obsolete forms, address literals.")
+    cases = w.family(
+        f,
+        "Mailboxes RFC 5321, RFC 5322 or RFC 6531 reads and the library refuses in every"
+        " mode, by the owner's ruling: quoted local parts, comments, obsolete forms, address literals.",
+    )
     for text in ["a@[192.0.2.1]", "a@[IPv6:2001:db8::1]", '"a b"@example.com', '"a\\"b"@example.com', '""@example.com',
                  "a(note)@example.com", "a@example.com (note)", "a@example.com ", " a@example.com", "a. b@example.com",
                  '"a".b@example.com', "a@example .com", "a@(c)example.com", "a@[example.com]",
-                 '"j\u00f6rg"@example.com']:
+                 '"j\u00f6rg"@example.com']:  # fmt: skip
         for opts in MODES:
             w.read(cases, f, "refused", "mailbox", text, opts)
 
@@ -711,13 +807,16 @@ RFC3986_BASE = "http://a/b/c/d;p?q"
 RFC3986_RELATIVE = ["g:h", "g", "./g", "g/", "/g", "//g", "?y", "g?y", "#s", "g#s", "g?y#s", ";x", "g;x", "g;x?y#s",
                     "", ".", "./", "..", "../", "../g", "../..", "../../", "../../g", "../../../g", "../../../../g",
                     "/./g", "/../g", "g.", ".g", "g..", "..g", "./../g", "./g/.", "g/./h", "g/../h", "g;x=1/./y",
-                    "g;x=1/../y", "g?y/./x", "g?y/../x", "g#s/./x", "g#s/../x", "http:g"]
+                    "g;x=1/../y", "g?y/./x", "g?y/../x", "g#s/./x", "g#s/../x", "http:g"]  # fmt: skip
 
 
 def rfc3986(w: Writer) -> None:
     f = "rfc3986"
-    cases = w.family(f, "RFC 3986's own references, those of sections 1.1.2, 3 and 5.4, read as URI and"
-                     " IRI references into their components.")
+    cases = w.family(
+        f,
+        "RFC 3986's own references, those of sections 1.1.2, 3 and 5.4, read as URI and"
+        " IRI references into their components.",
+    )
     texts = ["ftp://ftp.is.co.za/rfc/rfc1808.txt", "http://www.ietf.org/rfc/rfc2396.txt",
              "ldap://[2001:db8::7]/c=GB?objectClass?one", "mailto:John.Doe@example.com",
              "news:comp.infosystems.www.servers.unix", "tel:+1-816-555-1212", "telnet://192.0.2.16:80/",
@@ -727,7 +826,7 @@ def rfc3986(w: Writer) -> None:
              "eXAMPLE://a/./b/../b/%63/%7bfoo%7d", "http://example.com/data", "http://example.com/data/",
              "mailto:fred@example.com", "foo://info.example.com?fred", "http://www.w3.org/Addressing/",
              "ftp://foo.example.com/rfc/", "http://www.ics.uci.edu/pub/ietf/uri/#Related", "//example.com/path",
-             "http://[v7.host]/", "http://user:pass@host:1/"]
+             "http://[v7.host]/", "http://user:pass@host:1/"]  # fmt: skip
     for fmt in ("uri-reference", "iri-reference"):
         for text in texts:
             w.read(cases, f, f"{fmt}.examples", fmt, text)
@@ -737,8 +836,11 @@ def rfc3986(w: Writer) -> None:
 
 def rfc3987(w: Writer) -> None:
     f = "rfc3987"
-    cases = w.family(f, "IRIs from RFC 3987's sections 3.1 and 3.2, and others like them, read under each"
-                     " grammar: the URI grammar refuses the first character beyond ASCII.")
+    cases = w.family(
+        f,
+        "IRIs from RFC 3987's sections 3.1 and 3.2, and others like them, read under each"
+        " grammar: the URI grammar refuses the first character beyond ASCII.",
+    )
     for text in ["http://r\u00e9sum\u00e9.example.org", "http://www.example.org/D\u00fcrst",
                  "http://www.example.org/D%C3%BCrst", "http://www.example.org/red%09ros\u00e9#red",
                  "http://www.example.org/r\u00e9sum\u00e9.html", "http://xn--99zt52a.example.org/%e2%80%ae",
@@ -747,20 +849,23 @@ def rfc3987(w: Writer) -> None:
                  "http://\u0645\u062b\u0627\u0644.example/\u0645\u0633\u0627\u0631", "ftp://example.org/res%20sum%C3%A9.html",
                  "http://www.example.org/%C3%BCrst?q=\U000f0000", "http://www.example.org/\U000f0000",
                  "http://www.example.org/#\U000f0000", "http://www.example.org/?\U00100000",
-                 "http://\u00e9@example.org:8080/\u00e9?\u00e9#\u00e9"]:
+                 "http://\u00e9@example.org:8080/\u00e9?\u00e9#\u00e9"]:  # fmt: skip
         for fmt in ("uri-reference", "iri-reference"):
             w.read(cases, f, fmt, fmt, text)
 
 
 TEMPLATE = {"scheme": "s{}s://u@h:1/p?q#f", "userinfo": "s://u{}u@h:1/p?q#f", "host": "s://h{}h:1/p?q#f",
             "port": "s://h:1{}/p?q#f", "path": "s://h/p{}p?q#f", "relative": "p{}p/q?q#f", "query": "s://h/p?q{}q#f",
-            "fragment": "s://h/p?q#f{}f"}
+            "fragment": "s://h/p?q#f{}f"}  # fmt: skip
 
 
 def uri_characters(w: Writer) -> None:
     f = "uri-characters"
-    cases = w.family(f, "Every printable ASCII character in each component of a URI reference, read under"
-                     " the URI grammar, and refused where RFC 3986's ABNF has no place for it.")
+    cases = w.family(
+        f,
+        "Every printable ASCII character in each component of a URI reference, read under"
+        " the URI grammar, and refused where RFC 3986's ABNF has no place for it.",
+    )
     for component in ("userinfo", "host", "port", "path", "relative", "query", "fragment"):
         for c in MARKS:
             w.read(cases, f, component, "uri-reference", TEMPLATE[component].format(c))
@@ -772,15 +877,18 @@ def uri_characters(w: Writer) -> None:
 
 IRI_CODE_POINTS = [0x7F, 0x80, 0x9F, 0xA0, 0xE9, 0xD7FF, 0xD800, 0xDC00, 0xE000, 0xF8FF, 0xF900, 0xFDCF, 0xFDD0,
                    0xFDEF, 0xFDF0, 0xFFEF, 0xFFF0, 0xFFFD, 0xFFFE, 0x10000, 0x1FFFD, 0x1FFFE, 0xDFFFD, 0xE0000,
-                   0xE0FFF, 0xE1000, 0xEFFFD, 0xEFFFE, 0xF0000, 0xFFFFD, 0xFFFFE, 0x100000, 0x10FFFD, 0x10FFFF]
+                   0xE0FFF, 0xE1000, 0xEFFFD, 0xEFFFE, 0xF0000, 0xFFFFD, 0xFFFFE, 0x100000, 0x10FFFD, 0x10FFFF]  # fmt: skip
 
 
 def iri_characters(w: Writer) -> None:
     f = "iri-characters"
-    cases = w.family(f, "Characters beyond ASCII at each edge of RFC 3987's ucschar and iprivate ranges, a"
-                     " lone surrogate among them, in each component, read under either grammar.")
+    cases = w.family(
+        f,
+        "Characters beyond ASCII at each edge of RFC 3987's ucschar and iprivate ranges, a"
+        " lone surrogate among them, in each component, read under either grammar.",
+    )
     for cp in IRI_CODE_POINTS:
-        for component in ("scheme", "userinfo", "host", "port", "path", "relative", "query", "fragment"):
+        for component in ("scheme", "userinfo", "host", "port", "path", "relative", "query", "fragment"):  # fmt: skip
             text = TEMPLATE[component].format(chr(cp))
             if 0xD800 <= cp <= 0xDFFF:
                 text = [ord(c) if c != "\x00" else cp for c in TEMPLATE[component].format("\x00")]
@@ -791,8 +899,11 @@ def iri_characters(w: Writer) -> None:
 
 def reference_structure(w: Writer) -> None:
     f = "reference-structure"
-    cases = w.family(f, "References of each shape RFC 3986 section 4.1 allows and of each fault of"
-                     " structure: authorities, IP literals, ports, paths and their first segment.")
+    cases = w.family(
+        f,
+        "References of each shape RFC 3986 section 4.1 allows and of each fault of"
+        " structure: authorities, IP literals, ports, paths and their first segment.",
+    )
     texts = ["", "a", "/", "//", "///", "////", "?", "#", "?#", "#?", "a:", "a:/", "a://", "a:///", "a:?", "a:#",
              "a:b", "a+b-c.d:e", "A:b", "1a:b", "+a:b", "a_b:c", "a b:c", ":", ":a", "a:b:c", "./a:b", "a/b:c",
              "//a:b", "//a:", "//a:1:2", "//a:b1", "//a:1b", "//:1", "//@", "//@a", "//a@b@c", "//a@b:1",
@@ -803,7 +914,7 @@ def reference_structure(w: Writer) -> None:
              "//%41", "//%4", "//%", "//%zz", "/%41", "/%4", "/%", "/%%41", "/a%2", "?%", "#%", "?%4g",
              "a%41:b", "//a/b?c#d", "//a?b", "//a#b", "a?b:c", "a#b:c", "?a:b", "#a:b", "/a:b", "a/:b",
              "s://h/a//b", "s:a//b", "s:/a", "s://h?", "s://h#", "s:#", "s:?#", "s://h:1?q#f#g", "s://h:1?q?r#f?g",
-             "s://h/?#", "s:%41", "s://%41/", "s://a%20b/", "s://[::1]:1/p", "s://u@[::1]:1/p", "s://u@1.2.3.4:1/p"]
+             "s://h/?#", "s:%41", "s://%41/", "s://a%20b/", "s://[::1]:1/p", "s://u@[::1]:1/p", "s://u@1.2.3.4:1/p"]  # fmt: skip
     for fmt in ("uri-reference", "iri-reference"):
         for text in texts:
             w.read(cases, f, fmt, fmt, text)
@@ -811,16 +922,19 @@ def reference_structure(w: Writer) -> None:
 
 def reference_options(w: Writer) -> None:
     f = "reference-options"
-    cases = w.family(f, "A reference parser's options: schemes, allow_relative and allow_fragment, each"
-                     " alone and together, judged in that order after the grammar.")
+    cases = w.family(
+        f,
+        "A reference parser's options: schemes, allow_relative and allow_fragment, each"
+        " alone and together, judged in that order after the grammar.",
+    )
     texts = ["https://example.com/a", "HTTPS://example.com/", "http://example.com/", "https://example.com/#",
-             "https://example.com/#f", "//example.com/", "a", "", "#f", "mailto:a@b", "s\u017f:x", "ht tp://x"]
+             "https://example.com/#f", "//example.com/", "a", "", "#f", "mailto:a@b", "s\u017f:x", "ht tp://x"]  # fmt: skip
     for opts in [{"schemes": ["https"]}, {"schemes": ["https", "http"]}, {"schemes": ["HTTPS"]},
                  {"schemes": ["mailto"]}, {"allow_relative": False}, {"allow_relative": True},
                  {"allow_fragment": False}, {"allow_fragment": True},
                  {"schemes": ["https"], "allow_relative": False}, {"schemes": ["https"], "allow_fragment": False},
                  {"allow_relative": False, "allow_fragment": False},
-                 {"schemes": ["https"], "allow_relative": True, "allow_fragment": False}]:
+                 {"schemes": ["https"], "allow_relative": True, "allow_fragment": False}]:  # fmt: skip
         for text in texts:
             w.read(cases, f, "uri", "uri-reference", text, opts)
     for text in ["https://\u00e9.example/#f", "\u00e9", "https://x/\u00e9", "s:\U000f0000", "ss:x"]:
@@ -830,8 +944,11 @@ def reference_options(w: Writer) -> None:
 
 def module_tables(w: Writer) -> None:
     f = "module-tables"
-    cases = w.family(f, "The texts the Java module's own tests state a verdict, reason or index for,"
-                     " each answered here by the scan and the independent reading.")
+    cases = w.family(
+        f,
+        "The texts the Java module's own tests state a verdict, reason or index for,"
+        " each answered here by the scan and the independent reading.",
+    )
     for text in ["", "a%41.b", "example.com.", "a..b", ".a", "a.xn--example-.b", "ok.a_b", "ok.a b", "x.-a", "x.a-",
                  "x.\u00e9-", "x.xn----9fa", "x.ab--cd", "x.ab--\u00e9", "x.bu\u0308cher", "x.\u0308a", "x.ab\u00dc",
                  "x.xn--wca", "a\u200db.example", "a\u0378.example", "x." + "a" * 64, "a.1b", "192.0.2.1",
@@ -840,26 +957,29 @@ def module_tables(w: Writer) -> None:
                  "BU\u0308CHER.example", "\uff45xample.com", "b%C3%BCcher.example", "_dmarc.example.com",
                  "example-.com", "ab--cd.example", "a" * 64 + ".example", "a" * 63 + ".example",
                  ("a" * 63 + ".") * 3 + "a" * 61, ("a" * 63 + ".") * 3 + "a" * 62, "xn--abc.example",
-                 "\u0915\u094d\u200d\u0937.example", "3com.example", "localhost"]:
+                 "\u0915\u094d\u200d\u0937.example", "3com.example", "localhost"]:  # fmt: skip
         w.read(cases, f, "host-name", "host-name", text)
     for text in ["fe80::1%eth0", "[fe80::1%25eth0]", "1::2::3", "[1::2::3]", "[::1", "[::1]x", "::1]", "256.0.0.1",
-                 "1.2.3", "_bad.example"]:
+                 "1.2.3", "_bad.example"]:  # fmt: skip
         w.read(cases, f, "host", "host", text)
 
 
 def sampled(w: Writer) -> None:
     f = "sampled"
-    cases = w.family(f, "Texts drawn at random from each format's characters and a few others, seeded so"
-                     " that every run draws the same.")
+    cases = w.family(
+        f,
+        "Texts drawn at random from each format's characters and a few others, seeded so"
+        " that every run draws the same.",
+    )
     rng = random.Random(3986)
     pools = {"ipv4": "0123456789...", "ipv6": "0123456789abcdefABCDEF:::::.", "cidr4": "0123456789.../",
              "cidr6": "0123456789abcdef::::/", "eui48": "0123456789abcdefABCDEF---::",
              "eui64": "0123456789abcdefABCDEF---::", "mailbox": "abcz09.@-+_!..@",
              "host-name": "abcxyz019-..\u00e9\u00fc\u05d0\u0645\u0661",
              "host": "abc0129:.[]%-", "uri-reference": "ab09:/?#@[]%._~!$'()*+,;= -",
-             "iri-reference": "ab09:/?#@[]%.\u00e9\U000f0000\ufdd0"}
+             "iri-reference": "ab09:/?#@[]%.\u00e9\U000f0000\ufdd0"}  # fmt: skip
     lengths = {"ipv4": 15, "ipv6": 39, "cidr4": 18, "cidr6": 43, "eui48": 17, "eui64": 23, "mailbox": 20,
-               "host-name": 20, "host": 20, "uri-reference": 30, "iri-reference": 30}
+               "host-name": 20, "host": 20, "uri-reference": 30, "iri-reference": 30}  # fmt: skip
     for fmt, pool in pools.items():
         for _ in range(15):
             n = rng.randrange(0, lengths[fmt] + 3)
