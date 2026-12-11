@@ -1,0 +1,12 @@
+{"family": "choice-eui-colon", "about": "EUI-48 and EUI-64 addresses separated by colons, which RFC 9542 does not write and the library reads in the hyphen's place, one separator throughout.", "cases": [
+{"id": "choice-eui-colon.eui48.1", "format": "eui48", "input": "00:00:5E:00:53:00", "accepted": "00005e005300"},
+{"id": "choice-eui-colon.eui48.2", "format": "eui48", "input": "00:00:5e:00:53:00", "accepted": "00005e005300"},
+{"id": "choice-eui-colon.eui48.3", "format": "eui48", "input": "ff:ff:ff:ff:ff:ff", "accepted": "ffffffffffff"},
+{"id": "choice-eui-colon.eui64.1", "format": "eui64", "input": "02:00:5E:10:00:00:00:01", "accepted": "02005e1000000001"},
+{"id": "choice-eui-colon.eui64.2", "format": "eui64", "input": "00:00:5e:ef:10:00:00:00", "accepted": "00005eef10000000"},
+{"id": "choice-eui-colon.eui48.4", "format": "eui48", "input": "00:00-5E-00-53-00", "refused": {"reason": "SEPARATOR", "index": 5}},
+{"id": "choice-eui-colon.eui48.5", "format": "eui48", "input": "00-00:5E-00-53-00", "refused": {"reason": "SEPARATOR", "index": 5}},
+{"id": "choice-eui-colon.eui48.6", "format": "eui48", "input": "00:00:5E:00:53-00", "refused": {"reason": "SEPARATOR", "index": 14}},
+{"id": "choice-eui-colon.eui64.3", "format": "eui64", "input": "02:00:5E:10:00:00:00-01", "refused": {"reason": "SEPARATOR", "index": 20}},
+{"id": "choice-eui-colon.eui64.4", "format": "eui64", "input": "02-00-5E-10-00-00-00:01", "refused": {"reason": "SEPARATOR", "index": 20}}
+]}

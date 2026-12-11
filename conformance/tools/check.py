@@ -1,0 +1,122 @@
+"""Checks the suite without any port: every file and case against the contract in
+``../cases/README.md`` and the formats below, the README's table of families against the files, and
+that the suite and the disputed cases are as ``write_cases.py`` writes them. Exits 1 on any fault,
+naming each.
+
+usage: check.py [--cases DIR]
+
+Given ``--cases``, it checks that directory and not the hub's, and skips the comparison with the
+writer: it is how a copy with planted faults is checked.
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+import ltr8cases as lc  # noqa: E402
+import write_cases  # noqa: E402
+
+NETWORKS = lc.strings(r"[0-9A-Fa-f:.]+/[0-9]+")
+ADDRESS = ["UNEXPECTED_CHARACTER", "UNEXPECTED_END", "LEADING_ZERO", "OCTET_ABOVE_255",
+           "OCTET_COUNT"]
+IPV6 = ADDRESS + ["GROUP_TOO_LONG", "GROUP_COUNT", "SECOND_COMPRESSION"]
+HOST_NAME = {r: r != "NAME_TOO_LONG" for r in [
+    "EMPTY", "PERCENT_ENCODED", "TRAILING_DOT", "EMPTY_LABEL", "NOT_AN_A_LABEL", "LABEL_CHARACTER",
+    "LABEL_HYPHEN", "RESERVED_HYPHENS", "NOT_NFC", "LEADING_COMBINING_MARK",
+    "CHARACTER_NOT_PERMITTED", "LABEL_TOO_LONG", "LAST_LABEL_DIGIT", "BIDI_RULE", "NAME_TOO_LONG"]}
+REFERENCE = ["NON_ASCII", "CHARACTER", "PERCENT_ENCODING", "PRIVATE_USE", "NOT_UCSCHAR",
+             "UNCLOSED_IP_LITERAL", "AFTER_IP_LITERAL", "IPV6_ADDRESS", "IP_FUTURE", "PORT",
+             "COLON_IN_FIRST_SEGMENT"]  # fmt: skip
+MAILBOX = {r: r not in ("LOCAL_PART_TOO_LONG", "DOMAIN_TOO_LONG") for r in [
+    "MISSING_AT", "SECOND_AT", "EMPTY_LOCAL_PART", "EMPTY_DOMAIN", "EMPTY_ATOM", "CHARACTER",
+    "LOCAL_PART_TOO_LONG", "DOMAIN", "DOMAIN_TOO_LONG"]}  # fmt: skip
+TEXT = lc.a_string()
+
+
+def address(name: str, octets: int, reasons: list[str]) -> lc.Format:
+    return lc.Format(
+        name,
+        writes=True,
+        written=True,
+        options={"within": NETWORKS, "excluding": NETWORKS},
+        reasons=dict.fromkeys(reasons, True),
+        constraints=frozenset({"within", "excluding"}),
+        value=lc.a_string(f"[0-9a-f]{{{2 * octets}}}"),
+        options_refused=True,
+    )
+
+
+def network(name: str, octets: int) -> lc.Format:
+    options = {"zero_host_bits": lc.a_bool, "min_prefix": lc.an_int(-lc.LARGEST),
+               "max_prefix": lc.an_int(-lc.LARGEST), "within": NETWORKS, "excluding": NETWORKS}
+    return lc.Format(
+        name,
+        writes=True,
+        written=True,
+        options=options,
+        reasons=dict.fromkeys(["SLASH", "PREFIX_LENGTH", "PREFIX_ABOVE_WIDTH", "ADDRESS"], True),
+        constraints=frozenset(options),
+        value=lc.an_object({"address": lc.a_string(f"[0-9a-f]{{{2 * octets}}}"),
+                            "prefix_length": lc.an_int(0, 8 * octets)}),
+        options_refused=True,
+    )
+
+
+def eui(name: str, octets: int) -> lc.Format:
+    return lc.Format(name, reasons=dict.fromkeys(["DIGIT", "SEPARATOR", "LENGTH"], True),
+                     value=lc.a_string(f"[0-9a-f]{{{2 * octets}}}"))
+
+
+def reference(name: str) -> lc.Format:
+    options = {"schemes": lc.strings(), "allow_relative": lc.a_bool, "allow_fragment": lc.a_bool}
+    fields = {"scheme": TEXT, "userinfo": TEXT, "host": TEXT,
+              "host_kind": lc.a_string("reg-name|ipv4|ipv6|ip-future"),
+              "port": lc.a_string("[0-9]*"),
+              "path": TEXT, "query": TEXT, "fragment": TEXT, "relative": lc.a_bool}
+    return lc.Format(name, options=options, reasons=dict.fromkeys(REFERENCE, True),
+                     constraints=frozenset(options),
+                     value=lc.an_object(fields, frozenset(fields) - {"path", "relative"}))
+
+
+NAME_VALUE = {"ascii": TEXT, "unicode": TEXT}
+SPEC = lc.Spec(
+    {
+        "ipv4": address("ipv4", 4, ADDRESS),
+        "ipv6": address("ipv6", 16, IPV6),
+        "cidr4": network("cidr4", 4),
+        "cidr6": network("cidr6", 16),
+        "eui48": eui("eui48", 6),
+        "eui64": eui("eui64", 8),
+        "host-name": lc.Format("host-name", written=True, options={"allow_idn": lc.a_bool},
+                               reasons=HOST_NAME, constraints=frozenset({"allow_idn"}),
+                               value=lc.an_object(NAME_VALUE)),
+        "host": lc.Format("host", written=True,
+                          reasons={**HOST_NAME, "ZONE_IDENTIFIER": True, "NOT_IPV6": True,
+                                   "NOT_IPV4": True},
+                          value=lc.an_object({**NAME_VALUE, "kind": lc.a_string("name|ipv4|ipv6"),
+                                              "octets": lc.an_octet_string},
+                                             frozenset({"ascii", "unicode", "octets"}))),
+        "mailbox": lc.Format("mailbox", reasons=MAILBOX,
+                             options={"domain_dot_atom": lc.a_bool, "internationalized": lc.a_bool},
+                             value=lc.an_object({"domain": TEXT, "local_part": TEXT})),
+        "uri-reference": reference("uri-reference"),
+        "iri-reference": reference("iri-reference"),
+    }
+)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--cases", type=Path)
+    args = parser.parse_args()
+    cases = args.cases or HERE.parent / "cases"
+    lc.main_check(SPEC, cases, None if args.cases else write_cases.families)
+
+
+if __name__ == "__main__":
+    main()

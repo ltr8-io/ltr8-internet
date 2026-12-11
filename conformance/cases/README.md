@@ -1,0 +1,474 @@
+# The conformance suite
+
+This directory is the conformance suite of ltr8-internet: cases of texts, values and answers, in
+JSON, that every port must answer as stated. Each port has one test, its reader, that reads every
+file here and checks every case against the library. This README is everything a reader's author
+needs. Its first sections are the contract every ltr8 hub's suite shares, held byte for byte with
+ltr8-io-standards' `docs/case-format.md`; the later ones are this hub's formats, options, values,
+reasons and families.
+
+A port reads the suite at a hub commit it pins. Until the library moves to its ports, the TSON
+implementations, which build it first, read this directory from a sibling checkout.
+
+<!-- common: begin -->
+## Discovery
+
+The suite is every regular file in this directory whose name ends in `.json`, matched
+case-sensitively, and nothing in its subdirectories. There is no manifest and no order: a reader
+lists the directory, reads each such file, and runs every case in it. A file of another name, this
+README among them, is no part of the suite. Each of these is a fault: an entry whose name ends in
+`.json` that is not a regular file, a directory or a symbolic link among them; a suite of no file;
+a suite whose files hold no case.
+
+## A file
+
+A file is ASCII alone: every byte is a printable ASCII character (0x20 to 0x7E) or a line feed
+(0x0A), and there is no byte order mark. It is strict JSON (RFC 8259): no object holds a key
+twice, no number is `NaN` or `Infinity`, and nothing follows the object but its final line feed.
+`null` appears nowhere.
+
+A file is one JSON object with exactly these keys:
+
+- `family`: a string equal to the file's name without `.json`.
+- `about`: a string, one sentence ending in `.`, saying what the family aims at.
+- `cases`: an array of cases, possibly empty.
+
+The layout of a file is fixed, so that a port's test may read a file, write it back as text of its
+own, and compare the two. A file is these lines, each ended by a line feed:
+
+- `{"family": F, "about": A, "cases": [`, where `F` and `A` are the two strings;
+- each case, one a line, each line but the last ended by `,` before its line feed;
+- `]}`.
+
+Within a line, `, ` separates the members of an object or an array, `: ` follows a key, and there
+is no other space outside a string. The keys of a case, and of a refusal, are in the order this
+README lists them; the keys of every other object, `options` and each object within a value, are
+in ascending order of their names, compared as ASCII. A number is an integer, written in decimal
+digits with `-` before a negative one, no leading zero, no fraction and no exponent, and its
+magnitude is at most 9007199254740991 (2^53 - 1): a quantity that can be larger is a string, in the
+form the hub's README states. In a string, `"` and `\` are written `\"` and `\\`; backspace, form
+feed, line feed, carriage return and tab `\b`, `\f`, `\n`, `\r` and `\t`; every other character
+below U+0020 or above U+007E `\uXXXX`, in four lower-case hexadecimal digits, a supplementary
+character as the two escapes of its UTF-16 surrogate pair; every other character, `/` among them,
+as itself. This is what Python's `json.dumps` writes with `ensure_ascii=True` and its default
+separators. A reader's JSON parser decodes every escape alike, and judging a case needs none of
+this layout.
+
+## A case
+
+A case is a JSON object with these keys, in this order:
+
+- `id`: a string `FAMILY.NAME`, where `FAMILY` is its file's family and `NAME` matches
+  `[a-z0-9-]+(\.[a-z0-9-]+)*`. An id is unique in the whole suite and never reused for another
+  case. A reader reports a failure by it.
+- `format`: a string, the question asked: one of the formats this README's table lists. A format
+  reads a text to a value, writes a value as text, or both.
+- `options`: absent, or an object of the options the question is asked under, each named and
+  valued as this README's table of options says for the format. Absent, the question is asked of
+  the port's parser with no option set; an option the object does not name is unset.
+- At most one of:
+  - `input`: a text value (below), read by the format.
+  - `octets`: a string of lower-case base16 digits, the octets read by a format this README says
+    reads octets. It is used only where the octets are no UTF-8 of a text; a text's octets are
+    stated as its `input`.
+  - `value`: a value, in the shape this README gives the format, written by it.
+- Then:
+  - with `input` or `octets`, exactly one of `refused` and `accepted`, and `written` beside
+    `accepted` exactly when this README says the format writes;
+  - with `value`, exactly one of `refused` and `written`;
+  - with none of the three, `refused`, holding `options`: the options build no parser.
+- `refused`: an object with exactly one of these, in this order:
+  - `reason`, a string, one of the format's reasons in this README, and `index`, an integer of
+    zero or more, which is absent exactly where this README says the reason names no position.
+    The port refuses the text with its syntax refusal, of that reason, at that index.
+  - `constraint`, a string, the name of the option the value read breaks, as `options` names it.
+    The text is of the format, and the port refuses its value with its constraint refusal, naming
+    that option.
+  - `options`, the value `true`: building a parser with the case's options is refused.
+- `accepted`: the value read, in the shape this README gives the format.
+- `written`: a text value, the text the format writes for the value: the value read, for a case
+  with `input` or `octets`, or `value`.
+
+## Text values
+
+A text value is a sequence of Unicode code points, written in one of two ways:
+
+- a JSON string, whose escapes the reader's JSON parser decodes. A string never holds a lone
+  surrogate, escaped or not; a surrogate pair's escapes denote the one supplementary code point
+  they encode.
+- exactly when the text holds a lone surrogate (a code point from U+D800 to U+DFFF), a JSON array
+  of its code points, each an integer from 0 to 1114111 (0x10FFFF). An array never holds a high
+  surrogate directly followed by a low one.
+
+"Exactly when" holds both ways: an array that holds no lone surrogate, the empty array among them,
+is a fault, and so is a string that holds a lone surrogate. A port whose string type cannot hold a
+lone surrogate skips each case whose input or written text is an array, and reports how many it
+skipped. No other case may be skipped.
+
+## Indexes and lengths
+
+An index counts the code points of the text read from its start, the first being 0, a
+supplementary character counting as one; the end of the text is its length. Where the input is
+`octets`, or a port reads a case's `input` as its UTF-8 octets, the index counts octets instead:
+the octet index of the code-point index `i` is the length of the UTF-8 encoding of the text's
+first `i` code points. A port whose own index counts another unit, UTF-16 units in Java and
+JavaScript or octets in Go and Rust, converts it before comparing. The conversion is exact: an
+index stands before a character or at the end, never inside one.
+
+A length a format judges a text by, a whole number of quanta or a maximum, counts code points too,
+unless this README says otherwise for the format. Most texts are ASCII, where every unit agrees.
+
+## Judging a case
+
+A reader builds the port's parser for the format with the case's options, or takes the one with no
+option set, and asks the question through every entry point the port gives the format: the read
+that refuses by raising, each read that answers without raising (an optional, a boolean), and a
+read of a range of a larger text where the port has one, the index then counted from the start of
+the larger text. It holds each to the case:
+
+- **Refused, with a reason.** The raising read raises the port's syntax refusal for the format,
+  whose reason is the case's and whose index is the case's, or has none where the case states
+  none. Every other entry point refuses.
+- **Refused, with a constraint.** The raising read raises the port's constraint refusal, naming
+  the case's option. Every other entry point refuses.
+- **Refused, the options.** Building the parser with the case's options is refused.
+- **Accepted.** Every entry point accepts, and the value read equals `accepted` as this README says
+  for the format. Where the case holds `written`, the port's writer for the format, given the value
+  read, writes exactly that text.
+- **A value.** The reader makes the port's value from `value`, as this README says, and writes it:
+  the text is exactly `written`, or the writer refuses, as `refused` says.
+
+Raising anything else, a refusal of another type or reason, or any abnormal end, fails the case.
+A case passes when all of this holds.
+
+## Families
+
+A family's name says the format it asks and what it aims at. A family whose answers rest on a
+choice the library makes where its standard leaves one open, or on a place where the library
+departs from its standard, is named `choice-…`, and its row in this README's table names the
+document that makes the choice. Every other family's answers are the standard's.
+
+A case on which a port and the standard, or the suite's own derivation, disagree is not in the
+suite. It is in `../disputed/`, laid out as a family's file, each case holding after its other keys
+a `dispute`: a string saying what each side answers and the clause of the standard. No reader reads
+that directory; it waits for the owner's ruling, and then moves into the suite or out of the hub.
+
+## When the suite and a reader disagree
+
+A reader fails, as a fault of the suite and not as a case, on anything this README does not
+describe:
+
+- in the directory: an entry whose name ends in `.json` that is not a regular file; no file; no
+  case in any file;
+- in a file: a byte that is neither printable ASCII nor a line feed, or a byte order mark; a breach
+  of strict JSON, where the reader's parser can tell; `null`; a `family` that is not the file's
+  name;
+- a key this README does not name, in a file, a case or a refusal; a key it requires that is
+  missing; a case holding two of `input`, `octets` and `value`, or two of `refused`, `accepted` and
+  `written` where one is allowed;
+- a value of the wrong kind: a number that is no integer, a string holding a lone surrogate, an
+  array of code points holding none, an `octets` that is no lower-case base16;
+- a format, an option, a reason or a constraint this README does not list for the format;
+- an id not of the form `FAMILY.NAME` of its file's family, or an id that appears twice.
+
+A fault in a file fails the reader. Whether it goes on to judge that file's well-formed cases is
+its own choice; it judges every other file.
+
+## What a reader reports
+
+A reader reports how many files it read, how many cases it ran, how many passed, how many it
+skipped by the rule for lone surrogates, each fault with its file, and, for each case that failed,
+its id and what differed: the expected and the actual verdict, reason, index, constraint, value or
+text, and the entry point that answered so. It passes only when no case failed and the suite held
+no fault.
+<!-- common: end -->
+
+## The formats
+
+| Format | Reads | Standard | Value | Writes |
+|---|---|---|---|---|
+| `ipv4` | an IPv4 address | RFC 3986 section 3.2.2's `IPv4address` | its 4 octets | the dotted quad |
+| `ipv6` | an IPv6 address | RFC 4291 section 2.2 | its 16 octets | RFC 5952's text |
+| `cidr4`, `cidr6` | a network | RFC 4632, RFC 4291 section 2.3 | `{"address", "prefix_length"}` | the address's text, `/`, the length |
+| `eui48`, `eui64` | an EUI-48 or EUI-64 address | RFC 9542 section 1.1 | its 6 or 8 octets | nothing |
+| `host-name` | a host name | RFC 1123 section 2.1, IDNA2008 (RFC 5890 to 5893), RFC 3492 | `{"ascii", "unicode"}` | `unicode` |
+| `host` | a host name, a dotted quad or an IPv6 address | RFC 3987's `ihost`, with a DNS name | below | below |
+| `mailbox` | a mailbox | RFC 5321 section 4.1.2, by the owner's ruling (below) | `{"domain", "local_part"}` | nothing |
+| `uri-reference` | a URI reference | RFC 3986 Appendix A's `URI-reference` | its components | nothing |
+| `iri-reference` | an IRI reference | RFC 3987 section 2.2's `IRI-reference` | its components | nothing |
+
+A value's octets are lower-case base16. Every accepted case of a format that writes holds
+`written`; `ipv4`, `ipv6`, `cidr4` and `cidr6` also write a case's `value`.
+
+- **Addresses.** A `dec-octet` is `0` to `255` with no leading zero; nothing else is read: no
+  short form, no octal or hexadecimal, no zone identifier, no character beyond ASCII. An IPv6
+  address is RFC 4291's text forms: eight groups of one to four hexadecimal digits in either case,
+  `::` once for one or more zero groups, and a dotted quad in the last 32 bits. It is written as
+  RFC 5952 section 4 says: lower case, no leading zero in a group, the longest run of two or more
+  zero groups compressed, the first where two are as long. The last 32 bits are written as a dotted
+  quad under the IPv4-mapped prefix `::ffff:0:0/96` alone; RFC 5952 section 5 recommends mixed
+  notation for every well-known prefix, and the `choice-ipv6-mixed` family holds the others.
+- **Networks.** A network's text is an address of the family, `/`, and a prefix length of one to
+  three decimal digits with no leading zero, at most the family's width. Its value is the address
+  as written, host bits kept, and the length; it is written as the address's text, `/`, and the
+  length.
+- **EUIs.** Six or eight octets, each two hexadecimal digits in either case, separated by `-`
+  throughout or, the library's choice, `:` throughout (`choice-eui-colon`).
+- **Host names.** Labels separated by `.`. ASCII letters are folded to lower case before anything
+  is judged. A label of ASCII is an A-label where it begins `xn--`, and otherwise letters, digits
+  and hyphens, not beginning or ending with a hyphen, with no `--` in its third and fourth places
+  (RFC 5890 section 2.3.1). An A-label's rest is Punycode (RFC 3492) decoding to a label holding a
+  character beyond ASCII, which is a U-label by the checks below and encodes back to the same
+  rest. A label holding a character beyond ASCII is a U-label: in NFC, no `--` in its third and
+  fourth places, no hyphen first or last, no combining mark first, and every code point permitted
+  where it stands by RFC 5892 (`PVALID`, or `CONTEXTJ` and `CONTEXTO` where Appendix A's rule
+  holds). A label is at most 63 octets as an A-label; the name at most 253 as A-labels. Where any
+  label holds a character of Bidi_Class R, AL or AN, every label meets RFC 5893 section 2's Bidi
+  rule. Nothing is mapped: UTS #46 is not applied (`choice-host-name`).
+- **A host name's value** is `ascii`, the name with each internationalized label as its A-label,
+  and `unicode`, with each as its U-label, both lower case; it is written as `unicode`.
+- **A host** whose text begins `[` or holds `:` is an IPv6 address, bracketed or bare; otherwise
+  an IPv4 address; otherwise, where it is digits and dots, refused as no IPv4 address; otherwise a
+  host name. Its value is `{"kind": "name", "ascii", "unicode"}`, `{"kind": "ipv4", "octets"}`
+  or `{"kind": "ipv6", "octets"}`; it is written as the name's `unicode` or the address's text,
+  without brackets. A bare IPv6 address and a refused zone identifier are the library's choices
+  (`choice-host`): RFC 3986's host brackets every IPv6 address, and RFC 6874 adds a zone
+  identifier to a URI's, which the owner has ruled out.
+- **A mailbox** is `local-part "@" domain`, by the owner's ruling: an SMTP mailbox. The local part
+  is RFC 5322 section 3.2.3's `dot-atom-text`, at most 64 octets of UTF-8 (RFC 5321 section
+  4.5.3.1.1). The domain is a host name, as `host-name` reads it, of ASCII. The value is the text
+  either side of the first `@`, as written. Quoted local parts, comments and folding white space,
+  RFC 5322's obsolete forms and address literals are refused in every mode (`choice-mailbox`).
+- **A reference** is read by RFC 3986 Appendix A's grammar, or RFC 3987 section 2.2's, which adds
+  `ucschar` where `unreserved` stands and `iprivate` in the query. Nothing is resolved,
+  normalised, case-folded or percent-decoded. Its value is an object of the components present,
+  each the substring the text holds: `scheme`, `userinfo`, `host`, `host_kind` (`reg-name`,
+  `ipv4`, `ipv6` or `ip-future`, the host an IP literal's text without its brackets), `port`,
+  `path` (always present, perhaps empty), `query`, `fragment`, and `relative`, true where there is
+  no scheme. A host that matches `IPv4address` is one (section 3.2.2); otherwise it is a
+  registered name. RFC 3987 section 4's bidirectional rules are not checked. A reference is
+  written as its text, so no case holds `written`; a conversion to a platform's own URI type is
+  no part of the suite, being each platform's own.
+
+## The reasons
+
+An index counts code points, as the contract says, into the case's input.
+
+**`ipv4` and `ipv6`**, and an address inside a network, a host or a reference. A text is read
+from the left and refused at the first character that cannot continue an address.
+
+| Reason | What is wrong | `index` |
+|---|---|---|
+| `UNEXPECTED_CHARACTER` | a character that cannot stand there | that character |
+| `UNEXPECTED_END` | the text ends where more is needed | the text's length |
+| `LEADING_ZERO` | a dec-octet beginning `0` and going on | the digit after the `0` |
+| `OCTET_ABOVE_255` | a dec-octet past 255 | the digit taking it past |
+| `OCTET_COUNT` | a `.` after the fourth dec-octet | that `.` |
+| `GROUP_TOO_LONG` | a fifth hexadecimal digit in a group | that digit |
+| `GROUP_COUNT` | a group, a `::` or a dotted quad with no room left for it | its first character, or the `.` of a dotted quad |
+| `SECOND_COMPRESSION` | a second `::` | its second `:` |
+
+`ipv4` gives only the first five. In an IPv6 address, a dotted quad's first dec-octet is read as a
+group until its `.`, so every refusal of that dec-octet, and a dotted quad standing where there is
+no room for two groups, is at the `.`.
+
+**`cidr4` and `cidr6`**, judged in this order:
+
+| Reason | What is wrong | `index` |
+|---|---|---|
+| `SLASH` | no `/`, or more than one | the text's length, or the second `/` |
+| `PREFIX_LENGTH` | the prefix length empty, beginning `0` and going on, of four digits, or holding other than a digit | that character, or the text's length |
+| `PREFIX_ABOVE_WIDTH` | the prefix length above 32 or 128 | the prefix length's first digit |
+| `ADDRESS` | the address is not one of the family | the address's own refusal's index |
+
+**`eui48` and `eui64`**: each character up to the form's length (17 or 23) is judged from the
+left, then the length.
+
+| Reason | What is wrong | `index` |
+|---|---|---|
+| `DIGIT` | other than a hexadecimal digit where one belongs | that character |
+| `SEPARATOR` | in the third place, other than `-` or `:`; later, other than the third place's | that character |
+| `LENGTH` | the text shorter or longer than the form | its length, or the character after the form |
+
+**`host-name`**, and a `host` read as a name. The whole text is judged first, then each label
+from the left, then the name:
+
+| Reason | What is wrong | `index` |
+|---|---|---|
+| `EMPTY` | the text is empty | 0 |
+| `PERCENT_ENCODED` | a `%` | the first |
+| `TRAILING_DOT` | the text ends in `.` | that `.` |
+| `EMPTY_LABEL` | two dots together, or a leading one | the empty label's place |
+| `NOT_AN_A_LABEL` | a label beginning `xn--` whose rest is no Punycode, decodes to ASCII alone, or does not encode back to itself | the label's start |
+| `LABEL_CHARACTER` | in a label of ASCII, other than a letter, digit or hyphen | that character |
+| `LABEL_HYPHEN` | a label beginning or ending with a hyphen | that hyphen |
+| `RESERVED_HYPHENS` | `--` in a label's third and fourth places | the third place |
+| `NOT_NFC` | a U-label not in NFC | the label's start |
+| `LEADING_COMBINING_MARK` | a U-label beginning with a mark (General_Category M) | the label's start |
+| `CHARACTER_NOT_PERMITTED` | a code point RFC 5892 does not permit where it stands | that code point |
+| `LABEL_TOO_LONG` | a label of more than 63 octets as an A-label | the label's start |
+| `LAST_LABEL_DIGIT` | the last label, as a U-label, begins with a decimal digit (General_Category Nd) | the last label's start |
+| `BIDI_RULE` | a name holding right-to-left text with a label breaking the Bidi rule | the first such label's start |
+| `NAME_TOO_LONG` | more than 253 octets as A-labels | absent |
+
+A U-label's own checks are made in the order listed, `NOT_NFC` first. Within an A-label, the
+U-label's refusal is reported at the label's start, the U-label being no text of the input.
+
+**`host`** adds, judged before the name:
+
+| Reason | What is wrong | `index` |
+|---|---|---|
+| `ZONE_IDENTIFIER` | a `%` in a text read as an IPv6 address | the first `%` |
+| `NOT_IPV6` | a text beginning `[` or holding `:` that is no IPv6 address, bracketed or bare | the address's own refusal's index; with brackets, where the address reads, the character after the first `]`, or the text's length where there is none |
+| `NOT_IPV4` | digits and dots that are no IPv4 address | the address's own refusal's index |
+
+**`mailbox`**, judged in this order: the local part from the left up to the first `@`; then
+`MISSING_AT`, `LOCAL_PART_TOO_LONG` and `EMPTY_DOMAIN`; then a second `@`; then, without
+`internationalized`, a character beyond ASCII in the domain; then the domain as a host name.
+Under `domain_dot_atom` the whole text is read from the left, the domain as the local part is.
+
+| Reason | What is wrong | `index` |
+|---|---|---|
+| `MISSING_AT` | no `@` | the text's length |
+| `SECOND_AT` | a second `@` | it |
+| `EMPTY_LOCAL_PART` | an `@` first | 0 |
+| `EMPTY_DOMAIN` | nothing after the `@` | the text's length |
+| `EMPTY_ATOM` | a `.` first, after another `.` or before the `@`, or a `.` last | that `.`, the `@`, or the text's length |
+| `CHARACTER` | a character that is no `atext`, `.` or `@` in the local part, or in a dot-atom domain; beyond ASCII in a domain without `internationalized` | that character |
+| `LOCAL_PART_TOO_LONG` | a local part of more than 64 octets | absent |
+| `DOMAIN` | a domain that is no host name | the host name's refusal's index, counted from the text's start |
+| `DOMAIN_TOO_LONG` | a domain of more than 253 octets as A-labels | absent |
+
+**`uri-reference` and `iri-reference`.** Under the URI grammar a character beyond ASCII is
+refused first, wherever it is. Then the delimiters are found (the fragment at the first `#`, the
+query at the first `?` before it, the scheme as the leading `ALPHA *( ALPHA / DIGIT / "+" / "-" /
+"." )` ending in `:` before either, the authority after a leading `//` to the next `/`, `?` or
+`#`), and each component judged over its span from the left, in this order: userinfo, host, port,
+path, query, fragment.
+
+| Reason | What is wrong | `index` |
+|---|---|---|
+| `NON_ASCII` | under the URI grammar, a character beyond ASCII | the first |
+| `CHARACTER` | an ASCII character its component may not hold, `%` apart | that character |
+| `PERCENT_ENCODING` | a `%` not followed by two hexadecimal digits in its component | the `%` |
+| `PRIVATE_USE` | under the IRI grammar, an `iprivate` character outside the query | that character |
+| `NOT_UCSCHAR` | under the IRI grammar, a character beyond ASCII that is neither `ucschar` nor `iprivate`: a noncharacter, a lone surrogate, a control | that character |
+| `UNCLOSED_IP_LITERAL` | a `[` opening the host with no `]` in the authority | the `[` |
+| `AFTER_IP_LITERAL` | other than `:` after an IP literal's `]` | that character |
+| `IPV6_ADDRESS` | an IP literal not beginning `v` or `V` that is no IPv6 address | the literal's first character |
+| `IP_FUTURE` | an IP literal beginning `v` or `V` that is no `IPvFuture` | the literal's first character |
+| `PORT` | a port holding other than digits | the first that is not one |
+| `COLON_IN_FIRST_SEGMENT` | no scheme or authority, and a `:` in the first path segment (section 4.2) | the `:` |
+
+## The options
+
+| Format | Option | Value | Admits | Constraint |
+|---|---|---|---|---|
+| `ipv4`, `ipv6` | `within` | networks' texts | an address inside one of them | `within` |
+| | `excluding` | networks' texts | an address inside none of them | `excluding` |
+| `cidr4`, `cidr6` | `zero_host_bits` | boolean | a network whose bits beyond its prefix are zero | `zero_host_bits` |
+| | `min_prefix` | integer | a prefix length at least this | `min_prefix` |
+| | `max_prefix` | integer | a prefix length at most this | `max_prefix` |
+| | `within` | networks' texts | a subnet of one of them | `within` |
+| | `excluding` | networks' texts | a network overlapping none of them | `excluding` |
+| `host-name` | `allow_idn` | boolean | where false, a name of no A-label or U-label | `allow_idn` |
+| `mailbox` | `domain_dot_atom` | boolean | where true, a domain of any `dot-atom-text`, and no length limit on either side | none |
+| | `internationalized` | boolean | where true, RFC 6531's mailbox: `atext` also any character beyond ASCII but a surrogate (RFC 6532's `UTF8-non-ascii`), and U-labels in a host-name domain | none |
+| `uri-reference`, `iri-reference` | `allow_relative` | boolean | where false, a reference with a scheme | `allow_relative` |
+| | `schemes` | strings | a reference whose scheme is one of them, compared with ASCII letters folded | `schemes` |
+| | `allow_fragment` | boolean | where false, a reference with no fragment | `allow_fragment` |
+
+An option a case does not name is unset: a list admits everything, `allow_idn`, `allow_relative`
+and `allow_fragment` are true, and every other boolean is false. A network's text in an option is as `cidr4` or `cidr6` reads it, host bits and
+all; one holding an `IPv4address` is IPv4's, one holding a `:` IPv6's. Options judge a value once
+the text is of the format: a text not of it is refused for that first. Where a value breaks more
+than one, the constraint named is the first in the table's order for its format.
+
+A `cidr4` or `cidr6` case giving any option but `zero_host_bits` gives `zero_host_bits` true: the
+library's configurable network parser always refuses host bits, and a port need build no parser
+that does not. Without options, or with `zero_host_bits` false, a network's host bits are not
+judged.
+
+A parser is not built, and the case is `{"options": true}`, where a network in `within` or
+`excluding` is of the other family, or a prefix bound is outside 0 to the family's width or
+`min_prefix` is above `max_prefix`. The mailbox's two options change what is read rather than
+narrowing it, and break no constraint.
+
+Options are the library's own surface, which no RFC speaks of; their answers are this README's.
+
+## The families
+
+| Family | Cases | What it aims at | Answers from |
+|---|---:|---|---|
+| [`address-options`](address-options.json) | 152 | `within` and `excluding` at a network's edges, together, after a syntax refusal, and refused | this README |
+| [`choice-eui-colon`](choice-eui-colon.json) | 10 | EUIs separated by `:`, and mixed separators | the library's choice; RFC 9542 section 1.1 writes `-` |
+| [`choice-host`](choice-host.json) | 12 | A bare IPv6 address as a host, and zone identifiers refused | the library's choice and the owner's ruling, beside RFC 3986 section 3.2.2 and RFC 6874 |
+| [`choice-host-name`](choice-host-name.json) | 56 | Names a lookup might map or trim: UTS #46 mappings, trailing dots, percent-encoding, a last label beginning with a digit, and `allow_idn` | the library's choice: IDNA2008 without UTS #46; its reading of RFC 1123 section 2.1 for the last label |
+| [`choice-ipv6-mixed`](choice-ipv6-mixed.json) | 10 | Addresses with an IPv4 address in their last 32 bits outside `::ffff:0:0/96`, written in hexadecimal | the library's choice, against RFC 5952 section 5's recommendation |
+| [`choice-mailbox`](choice-mailbox.json) | 60 | Quoted local parts, comments, obsolete forms and address literals, refused in every mode | the owner's ruling, beside RFC 5321 section 4.1.2, RFC 5322 sections 3.4.1 and 4.4, RFC 6531 section 3.3 |
+| [`cidr`](cidr.json) | 159 | RFC 4632's and RFC 4291 section 2.3's networks, every prefix length, and each fault in order | RFC 4632, RFC 4291 section 2.3; this README's order |
+| [`cidr-options`](cidr-options.json) | 163 | `zero_host_bits`, `min_prefix`, `max_prefix`, `within`, `excluding`, together and refused | this README |
+| [`cidr-written`](cidr-written.json) | 11 | Networks written from their value | RFC 5952 section 4; this README |
+| [`eui`](eui.json) | 225 | RFC 9542's identifiers, each character in each place, every length | RFC 9542 section 1.1 |
+| [`host`](host.json) | 69 | Each form of a host and its refusals | RFC 3987 section 2.2's `ihost`; this README |
+| [`host-name-idna`](host-name-idna.json) | 311 | U-labels and A-labels, each check of RFC 5891 section 5.4, RFC 5892's properties and contexts, the Bidi rule, a label's length | RFC 5891, RFC 5892, RFC 5893, RFC 3492 |
+| [`host-name-ldh`](host-name-ldh.json) | 160 | Names of ASCII labels: every character, a label's and a name's length | RFC 1123 section 2.1, RFC 1035 section 2.3.4 |
+| [`ipv4`](ipv4.json) | 208 | Each dec-octet's bounds and leading zeros in each place, octet counts, characters | RFC 3986 section 3.2.2 |
+| [`ipv6`](ipv6.json) | 216 | RFC 4291's and RFC 5952's spellings, groups and `::` in every place, embedded IPv4, characters | RFC 4291 section 2.2; RFC 5952 section 4 for the text written |
+| [`ipv6-written`](ipv6-written.json) | 98 | Addresses of zero groups in many places written from their octets | RFC 5952 sections 4 and 5 |
+| [`iri-characters`](iri-characters.json) | 306 | Characters at each edge of `ucschar` and `iprivate`, a lone surrogate among them, in each component | RFC 3987 section 2.2 |
+| [`mailbox`](mailbox.json) | 160 | Mailboxes: each character on each side, empty atoms and sides, lengths, the domain as a host name | RFC 5321 sections 4.1.2 and 4.5.3.1, RFC 5322 section 3.2.3, by the owner's ruling |
+| [`mailbox-options`](mailbox-options.json) | 93 | `domain_dot_atom` and `internationalized`, alone and together | RFC 5322 section 3.4.1; RFC 6531 section 3.3 and RFC 6532 section 3.1, by the owner's ruling |
+| [`module-tables`](module-tables.json) | 53 | The texts the Java module's own tests state answers for | as each case's format |
+| [`reference-options`](reference-options.json) | 159 | `schemes`, `allow_relative`, `allow_fragment`, alone and together | this README |
+| [`reference-structure`](reference-structure.json) | 214 | References of every shape and each fault of structure | RFC 3986 sections 3 and 4 |
+| [`rfc3492`](rfc3492.json) | 44 | RFC 3492's sample strings as A-labels and U-labels | RFC 3492 section 7.1; IDNA2008 |
+| [`rfc3986`](rfc3986.json) | 140 | RFC 3986's own references, read under each grammar | RFC 3986 sections 1.1.2, 3 and 5.4 |
+| [`rfc3987`](rfc3987.json) | 32 | RFC 3987's IRIs and others like them, read under each grammar | RFC 3987 sections 2.2, 3.1 and 3.2 |
+| [`sampled`](sampled.json) | 165 | Texts drawn at random from each format's characters | as each case's format |
+| [`uri-characters`](uri-characters.json) | 293 | Every printable ASCII character that is no letter or digit, in each component | RFC 3986 Appendix A |
+| Total | 3,579 | | |
+
+Every verdict and every value in the suite is computed twice, by `../tools/write_cases.py`'s
+scans, written from this README, and by an independent reading that shares no code with them:
+Python's `ipaddress` and RFC 3986's ABNF as regular expressions for an address, regular
+expressions of the forms for a network and an EUI, RFC 3986 Appendix A's and RFC 3987's ABNF with
+Appendix B's split for a reference, the ABNF for a mailbox's sides, and RFC 1123's LDH syntax and
+Python's Punycode codec for a host name. A case is written only where the two agree. The reason
+and the index are the scans', by the rules above; no RFC names them. The text an address is
+written as is Python's `ipaddress`'s.
+
+IDNA2008's verdict on a character beyond ASCII has one derivation here, not two: RFC 5892
+section 3's algorithm over Python's `unicodedata`, with the properties that module lacks
+(Default_Ignorable_Code_Point, Hangul_Syllable_Type, Script, Joining_Type) given for the code
+points the suite asks of. Those code points are chosen so that every answer is the same in each
+Unicode version from 6.0 to 16.0: the suite is written with Python's Unicode 15.1 and passes the
+Java module on the JDK's Unicode 16.0. One kind of answer turns on the version: a code point
+unassigned, refused as `CHARACTER_NOT_PERMITTED`. The suite asks only of U+0378 and U+2FFFD,
+unassigned in every version to 16.0; a later version that assigns either changes that answer.
+
+## Disputed cases
+
+`../disputed/` holds the cases on which a port and this suite differ, out of the suite until the
+owner rules, each stating the suite's answer and, in `dispute`, the other. There are none, so the
+directory does not exist: the Java module answers every case as stated, the mailbox's apart, which
+state the owner's ruling and wait for the module to implement it.
+
+## The tools
+
+They are in [`../tools/`](../tools/) and need Python 3.11 or later and nothing else.
+
+```bash
+python3 conformance/tools/write_cases.py        # writes the families and the disputed cases
+python3 conformance/tools/write_cases.py --check
+python3 conformance/tools/check.py              # the contract, the formats, this table, the writer
+python3 conformance/tools/check.py --cases DIR  # another directory, without the writer
+python3 conformance/tools/ltr8cases.py plant --kind answer --out DIR  # a copy with wrong answers
+python3 conformance/tools/ltr8cases.py plant --kind layout --out DIR  # a copy with breaches
+```
+
+`ltr8cases.py` is ltr8-io-standards' shared code, copied byte for byte; it is changed there and
+synced. `write_cases.py` writes the families; `addresses.py`, `names.py` and `references.py` hold
+each format's scan and independent reading. A new case goes at the end of its group in
+`write_cases.py`, so that no id moves; a new family is a new file here, written by the tool, with
+its row in the table above.

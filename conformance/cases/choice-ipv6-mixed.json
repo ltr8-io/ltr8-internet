@@ -1,0 +1,12 @@
+{"family": "choice-ipv6-mixed", "about": "IPv6 addresses with an IPv4 address in their last 32 bits, written in mixed notation only under the IPv4-mapped prefix ::ffff:0:0/96.", "cases": [
+{"id": "choice-ipv6-mixed.read.1", "format": "ipv6", "input": "::ffff:0:192.0.2.1", "accepted": "0000000000000000ffff0000c0000201", "written": "::ffff:0:c000:201"},
+{"id": "choice-ipv6-mixed.read.2", "format": "ipv6", "input": "::192.0.2.1", "accepted": "000000000000000000000000c0000201", "written": "::c000:201"},
+{"id": "choice-ipv6-mixed.read.3", "format": "ipv6", "input": "64:ff9b::192.0.2.33", "accepted": "0064ff9b0000000000000000c0000221", "written": "64:ff9b::c000:221"},
+{"id": "choice-ipv6-mixed.read.4", "format": "ipv6", "input": "::ffff:0:0:0", "accepted": "0000000000000000ffff000000000000", "written": "::ffff:0:0:0"},
+{"id": "choice-ipv6-mixed.read.5", "format": "ipv6", "input": "::0.0.0.2", "accepted": "00000000000000000000000000000002", "written": "::2"},
+{"id": "choice-ipv6-mixed.read.6", "format": "ipv6", "input": "2001:db8::192.0.2.1", "accepted": "20010db80000000000000000c0000201", "written": "2001:db8::c000:201"},
+{"id": "choice-ipv6-mixed.read.7", "format": "ipv6", "input": "::fffe:192.0.2.1", "accepted": "00000000000000000000fffec0000201", "written": "::fffe:c000:201"},
+{"id": "choice-ipv6-mixed.value.1", "format": "ipv6", "value": "0000000000000000ffff0000c0000201", "written": "::ffff:0:c000:201"},
+{"id": "choice-ipv6-mixed.value.2", "format": "ipv6", "value": "000000000000000000000000c0000201", "written": "::c000:201"},
+{"id": "choice-ipv6-mixed.value.3", "format": "ipv6", "value": "0064ff9b0000000000000000c0000221", "written": "64:ff9b::c000:221"}
+]}

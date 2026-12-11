@@ -1,0 +1,14 @@
+{"family": "choice-host", "about": "A host's forms beyond RFC 3986 section 3.2.2's host: a bare IPv6 address read as a bracketed one, and a zone identifier (RFC 6874) refused in either.", "cases": [
+{"id": "choice-host.form.1", "format": "host", "input": "2001:db8::1", "accepted": {"kind": "ipv6", "octets": "20010db8000000000000000000000001"}, "written": "2001:db8::1"},
+{"id": "choice-host.form.2", "format": "host", "input": "fe80::1", "accepted": {"kind": "ipv6", "octets": "fe800000000000000000000000000001"}, "written": "fe80::1"},
+{"id": "choice-host.form.3", "format": "host", "input": "::", "accepted": {"kind": "ipv6", "octets": "00000000000000000000000000000000"}, "written": "::"},
+{"id": "choice-host.form.4", "format": "host", "input": "1:2:3:4:5:6:7:8", "accepted": {"kind": "ipv6", "octets": "00010002000300040005000600070008"}, "written": "1:2:3:4:5:6:7:8"},
+{"id": "choice-host.form.5", "format": "host", "input": "fe80::1%eth0", "refused": {"reason": "ZONE_IDENTIFIER", "index": 7}},
+{"id": "choice-host.form.6", "format": "host", "input": "fe80::1%25eth0", "refused": {"reason": "ZONE_IDENTIFIER", "index": 7}},
+{"id": "choice-host.form.7", "format": "host", "input": "[fe80::1%eth0]", "refused": {"reason": "ZONE_IDENTIFIER", "index": 8}},
+{"id": "choice-host.form.8", "format": "host", "input": "[fe80::1%25eth0]", "refused": {"reason": "ZONE_IDENTIFIER", "index": 8}},
+{"id": "choice-host.form.9", "format": "host", "input": "fe80::1%", "refused": {"reason": "ZONE_IDENTIFIER", "index": 7}},
+{"id": "choice-host.form.10", "format": "host", "input": "[fe80::1%]", "refused": {"reason": "ZONE_IDENTIFIER", "index": 8}},
+{"id": "choice-host.form.11", "format": "host", "input": "%eth0", "refused": {"reason": "PERCENT_ENCODED", "index": 0}},
+{"id": "choice-host.form.12", "format": "host", "input": "fe80::%1:1", "refused": {"reason": "ZONE_IDENTIFIER", "index": 6}}
+]}
