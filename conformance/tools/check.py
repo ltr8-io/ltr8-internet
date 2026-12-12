@@ -34,6 +34,7 @@ sys.path.insert(0, str(HERE))
 
 import addresses as ad  # noqa: E402
 import ltr8cases as lc  # noqa: E402
+import templates as tp  # noqa: E402
 import write_cases  # noqa: E402
 
 
@@ -75,7 +76,55 @@ MAILBOX = {r: r not in ("LOCAL_PART_TOO_LONG", "DOMAIN_TOO_LONG") for r in [
     "MISSING_AT", "SECOND_AT", "EMPTY_LOCAL_PART", "EMPTY_DOMAIN", "EMPTY_ATOM", "CHARACTER",
     "LOCAL_PART_TOO_LONG", "DOMAIN", "DOMAIN_TOO_LONG"]}  # fmt: skip
 PUNYCODE = ["NOT_BASIC", "DIGIT", "TRUNCATED", "OVERFLOW", "CODE_POINT"]
+TEMPLATE = ["LITERAL", "NOT_UCSCHAR", "PERCENT_ENCODING", "UNCLOSED_EXPRESSION",
+            "RESERVED_OPERATOR", "VARIABLE_NAME", "MODIFIER"]  # fmt: skip
+HOST_PORT = {r: r != "HOST_TOO_LONG" for r in [
+    "UNCLOSED_IP_LITERAL", "AFTER_IP_LITERAL", "UNBRACKETED_IPV6", "HOST", "HOST_TOO_LONG", "PORT",
+    "PORT_RANGE"]}  # fmt: skip
 TEXT = lc.a_string()
+
+
+def a_text(v):
+    """A text value: a string, or exactly where it holds a lone surrogate, its code points."""
+    return lc.text_fault(v)
+
+
+def a_variable(v):
+    """A variable's value: a text, a list of texts, or a list of pairs of texts, a map's."""
+    if isinstance(v, str) or lc.is_code_points(v):
+        return a_text(v)
+    if not isinstance(v, list):
+        return "no text, list or map"
+    pairs = [m for m in v if isinstance(m, list) and not lc.is_code_points(m)]
+    if pairs and len(pairs) != len(v):
+        return "a list of texts and pairs at once"
+    for m in v:
+        if m in pairs:
+            if len(m) != 2:
+                return "a pair of other than two texts"
+            fault = a_text(m[0]) or a_text(m[1])
+        else:
+            fault = a_text(m)
+        if fault:
+            return fault
+    return None
+
+
+def an_expansion(v):
+    """A template and its variables: the template one ``uri-template`` reads, so that no case of
+    an expansion is refused for its template's syntax."""
+    fault = lc.an_object({"template": a_text, "variables": lambda x: None})(v)
+    if fault:
+        return fault
+    if tp.scan_template(lc.code_points(v["template"]))[0] != "accepted":
+        return "a template uri-template refuses"
+    if not isinstance(v["variables"], dict):
+        return "variables: no object"
+    for name, value in v["variables"].items():
+        fault = a_variable(value)
+        if fault:
+            return f"variables.{name}: {fault}"
+    return None
 
 
 def address(name: str, octets: int, reasons: list[str]) -> lc.Format:
@@ -147,6 +196,13 @@ def reference(name: str) -> lc.Format:
 
 
 NAME_VALUE = {"ascii": TEXT, "unicode": TEXT}
+HOST_VALUE = lc.an_object(
+    {**NAME_VALUE, "kind": lc.a_string("name|ipv4|ipv6"), "octets": lc.an_octet_string},
+    frozenset({"ascii", "unicode", "octets"}),
+)
+PORT_BOUND = lc.an_int(-lc.LARGEST)
+HOST_PORT_OPTIONS = {"allow_idn": lc.a_bool, "allow_no_port": lc.a_bool, "min_port": PORT_BOUND,
+                     "max_port": PORT_BOUND}  # fmt: skip
 SPEC = lc.Spec(
     {
         "ipv4": address("ipv4", 4, ADDRESS),
@@ -169,10 +225,7 @@ SPEC = lc.Spec(
             "host",
             written=True,
             reasons={**HOST_NAME, "ZONE_IDENTIFIER": True, "NOT_IPV6": True, "NOT_IPV4": True},
-            value=lc.an_object(
-                {**NAME_VALUE, "kind": lc.a_string("name|ipv4|ipv6"), "octets": lc.an_octet_string},
-                frozenset({"ascii", "unicode", "octets"}),
-            ),
+            value=HOST_VALUE,
         ),
         "mailbox": lc.Format(
             "mailbox",
@@ -188,6 +241,32 @@ SPEC = lc.Spec(
             written=True,
             reasons=dict.fromkeys(PUNYCODE, True),
             value=TEXT,
+        ),
+        "uri-template": lc.Format(
+            "uri-template",
+            options={"max_level": lc.an_int(-lc.LARGEST)},
+            reasons=dict.fromkeys(TEMPLATE, True),
+            constraints=frozenset({"max_level"}),
+            value=lc.an_object({"level": lc.an_int(1, 4), "variables": lc.strings()}),
+            options_refused=True,
+        ),
+        "uri-template-expansion": lc.Format(
+            "uri-template-expansion",
+            reads=False,
+            writes=True,
+            reasons=dict.fromkeys(["PREFIX_OF_COMPOSITE", "NOT_UNICODE"], False),
+            value=an_expansion,
+        ),
+        "host-port": lc.Format(
+            "host-port",
+            written=True,
+            options=HOST_PORT_OPTIONS,
+            reasons=HOST_PORT,
+            constraints=frozenset(HOST_PORT_OPTIONS),
+            value=lc.an_object(
+                {"host": HOST_VALUE, "port": lc.an_int(0, 65535)}, frozenset({"port"})
+            ),
+            options_refused=True,
         ),
     },
     marks=other_family,
