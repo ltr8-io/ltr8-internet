@@ -361,6 +361,8 @@
 {"id": "uri-template-expansion.not-unicode.2", "format": "uri-template-expansion", "value": {"template": "{+v}", "variables": {"v": [56320], "x": "x"}}, "refused": {"reason": "NOT_UNICODE"}},
 {"id": "uri-template-expansion.not-unicode.3", "format": "uri-template-expansion", "value": {"template": "{?v}", "variables": {"v": [97, 57343, 98], "x": "x"}}, "refused": {"reason": "NOT_UNICODE"}},
 {"id": "uri-template-expansion.not-unicode.4", "format": "uri-template-expansion", "value": {"template": "{x}{v}", "variables": {"v": [55296], "x": "x"}}, "refused": {"reason": "NOT_UNICODE"}},
+{"id": "uri-template-expansion.not-unicode.5", "format": "uri-template-expansion", "value": {"template": "{v:1}", "variables": {"v": [97, 55296], "x": "x"}}, "written": "a"},
+{"id": "uri-template-expansion.not-unicode.6", "format": "uri-template-expansion", "value": {"template": "{v:2}", "variables": {"v": [97, 55296], "x": "x"}}, "refused": {"reason": "NOT_UNICODE"}},
 {"id": "uri-template-expansion.literal.1", "format": "uri-template-expansion", "value": {"template": "caf\u00e9{v}", "variables": {"v": "x y"}}, "written": "caf%C3%A9x%20y"},
 {"id": "uri-template-expansion.literal.2", "format": "uri-template-expansion", "value": {"template": "x%20y{v}%7e", "variables": {"v": "x y"}}, "written": "x%20yx%20y%7e"},
 {"id": "uri-template-expansion.literal.3", "format": "uri-template-expansion", "value": {"template": "\ue000{v}", "variables": {"v": "x y"}}, "written": "%EE%80%80x%20y"},

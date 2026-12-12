@@ -78,8 +78,9 @@ MAILBOX = {r: r not in ("LOCAL_PART_TOO_LONG", "DOMAIN_TOO_LONG") for r in [
 PUNYCODE = ["NOT_BASIC", "DIGIT", "TRUNCATED", "OVERFLOW", "CODE_POINT"]
 TEMPLATE = ["LITERAL", "NOT_UCSCHAR", "PERCENT_ENCODING", "UNCLOSED_EXPRESSION",
             "RESERVED_OPERATOR", "VARIABLE_NAME", "MODIFIER"]  # fmt: skip
-HOST_PORT = ["UNCLOSED_IP_LITERAL", "AFTER_IP_LITERAL", "UNBRACKETED_IPV6", "HOST", "PORT",
-             "PORT_RANGE"]  # fmt: skip
+HOST_PORT = {r: r != "HOST_TOO_LONG" for r in [
+    "UNCLOSED_IP_LITERAL", "AFTER_IP_LITERAL", "UNBRACKETED_IPV6", "HOST", "HOST_TOO_LONG", "PORT",
+    "PORT_RANGE"]}  # fmt: skip
 TEXT = lc.a_string()
 
 
@@ -260,7 +261,7 @@ SPEC = lc.Spec(
             "host-port",
             written=True,
             options=HOST_PORT_OPTIONS,
-            reasons=dict.fromkeys(HOST_PORT, True),
+            reasons=HOST_PORT,
             constraints=frozenset(HOST_PORT_OPTIONS),
             value=lc.an_object(
                 {"host": HOST_VALUE, "port": lc.an_int(0, 65535)}, frozenset({"port"})

@@ -372,8 +372,10 @@ A value's octets are lower-case base16. Every accepted case of a format that wri
   three, and a `%` it cuts from its digits is encoded. The expansion is refused, naming no index,
   for `PREFIX_OF_COMPOSITE`, a prefix modifier on a defined list or map, by the owner's ruling
   (section 2.4.1 says only that a prefix is not applicable to one); and for `NOT_UNICODE`, a lone
-  surrogate in the value expanded, which no UTF-8 encodes. A port's refusal carries the index of
-  the variable's name in the template, which no case states, a `value` having no position. The
+  surrogate in what is expanded, which no UTF-8 encodes: one beyond a prefix's cut is not
+  expanded, and refuses nothing. Every refused case states its reason, and a reader may hold the
+  port's refusal to it. A port's refusal carries the index of the variable's name in the
+  template, which no case states, a `value` having no position, and no reader checks. The
   ordering of refusals within one expansion is asked by no case.
 - **A host and port** is `host [":" port]`. The delimiters are found first: a text beginning `[`
   has the host to the first `]`, which only `:` or the end may follow; any other has the host to
@@ -534,12 +536,10 @@ value.
 | `UNCLOSED_IP_LITERAL` | a text beginning `[` with no `]` | 0 |
 | `AFTER_IP_LITERAL` | other than `:` after the first `]` | that character |
 | `UNBRACKETED_IPV6` | a text not beginning `[` holding a second `:` | the second `:` |
-| `HOST` | a host `host` refuses, an empty one among them | the host's own refusal's index, counted from the text's start |
+| `HOST` | a host `host` refuses, an empty one among them, but for its length | the host's own refusal's index, counted from the text's start |
+| `HOST_TOO_LONG` | a host name of more than 253 octets as A-labels, which `host` refuses as `NAME_TOO_LONG` | absent |
 | `PORT` | a port holding other than an ASCII digit | the first |
 | `PORT_RANGE` | a port of digits above 65535 | its first digit |
-
-`host` refuses a name of more than 253 octets with no index, and `HOST` always names one: no case
-asks of such a host.
 
 ## The options
 
@@ -591,8 +591,8 @@ Options are the library's own surface, which no RFC speaks of; their answers are
 
 | Capability | Cases | A port lacks it where |
 |---|---:|---|
-| `lone_surrogates` | 33 | its string cannot hold a lone surrogate |
-| `NOT_UNICODE` | 4 | its string cannot hold a lone surrogate for the expansion to refuse |
+| `lone_surrogates` | 35 | its string cannot hold a lone surrogate |
+| `NOT_UNICODE` | 5 | its string cannot hold a lone surrogate for the expansion to refuse |
 | `OVERFLOW` | 1 | its value cannot hold a text the writer refuses for it |
 | `PREFIX_OF_COMPOSITE` | 20 | its variables cannot hold a list or map under a prefix |
 | `other_family_network` | 14 | its types make a network of the other family unwritable in an option |
@@ -626,7 +626,7 @@ one holding none for `ipv6` or `cidr6-network`.
 | [`eui`](eui.json) | 225 | RFC 9542's identifiers, each character in each place, every length | RFC 9542 section 1.1 |
 | [`eui-written`](eui-written.json) | 14 | EUIs written from their octets, an octet of a zero high digit among them, and lower case read and written in upper | RFC 9542 section 1.1 |
 | [`host`](host.json) | 69 | Each form of a host and its refusals | RFC 3987 section 2.2's `ihost`; this README |
-| [`host-port`](host-port.json) | 87 | Each form of a host with a port, an empty one and none, leading zeros, and each fault, the delimiters first | RFC 3986 sections 3.2.2 and 3.2.3; this README |
+| [`host-port`](host-port.json) | 91 | Each form of a host with a port, an empty one and none, leading zeros, a name's length, and each fault, the delimiters first | RFC 3986 sections 3.2.2 and 3.2.3; this README |
 | [`host-port-options`](host-port-options.json) | 186 | `allow_idn`, `allow_no_port`, `min_port` and `max_port`, alone and together, and refused | this README |
 | [`host-name-idna`](host-name-idna.json) | 311 | U-labels and A-labels, each check of RFC 5891 section 5.4, RFC 5892's properties and contexts, the Bidi rule, a label's length | RFC 5891, RFC 5892, RFC 5893, RFC 3492 |
 | [`host-name-ldh`](host-name-ldh.json) | 160 | Names of ASCII labels: every character, a label's and a name's length | RFC 1123 section 2.1, RFC 1035 section 2.3.4 |
@@ -647,10 +647,10 @@ one holding none for `ipv6` or `cidr6-network`.
 | [`sampled`](sampled.json) | 165 | Texts drawn at random from each format's characters | as each case's format |
 | [`uri-characters`](uri-characters.json) | 293 | Every printable ASCII character that is no letter or digit, in each component | RFC 3986 Appendix A |
 | [`uri-template`](uri-template.json) | 445 | Templates of each level, every printable character as a literal, an operator and in a name, characters beyond ASCII, modifiers, and each fault | RFC 6570 sections 1.2, 2 and 3.1; this README |
-| [`uri-template-expansion`](uri-template-expansion.json) | 374 | Each operator over each kind of value, exploded and not, prefixes, percent-encoding, undefined variables, and refusals | RFC 6570 sections 2.3, 2.4 and 3.2; The choices |
+| [`uri-template-expansion`](uri-template-expansion.json) | 376 | Each operator over each kind of value, exploded and not, prefixes, percent-encoding, undefined variables, a lone surrogate either side of a prefix's cut, and refusals | RFC 6570 sections 2.3, 2.4 and 3.2; The choices |
 | [`uri-template-options`](uri-template-options.json) | 92 | `max_level` at each level, after the grammar, and refused | RFC 6570 section 1.2; this README |
 | [`uritemplate-test`](uritemplate-test.json) | 145 | uritemplate-test's extended and negative cases, converted | uritemplate-test, below; RFC 6570; The choices |
-| Total | 5,372 | | |
+| Total | 5,378 | | |
 
 Every verdict and every value in the suite is computed twice, by `../tools/write_cases.py`'s
 scans, written from this README, and by an independent reading that shares no code with them:

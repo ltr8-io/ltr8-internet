@@ -1378,7 +1378,7 @@ def uri_template_expansion(w: Writer) -> None:
     for template in ["{v:1}", "{?v:1}", "{x,v:2}"]:
         w.expand(cases, f, "prefix-of-undefined", template, {"v": [], "x": "x"})
     for template, value in [("{v}", [0x61, 0xD800]), ("{+v}", [0xDC00]), ("{?v}", [0x61, 0xDFFF, 0x62]),
-                            ("{x}{v}", [0xD800])]:  # fmt: skip
+                            ("{x}{v}", [0xD800]), ("{v:1}", [0x61, 0xD800]), ("{v:2}", [0x61, 0xD800])]:  # fmt: skip
         w.expand(cases, f, "not-unicode", template, {"v": "".join(map(chr, value)), "x": "x"})
     for template in [
         "caf\u00e9{v}",
@@ -1425,6 +1425,10 @@ def host_port(w: Writer) -> None:
                  "_a.example:80", "a b:80", "\U0001f600.example:80", "example.123:80", "\u00e9:x",
                  "B\u00dcCHER.example:80", "fe80::1%eth0", "example.com:99999x", "example.com:65536 "]:  # fmt: skip
         w.read(cases, f, "refused", "host-port", text)
+    for total in [253, 254]:
+        name = ".".join(["a" * 63] * 3 + ["a" * (total - 3 * 64)])
+        for port in ["", ":80"]:
+            w.read(cases, f, "name-length", "host-port", name + port)
 
 
 def choice_host_port(w: Writer) -> None:

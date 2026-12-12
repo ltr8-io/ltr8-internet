@@ -35,7 +35,7 @@ def scan_host_port(t: list[int]):
         host_to = colon if colon >= 0 else n
     host = names.scan_host(t[:host_to])
     if host[0] == "refused":
-        return ("refused", "HOST", host[2])
+        return ("refused", "HOST_TOO_LONG" if host[1] == "NAME_TOO_LONG" else "HOST", host[2])
     value = {"host": host[1]}
     if colon >= 0 and colon + 1 < n:
         for i in range(colon + 1, n):
