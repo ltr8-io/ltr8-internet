@@ -95,7 +95,7 @@ a value by the options, why and where a text is refused answered without raising
 | RFC 5892's derived property of a code point | `Idna.property(codePoint)` | `idnaProperty(codePoint)` |
 | The first character a label may not hold | `Idna.characterViolation(label)` | `idnaCharacterViolation(label)` |
 | Whether RFC 5893's rule applies, and what it refuses | `Idna.hasRightToLeft`, `Idna.bidiViolation` | `idnaHasRightToLeft`, `idnaBidiViolation` |
-| The Unicode version a host name is judged by | | `IDNA_UNICODE_VERSION` |
+| The Unicode version a host name is judged by | | `idnaUnicodeVersion()` |
 
 ## References and mailboxes: `uri-reference`, `iri-reference`, `mailbox`
 

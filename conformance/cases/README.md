@@ -450,8 +450,9 @@ from the left, then the name:
 | `BIDI_RULE` | a name holding right-to-left text with a label breaking the Bidi rule | the first such label's start |
 | `NAME_TOO_LONG` | more than 253 octets as A-labels | absent |
 
-A U-label's own checks are made in the order listed, `NOT_NFC` first. Within an A-label, the
-U-label's refusal is reported at the label's start, the U-label being no text of the input.
+A U-label's own checks are made in this order: `NOT_NFC`, `RESERVED_HYPHENS`, `LABEL_HYPHEN`, and
+then as listed from `LEADING_COMBINING_MARK`. Within an A-label, the U-label's refusal is reported
+at the label's start, the U-label being no text of the input.
 
 **`host`** adds, judged before the name:
 
@@ -693,29 +694,28 @@ points the suite asks of.
 
 A host name's verdict reads Unicode's properties: those RFC 5892's derived property and its
 contextual rules are built from, General_Category among them, RFC 5893's Bidi_Class, and NFC. A
-port judges by one Unicode version it states, for every property the judgement reads but NFC, and
-takes NFC from a host at least that new. It refuses to judge on a host older than its tables, and
-it gives the version it judges by as a value.
+port judges by its host's version of Unicode, and gives that version as a value where the host has
+no way to. A name is so read on one host and refused on an older one where it holds a character
+assigned between them, and the library moves with each version of Unicode.
+
+A property no host gives, as Bidi_Class in JavaScript, is read from the port's own table, and a
+character the host does not assign is unassigned whatever the table holds. A host whose NFC is of
+an older version than its properties is read as having no character whose normalization it does not
+know. Each port states the oldest version it supports, and refuses to judge on a host older.
 
 | Bound | Unicode version |
 |---|---|
 | Floor | 6.0 |
 | Ceiling | 15.1 |
 
-Every answer of the suite is the same in each version from the floor to the ceiling: its code
-points are chosen so. The ceiling is the newest version the checker's own data, Python's
-`unicodedata`, verifies, and `check.py` refuses to run on data older than it. One kind of answer
-would turn on a version past the ceiling: a code point unassigned, refused as
-`CHARACTER_NOT_PERMITTED`. The suite asks only of U+0378 and U+2FFFD, unassigned in every version
-to the ceiling. Two ports that state different versions may part on a code point assigned between
-them, and only there: `../../docs/differences.md` lists that by this rule.
-
-The rule has three reasons. A host older than a port's tables changes a verdict through NFC: a
-character the tables permit and the host's NFC does not know is left as it is, or normalised
-otherwise. A host newer than the tables can move a reason: a character the host assigns and the
-tables do not is refused there for one reason and judged here by another. And Script and
-General_Category are not stable for an assigned character, so two hosts can answer differently for
-a character both know.
+Every answer of the suite is the same in each version from the floor to the ceiling: its code points
+are chosen so. The ceiling is the newest version the checker's own data, Python's `unicodedata`,
+verifies, and `check.py` refuses to run on data older than it. One kind of answer would turn on a
+version past the ceiling: a code point unassigned, refused as `CHARACTER_NOT_PERMITTED`. The suite
+asks only of U+0378 and U+2FFFD, unassigned in every version to the ceiling. Two hosts of different
+versions may part on a code point assigned between them, and on the few characters a version
+changed: Script, General_Category and Bidi_Class are not stable for an assigned character.
+`../../docs/differences.md` lists both.
 
 ## Disputed cases
 

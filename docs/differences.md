@@ -16,11 +16,19 @@ The capabilities each port declares it lacks, which its reader of the conformanc
 
 ## Ones that change an answer
 
-- **The Unicode version a host name is judged by.** Two ports that judge by different Unicode
-  versions may part on a code point assigned between them, and nowhere else, by the rule in
-  `conformance/cases/README.md`, The Unicode version. Every case answers alike in each version
-  from the floor to the ceiling it states. The Java judges by its host's version, from
-  `Character`; the TypeScript by its tables', 16.0, which `IDNA_UNICODE_VERSION` gives.
+- **The Unicode version a host name is judged by.** Each port judges by its host's version, so two
+  hosts of different versions may part, in one port or between two, by the rule in
+  `conformance/cases/README.md`, The Unicode version. Every case answers alike in each version from
+  the floor to the ceiling it states. Two hosts part on:
+  - a code point assigned between their versions;
+  - U+1171E, which 16.0 made a spacing mark. From 16.0 it is refused in a right-to-left label, and
+    it no longer joins, so that U+1820 U+200C U+1171E U+1820 is read at 15.1 and refused from 16.0;
+  - U+1B3A, U+1B3C and U+1B42, whose Bidi_Class 18.0 changed. From 18.0 they are refused in a
+    right-to-left label.
+- **A JavaScript host whose `normalize` is older than its properties.** The TypeScript reads a
+  character as unassigned there where `normalize` does not know it and its normalization matters,
+  116 characters from 16.0 to 18.0. By Apple's published sources, Safari on macOS 26.0 to 26.3 is
+  such a host. None has been run.
 
 ## Ones that change no answer
 
