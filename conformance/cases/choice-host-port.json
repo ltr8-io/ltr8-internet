@@ -1,0 +1,21 @@
+{"family": "choice-host-port", "about": "Hosts and ports RFC 3986 reads and the library refuses, by the owner's ruling: an empty host, an IPvFuture literal, a zone identifier, and a port above 65535.", "cases": [
+{"id": "choice-host-port.refused.1", "format": "host-port", "input": "", "refused": {"reason": "HOST", "index": 0}},
+{"id": "choice-host-port.refused.2", "format": "host-port", "input": ":", "refused": {"reason": "HOST", "index": 0}},
+{"id": "choice-host-port.refused.3", "format": "host-port", "input": ":80", "refused": {"reason": "HOST", "index": 0}},
+{"id": "choice-host-port.refused.4", "format": "host-port", "input": ":0", "refused": {"reason": "HOST", "index": 0}},
+{"id": "choice-host-port.refused.5", "format": "host-port", "input": "[v1.x]", "refused": {"reason": "HOST", "index": 1}},
+{"id": "choice-host-port.refused.6", "format": "host-port", "input": "[v1.x]:80", "refused": {"reason": "HOST", "index": 1}},
+{"id": "choice-host-port.refused.7", "format": "host-port", "input": "[V7.host]:443", "refused": {"reason": "HOST", "index": 1}},
+{"id": "choice-host-port.refused.8", "format": "host-port", "input": "[v1.fe80::1]:80", "refused": {"reason": "HOST", "index": 1}},
+{"id": "choice-host-port.refused.9", "format": "host-port", "input": "[fe80::1%25eth0]:80", "refused": {"reason": "HOST", "index": 8}},
+{"id": "choice-host-port.refused.10", "format": "host-port", "input": "[fe80::1%eth0]", "refused": {"reason": "HOST", "index": 8}},
+{"id": "choice-host-port.refused.11", "format": "host-port", "input": "[fe80::1%]", "refused": {"reason": "HOST", "index": 8}},
+{"id": "choice-host-port.refused.12", "format": "host-port", "input": "example.com:65536", "refused": {"reason": "PORT_RANGE", "index": 12}},
+{"id": "choice-host-port.refused.13", "format": "host-port", "input": "example.com:99999", "refused": {"reason": "PORT_RANGE", "index": 12}},
+{"id": "choice-host-port.refused.14", "format": "host-port", "input": "example.com:065536", "refused": {"reason": "PORT_RANGE", "index": 12}},
+{"id": "choice-host-port.refused.15", "format": "host-port", "input": "example.com:4294967296", "refused": {"reason": "PORT_RANGE", "index": 12}},
+{"id": "choice-host-port.refused.16", "format": "host-port", "input": "example.com:4294967376", "refused": {"reason": "PORT_RANGE", "index": 12}},
+{"id": "choice-host-port.refused.17", "format": "host-port", "input": "example.com:99999999999999999999", "refused": {"reason": "PORT_RANGE", "index": 12}},
+{"id": "choice-host-port.refused.18", "format": "host-port", "input": "[::1]:65536", "refused": {"reason": "PORT_RANGE", "index": 6}},
+{"id": "choice-host-port.refused.19", "format": "host-port", "input": "192.0.2.1:70000", "refused": {"reason": "PORT_RANGE", "index": 10}}
+]}

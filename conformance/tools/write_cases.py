@@ -29,10 +29,13 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import addresses as ad  # noqa: E402
+import hostports as hp  # noqa: E402
 import ltr8cases as lc  # noqa: E402
 import names  # noqa: E402
 import punycode as pc  # noqa: E402
 import references as rf  # noqa: E402
+import templates as tp  # noqa: E402
+import uritemplate_test  # noqa: E402
 
 # Characters beyond ASCII put where a format's characters belong: a Latin-1 letter, a control, a
 # separator, a fullwidth digit and letter, the replacement character, and two beyond the BMP.
@@ -72,6 +75,10 @@ def scan(fmt: str, t: list[int], options: dict):
         return rf.scan_mailbox(t, options)
     if fmt == "punycode":
         return pc.decode(t)
+    if fmt == "uri-template":
+        return tp.scan_template(t)
+    if fmt == "host-port":
+        return hp.scan_host_port(t)
     return rf.scan_reference(fmt, t)
 
 
@@ -90,6 +97,10 @@ def independent(fmt: str, t: list[int], options: dict):
         return rf.independent_mailbox(t, options)
     if fmt == "punycode":
         return pc.independent_decode(t)
+    if fmt == "uri-template":
+        return tp.independent_template(t)
+    if fmt == "host-port":
+        return hp.independent_host_port(t)
     return rf.independent_reference(fmt, t)
 
 
@@ -118,6 +129,8 @@ def written(fmt: str, value) -> str | None:
         text = pc.encode(value)
         assert text is None or text == pc.independent_encode(value), value
         return text
+    if fmt == "host-port":
+        return hp.written_host_port(value)
     return None
 
 
@@ -158,6 +171,18 @@ def constraint(fmt: str, options: dict, value) -> str | None:
         return "allow_idn" if options.get("allow_idn") is False and idn else None
     if fmt in ("uri-reference", "iri-reference"):
         return rf.iri_constraint(options, value)
+    if fmt == "uri-template":
+        return "max_level" if value["level"] > options.get("max_level", 4) else None
+    if fmt == "host-port":
+        host, port = value["host"], value.get("port")
+        idn = host["kind"] == "name" and any(x.startswith("xn--") for x in host["ascii"].split("."))
+        if options.get("allow_idn") is False and idn:
+            return "allow_idn"
+        if port is None:
+            return "allow_no_port" if options.get("allow_no_port") is False else None
+        if port < options.get("min_port", 0):
+            return "min_port"
+        return "max_port" if port > options.get("max_port", hp.LARGEST_PORT) else None
     assert fmt == "mailbox" or not options, (fmt, options)
     return None
 
@@ -177,6 +202,12 @@ def builds(fmt: str, options: dict) -> bool:
         if any(v is not None and not 0 <= v <= width for v in (lo, hi)):
             return False
         if lo is not None and hi is not None and lo > hi:
+            return False
+    if fmt == "uri-template" and not 1 <= options.get("max_level", 4) <= 4:
+        return False
+    if fmt == "host-port":
+        lo, hi = options.get("min_port", 0), options.get("max_port", hp.LARGEST_PORT)
+        if not 0 <= lo <= hp.LARGEST_PORT or not 0 <= hi <= hp.LARGEST_PORT or lo > hi:
             return False
     return True
 
@@ -268,6 +299,44 @@ class Writer:
             }
         )
 
+    def expand(self, cases, family: str, group: str, template: str, variables: dict, stated=None):
+        """A template, which the scan admits, expanded with ``variables``, each a string, a list of
+        strings or a list of pairs; ``stated``, the source's answer: a string, or a list of strings
+        one of which is the answer."""
+        assert tp.scan_template(lc.code_points(template))[0] == "accepted", template
+        answer = tp.expand(template, variables)
+        other = tp.independent_expand(template, variables)
+        if (answer[0] == "written") != (other is not None) or (
+            other is not None and answer[1] != other
+        ):
+            raise SystemExit(
+                f"{template!r}: the scan expands to {answer}, the independent {other!r}"
+            )
+        if stated is False:
+            agree = answer[0] == "refused"
+        elif stated is not None:
+            agree = answer[0] == "written" and (
+                answer[1] == stated if isinstance(stated, str) else answer[1] in stated
+            )
+            if not agree:
+                raise SystemExit(
+                    f"{template!r}: expanded to {answer}, its source states {stated!r}"
+                )
+        value = {
+            "template": lc.text(template),
+            "variables": {k: variable_json(v) for k, v in variables.items()},
+        }
+        case = {
+            "id": self.next_id(family, group),
+            "format": "uri-template-expansion",
+            "value": value,
+        }
+        if answer[0] == "written":
+            case["written"] = answer[1]
+        else:
+            case["refused"] = {"reason": answer[1]}
+        cases.append(case)
+
 
 def families() -> tuple[list[lc.Family], list[lc.Family]]:
     w = Writer()
@@ -275,7 +344,8 @@ def families() -> tuple[list[lc.Family], list[lc.Family]]:
                  cidr_options, eui, choice_eui_colon, eui_written, host_name_ldh, host_name_idna, rfc3492,
                  punycode, choice_host_name, host, choice_host, mailbox, mailbox_options, choice_mailbox, rfc3986, rfc3987,
                  uri_characters, iri_characters, reference_structure, reference_options,
-                 module_tables, sampled]:  # fmt: skip
+                 module_tables, sampled, rfc6570, uritemplate_test_family, uri_template, uri_template_options,
+                 uri_template_expansion, host_port, choice_host_port, host_port_options]:  # fmt: skip
         make(w)
     unused = set(DISPUTED) - w.used
     if unused:
@@ -1087,6 +1157,310 @@ def sampled(w: Writer) -> None:
         for _ in range(15):
             n = rng.randrange(0, lengths[fmt] + 3)
             w.read(cases, f, fmt, fmt, "".join(rng.choice(pool) for _ in range(n)))
+
+
+# URI Templates
+
+
+def variable_json(value):
+    """A variable as a case writes it: a text, a list of texts, or a list of pairs of texts."""
+    if isinstance(value, str):
+        return lc.text(value)
+    return [[lc.text(m[0]), lc.text(m[1])] if isinstance(m, tuple) else lc.text(m) for m in value]
+
+
+def converted(value):
+    """A value of uritemplate-test as the case format's: a number as its text (section 2.3), an
+    object as its pairs in order, a null member left out."""
+    if isinstance(value, str):
+        return value
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return repr(value)
+    if isinstance(value, list):
+        return [converted(v) for v in value]
+    return [(k, converted(v)) for k, v in value.items() if v is not None]
+
+
+def used(template: str, variables: dict) -> dict:
+    """The variables a template names that are defined: an undefined one is left out."""
+    named = tp.scan_template(lc.code_points(template))[1]["variables"]
+    return {k: converted(v) for k, v in variables.items() if k in named and v is not None}
+
+
+def section(group: str) -> str:
+    return "section-" + group.split(" ", maxsplit=1)[0].replace(".", "-")
+
+
+# A template uritemplate-test reads that RFC 6570 section 2.1's literals refuse: "'" is %x27.
+QUOTED = ["'{var}'", "'{count}'"]
+
+
+def rfc6570(w: Writer) -> None:
+    f = "rfc6570"
+    cases = w.family(
+        f,
+        "RFC 6570's own examples, of sections 1.2, 2.4.1 and 3.2, each template read to its level"
+        " and variables, and expanded with the section's variables, a map's pairs in the RFC's order.",
+    )
+    read: set[str] = set()
+
+    def example(group: str, template: str, variables: dict, stated) -> None:
+        if template not in read:
+            read.add(template)
+            w.read(cases, f, f"{group}.read", "uri-template", template)
+        w.expand(cases, f, f"{group}.expansion", template, used(template, variables), stated)
+
+    for group in uritemplate_test.UPSTREAM["spec-examples.json"].values():
+        for template, stated in group["testcases"]:
+            if template not in QUOTED:
+                example("section-1-2", template, group["variables"], stated)
+    for template, stated in [("{var}", "value"), ("{var:20}", "value"), ("{var:3}", "val"), ("{semi}", "%3B"),
+                             ("{semi:2}", "%3B")]:  # fmt: skip
+        example("section-2-4-1", template, {"var": "value", "semi": ";"}, stated)
+    for name, group in uritemplate_test.UPSTREAM["spec-examples-by-section.json"].items():
+        for template, stated in group["testcases"]:
+            if template not in QUOTED:
+                example(section(name), template, group["variables"], stated)
+
+
+def uritemplate_test_family(w: Writer) -> None:
+    f = "uritemplate-test"
+    cases = w.family(
+        f,
+        "The cases of uritemplate-test beyond RFC 6570's examples: its extended expansions, and its"
+        " invalid templates with the reason and index the suite states.",
+    )
+    for template in QUOTED:
+        w.read(cases, f, "literal", "uri-template", template)
+    read: set[str] = set()
+    for group in uritemplate_test.UPSTREAM["extended-tests.json"].values():
+        for template, stated in group["testcases"]:
+            if template not in read:
+                read.add(template)
+                w.read(cases, f, "extended.read", "uri-template", template)
+            w.expand(
+                cases, f, "extended.expansion", template, used(template, group["variables"]), stated
+            )
+    for group in uritemplate_test.UPSTREAM["negative-tests.json"].values():
+        for template, stated in group["testcases"]:
+            assert stated is False, template
+            case = w.read(cases, f, "negative", "uri-template", template)
+            if "accepted" in case:
+                w.expand(
+                    cases,
+                    f,
+                    "negative.expansion",
+                    template,
+                    used(template, group["variables"]),
+                    False,
+                )
+
+
+# Section 2.1's literals at the edges of ucschar and iprivate, and code points beyond them.
+TEMPLATE_CODE_POINTS = [0x80, 0x9F, 0xA0, 0xE9, 0xD7FF, 0xD800, 0xDBFF, 0xDC00, 0xDFFF, 0xE000, 0xF8FF, 0xF900,
+                        0xFDCF, 0xFDD0, 0xFDEF, 0xFDF0, 0xFFEF, 0xFFF0, 0xFFFD, 0xFFFE, 0xFFFF, 0x10000, 0x1D11E,
+                        0x1FFFD, 0x1FFFE, 0x1FFFF, 0xE0000, 0xE0FFF, 0xE1000, 0xEFFFD, 0xEFFFE, 0xF0000, 0xFFFFD,
+                        0xFFFFE, 0x100000, 0x10FFFD, 0x10FFFE, 0x10FFFF]  # fmt: skip
+
+
+def uri_template(w: Writer) -> None:
+    f = "uri-template"
+    cases = w.family(
+        f,
+        "URI Templates (RFC 6570 section 2) read to their level and variables: every character as a"
+        " literal, an operator and in a name, modifiers, percent-encoding, and each fault in order.",
+    )
+    for text in ["", "a", "http://example.com/", "{a}", "{a}{b}", "{a}{a}", "{a,b,a}", "x{a}y{b}z", "{+a}", "{#a}",
+                 "{.a}", "{/a}", "{;a}", "{?a}", "{&a}", "{a,b}", "{+a,b}", "{#a,b}", "{a*}", "{a:1}", "{+a*}",
+                 "{#a:1}", "{a,b*,c:2}", "{a_b}", "{A}", "{0}", "{_}", "{a.b}", "{a.b.c}", "{a.0}", "{_.a}",
+                 "{%41}", "{%2f}", "{a%20b}", "{%41.%42}", "{a:9}", "{a:10}", "{a:99}", "{a:100}", "{a:999}",
+                 "{a:1000}", "{a:9999}", "%41", "%2f", "a%20b{c}%7E", "[{a}]", "{a}?{b}#{c}", "{?a,b}{&c}{#d}",
+                 "{.a}{/b}{;c}", "{a}%{b}"]:  # fmt: skip
+        w.read(cases, f, "shape", "uri-template", text)
+    for c in PRINTABLE:
+        w.read(cases, f, "literal", "uri-template", "a" + c + "b")
+    for c in PRINTABLE:
+        w.read(cases, f, "operator", "uri-template", "{" + c + "a}")
+    for c in PRINTABLE:
+        w.read(cases, f, "name", "uri-template", "{a" + c + "b}")
+    for c in TEMPLATE_CODE_POINTS:
+        w.read(cases, f, "code-point", "uri-template", [0x61, c, 0x62])
+    for c in [0x80, 0xE9, 0xE000, 0x1D11E, 0xD800]:
+        w.read(cases, f, "code-point-name", "uri-template", [0x7B, 0x61, c, 0x7D])
+    for text in ["%", "%4", "%4g", "%g4", "a%", "%%41", "%41%", "{%}", "{%4}", "{a%zz}", "{%2x}", "{a%2}", "%{a}",
+                 "{a}%4"]:  # fmt: skip
+        w.read(cases, f, "percent", "uri-template", text)
+    for text in ["{", "{a", "{a,b", "a{b", "{a}{", "{+", "{a:1", "{a*", "{a b", "{a}{b", "}{a", "{{a}", "{a{b}",
+                 "{a}}", "}", "{}", "{+}", "{a,}", "{,a}", "{a,,b}", "{=a}", "{!a}", "{@a}", "{|a}", "{$a}",
+                 "{(a)}", "{..a}", "{+.a}", "{a.}", "{a..b}", "{a.b.}", "{.}", "{a:0}", "{a:01}", "{a:10000}",
+                 "{a:}", "{a:x}", "{a:1x}", "{a:1*}", "{a*:1}", "{a**}", "{a*b}", "{a:-1}", "{a:+1}", "{a: 1}",
+                 "{a:\uff11}", "{a,b:0}", "{a:1,b**}", "{ a}", "{a }", "{a, b}", "{a}{=b}", "x{a}y{b c}"]:  # fmt: skip
+        w.read(cases, f, "fault", "uri-template", text)
+
+
+def uri_template_options(w: Writer) -> None:
+    f = "uri-template-options"
+    cases = w.family(
+        f,
+        "A template parser's one option, max_level, against templates of each of RFC 6570 section"
+        " 1.2's levels, after the grammar, and refused outside 1 to 4.",
+    )
+    texts = ["", "a", "{a}", "x{a}y", "{+a}", "{#a}", "{a,b}", "{+a,b}", "{.a}", "{/a}", "{;a}", "{?a}", "{&a}",
+             "{a:1}", "{a*}", "{+a*}", "{a}{+b}", "{a}{.b}", "{a}{b*}", "{a", "{=a}", "{a:0}"]  # fmt: skip
+    for level in range(1, 5):
+        for text in texts:
+            w.read(cases, f, f"max-level-{level}", "uri-template", text, {"max_level": level})
+    for level in [-1, 0, 5, 9999]:
+        w.refuse_options(cases, f, "refused", "uri-template", {"max_level": level})
+
+
+OPERATORS = ["", "+", "#", ".", "/", ";", "?", "&"]
+EXPANSION_VALUES = {
+    "string": "value",
+    "empty": "",
+    "reserved": "a/b?c#d=e&f;g,h",
+    "spaced": "Hello World!",
+    "percent": "50%",
+    "triplet": "%2F%2f",
+    "not-triplet": "%zz%2",
+    "unicode": "\u00e9\u20ac\U0001d11e",
+    "private": "\ue000",
+    "list": ["red", "green", "blue"],
+    "list-one": ["one"],
+    "list-empty-member": ["a", "", "b"],
+    "list-reserved": ["a/b", "c,d"],
+    "map": [("semi", ";"), ("dot", "."), ("comma", ",")],
+    "map-empty-value": [("a", "1"), ("b", "")],
+    "map-reserved-key": [("a b", "c/d"), ("e,f", "g")],
+    "empty-list": [],
+}
+
+
+def uri_template_expansion(w: Writer) -> None:
+    f = "uri-template-expansion"
+    cases = w.family(
+        f,
+        "Templates expanded (RFC 6570 section 3): each operator over a string, an empty one, a list"
+        " and a map, exploded and not, prefixes, percent-encoding, undefined variables and refusals.",
+    )
+    for op in OPERATORS:
+        group = "op-" + {"": "none", "+": "plus", "#": "hash", ".": "dot", "/": "slash", ";": "semicolon",
+                         "?": "query", "&": "ampersand"}[op]  # fmt: skip
+        for value in EXPANSION_VALUES.values():
+            for star in ["", "*"]:
+                w.expand(cases, f, group, "{" + op + "v" + star + "}", {"v": value})
+        w.expand(cases, f, group, "X{" + op + "u}Y", {})
+        w.expand(cases, f, group, "{" + op + "x,u,y}", {"x": "1024", "y": "768"})
+        w.expand(cases, f, group, "{" + op + "u,x}", {"x": "1024"})
+        w.expand(cases, f, group, "{" + op + "x,e,y}", {"x": "1024", "e": "", "y": "768"})
+        w.expand(cases, f, group, "{" + op + "l*,m*}", {"l": ["a", "b"], "m": [("k", "v")]})
+    for template, value in [("{v:1}", "value"), ("{v:5}", "value"), ("{v:6}", "value"), ("{v:9999}", "value"),
+                            ("{v:1}", "\u00e9x"), ("{v:2}", "\u00e9x"), ("{v:1}", "\U0001d11ex"),
+                            ("{v:2}", "\u20ac\U0001d11ex"), ("{v:1}", ""), ("{+v:2}", "a/b"), ("{#v:2}", "a/b"),
+                            ("{+v:2}", "ab%2F"), ("{v:3}", "a b"), ("{;v:2}", "value"), ("{?v:2}", "value"),
+                            ("{?v:2}", ""), ("{;v:2}", ""), ("{.v:2,v}", "value"), ("{/v:1,v:2,v:3}", "value"),
+                            ("{+v:3}", "%2Fab"), ("{+v:2}", "%2Fab"), ("{+v:1}", "%2F"), ("{#v:4}", "a%2Fb"),
+                            ("{+v:3}", "a%2F"), ("{v:3}", "%2Fab")]:  # fmt: skip
+        w.expand(cases, f, "prefix", template, {"v": value})
+    for template in [
+        "{v:1}",
+        "{+v:1}",
+        "{#v:1}",
+        "{.v:1}",
+        "{/v:1}",
+        "{;v:1}",
+        "{?v:1}",
+        "{&v:1}",
+        "{x,v:2}",
+    ]:
+        for value in [["a", "b"], [("k", "v")]]:
+            w.expand(cases, f, "prefix-of-composite", template, {"v": value, "x": "x"})
+    for template in ["{v:1}", "{?v:1}", "{x,v:2}"]:
+        w.expand(cases, f, "prefix-of-undefined", template, {"v": [], "x": "x"})
+    for template, value in [("{v}", [0x61, 0xD800]), ("{+v}", [0xDC00]), ("{?v}", [0x61, 0xDFFF, 0x62]),
+                            ("{x}{v}", [0xD800])]:  # fmt: skip
+        w.expand(cases, f, "not-unicode", template, {"v": "".join(map(chr, value)), "x": "x"})
+    for template in [
+        "caf\u00e9{v}",
+        "x%20y{v}%7e",
+        "\ue000{v}",
+        "\U0001d11e{v}",
+        "[{v}]",
+        "a{v}b{v}c",
+        "{v}{v}",
+    ]:
+        w.expand(cases, f, "literal", template, {"v": "x y"})
+    for template, variables in [("{Some%20Thing}", {"Some%20Thing": "a"}), ("{?Some%20Thing}", {"Some%20Thing": "a"}),
+                                ("{?a.b}", {"a.b": "c"}), ("{A}{a}", {"A": "1", "a": "2"}),
+                                ("{?a,a}", {"a": "1"})]:  # fmt: skip
+        w.expand(cases, f, "name", template, variables)
+
+
+# Hosts and ports
+
+
+def host_port(w: Writer) -> None:
+    f = "host-port"
+    cases = w.family(
+        f,
+        "A host and port (RFC 3986 sections 3.2.2 and 3.2.3): each form of host, with a port, an"
+        " empty one and none, leading zeros, and each fault, the delimiters before the host and port.",
+    )
+    for text in ["example.com", "example.com:80", "Example.COM:8080", "b\u00fccher.example:443",
+                 "xn--bcher-kva.example:443", "localhost:0", "localhost:65535", "a:1", "3com.example:21",
+                 "192.0.2.1", "192.0.2.1:80", "0.0.0.0:0", "[::1]", "[::1]:443", "[::]:0",
+                 "[2001:DB8:0:0:0:0:0:1]:8080", "[::ffff:192.0.2.1]:80", "[::ffff:c000:201]", "example.com:",
+                 "[::1]:", "192.0.2.1:", "example.com:0080", "example.com:00000000000000000000080",
+                 "example.com:065535", "example.com:00", "[1:2:3:4:5:6:7:8]:9"]:  # fmt: skip
+        w.read(cases, f, "accepted", "host-port", text)
+    for text in ["[", "[::1", "[::1:80", "[:80", "[]", "[]:80", "[::1]x", "[::1]]", "[::1] :80", "[::1]:80:90",
+                 "[::1]:[80]", "]", "]:80", "example.com]:80", "a[::1]:80", "[::g]:80", "[1::2::3]:80",
+                 "[192.0.2.1]:80", "[[::1]]:80", "::1", "::1:80", "::", "2001:db8::1", "2001:db8::1:443",
+                 "fe80::1", "example.com:80:90", "a:b:c", "example.com::80", "user:pass@example.com:80",
+                 "http://example.com", "user@example.com:80", "user@example.com", "example.com/path:80",
+                 "example.com:80/", "example.com:80?", "example.com:8o", "example.com:+80", "example.com:-1",
+                 "example.com: 80", "example.com:80 ", " example.com:80", "example.com:\uff18\uff10",
+                 "example.com:0x50", "example.com:80\U0001f600", "192.0.2.256:80", "1.2.3:80", "01.2.3.4:80",
+                 "1.2.3.4.5:80", "example.com.:80", "ex%41mple.com:80", "-a.example:80", "a..b:80",
+                 "_a.example:80", "a b:80", "\U0001f600.example:80", "example.123:80", "\u00e9:x",
+                 "B\u00dcCHER.example:80", "fe80::1%eth0", "example.com:99999x", "example.com:65536 "]:  # fmt: skip
+        w.read(cases, f, "refused", "host-port", text)
+
+
+def choice_host_port(w: Writer) -> None:
+    f = "choice-host-port"
+    cases = w.family(
+        f,
+        "Hosts and ports RFC 3986 reads and the library refuses, by the owner's ruling: an empty"
+        " host, an IPvFuture literal, a zone identifier, and a port above 65535.",
+    )
+    for text in ["", ":", ":80", ":0", "[v1.x]", "[v1.x]:80", "[V7.host]:443", "[v1.fe80::1]:80",
+                 "[fe80::1%25eth0]:80", "[fe80::1%eth0]", "[fe80::1%]", "example.com:65536",
+                 "example.com:99999", "example.com:065536", "example.com:4294967296", "example.com:4294967376",
+                 "example.com:99999999999999999999", "[::1]:65536", "192.0.2.1:70000"]:  # fmt: skip
+        w.read(cases, f, "refused", "host-port", text)
+
+
+def host_port_options(w: Writer) -> None:
+    f = "host-port-options"
+    cases = w.family(
+        f,
+        "A host-and-port parser's options: allow_idn, allow_no_port, min_port and max_port, alone"
+        " and together, judged in that order after the grammar, and refused outside 0 to 65535.",
+    )
+    texts = ["example.com", "example.com:", "example.com:0", "example.com:80", "example.com:1023",
+             "example.com:1024", "example.com:8080", "example.com:65535", "b\u00fccher.example:8080",
+             "xn--bcher-kva.example", "192.0.2.1:443", "[::1]", "[::1]:1024", "example.com:x", ":80"]  # fmt: skip
+    for opts in [{"allow_idn": False}, {"allow_idn": True}, {"allow_no_port": False}, {"allow_no_port": True},
+                 {"min_port": 1024}, {"max_port": 1023}, {"min_port": 1024, "max_port": 8080},
+                 {"min_port": 80, "max_port": 80}, {"min_port": 0, "max_port": 65535},
+                 {"allow_idn": False, "min_port": 1024}, {"allow_no_port": False, "min_port": 1024},
+                 {"allow_idn": False, "allow_no_port": False, "max_port": 1023}]:  # fmt: skip
+        for text in texts:
+            w.read(cases, f, "options", "host-port", text, opts)
+    for opts in [{"min_port": -1}, {"min_port": 65536}, {"max_port": -1}, {"max_port": 65536},
+                 {"min_port": 8080, "max_port": 1024}, {"min_port": 1, "max_port": 0}]:  # fmt: skip
+        w.refuse_options(cases, f, "refused", "host-port", opts)
 
 
 if __name__ == "__main__":

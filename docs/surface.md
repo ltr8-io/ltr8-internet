@@ -120,6 +120,42 @@ a value by the options, why and where a text is refused answered without raising
 | Make a parser from options | `Mailbox.parser()`: a builder of `allowDotAtomDomain`, `allowInternationalized` | `mailboxParser({ allowDotAtomDomain?, allowInternationalized? })` |
 | A refusal of a text: its reason, its index | `MailboxSyntaxException`: `reason()`, `index()` | `MailboxSyntaxError`: `reason`, `index` |
 
+## URI Templates: `uri-template`, `uri-template-expansion`
+
+| Question | Java | TypeScript |
+| --- | --- | --- |
+| A URI Template | `UriTemplate`: equal by its text | *not yet named* |
+| Read a template: raising, answering nothing, whether | `UriTemplate.parse`, `tryParse`, `isValid` | *not yet named* |
+| Read a range of a larger text | each read with `(text, from, to)` | *not yet named* |
+| Make a parser from options | `UriTemplate.parser()`: a builder of `maxLevel` | *not yet named* |
+| Judge a template by the options | `parser.violation(template)` | *not yet named* |
+| Its level; its variables' names in order of first use | `level()`; `variables()` | *not yet named* |
+| A variable's value: a string, a list, a map in its order | `UriTemplate.Value.of(String)`, `of(List<String>)`, `of(SequencedMap<String, String>)` | *not yet named* |
+| Expand a template | `expand(Function<String, Value>)`, `expand(Map<String, Value>)`, a `String`; `expand(variables, StringBuilder)` appends | *not yet named* |
+| Expand a template and read it as a reference | `expand(variables, IriReferenceParser)`, an `Iri` | *not yet named* |
+| A refusal of a text: its reason, its index | `UriTemplateSyntaxException`: `reason()`, `index()` | *not yet named* |
+| A refusal by an option | `UriTemplateConstraintException`: `constraint()` | *not yet named* |
+| A refusal of an expansion: its reason, the variable's index in the template | `UriTemplateExpansionException`: `reason()`, `index()` | *not yet named* |
+
+## Hosts and ports: `host-port`
+
+| Question | Java | TypeScript |
+| --- | --- | --- |
+| A host and an optional port | `HostPort(Host host, OptionalInt port)` | *not yet named* |
+| Read a text: raising, answering nothing, whether | `HostPort.parse`, `tryParse`, `isValid` | *not yet named* |
+| Read a range of a larger text | each read with `(text, from, to)` | *not yet named* |
+| Read octets | a parser's `parse(byte[], from, to, value, refusal)` | *not yet named* |
+| Why and where a text is refused, without raising | a parser's `parse(text, value, refusal)`: `HostPortValue`, `HostPortRefusal` | *not yet named* |
+| Make a parser from options | `HostPort.parser()`: a builder of `allowIdn`, `allowNoPort`, `minPort`, `maxPort`; `HostPortParser.ANY` has none set | *not yet named* |
+| What is wrong with the options | `build()` raises at the first | *not yet named* |
+| Judge a host and port by the options | `parser.violation(hostPort)` | *not yet named* |
+| Write a host and port | `text()` | *not yet named* |
+| A refusal of a text: its reason, its index | `HostPortSyntaxException`: `reason()`, `index()` | *not yet named* |
+| A refusal by an option | `HostPortConstraintException`: `constraint()` | *not yet named* |
+
+A cell reading *not yet named* is a question the port will answer under a name it has not yet
+chosen; an empty cell is one it has no entry point for.
+
 A refusal by an option names the option, in the port's own casing, as the case format says. A
 refusal whose reason names no position has no index: `-1` in Java, an absent `index` in
 TypeScript.

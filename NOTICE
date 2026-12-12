@@ -1,2 +1,9 @@
 ltr8-internet
 Copyright (c) 2026, Litterat Pty Ltd.
+
+The conformance suite's URI Template cases, in conformance/cases/rfc6570.json and
+conformance/cases/uritemplate-test.json, are converted from uritemplate-test
+(https://github.com/uri-templates/uritemplate-test) at commit
+4171dac22aa67fc710b3f6df308a50bd08552986, whose test files
+conformance/tools/uritemplate_test.py transcribes. uritemplate-test is
+Copyright 2011- The Authors, and licensed under the Apache License, Version 2.0.

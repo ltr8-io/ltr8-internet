@@ -283,6 +283,9 @@ suite held no fault.
 | `uri-reference` | a URI reference | RFC 3986 Appendix A's `URI-reference` | its components | nothing |
 | `iri-reference` | an IRI reference | RFC 3987 section 2.2's `IRI-reference` | its components | nothing |
 | `punycode` | the Punycode an A-label carries after its `xn--` | RFC 3492, with IDNA's parameters (section 5) | the text it decodes to | the text's Punycode |
+| `uri-template` | a URI Template | RFC 6570 section 2's `URI-Template`, Level 4's grammar | `{"level", "variables"}` | nothing |
+| `uri-template-expansion` | nothing: a template and its variables are a `value` | RFC 6570 section 3 | `{"template", "variables"}` | the expansion |
+| `host-port` | a host and an optional port | RFC 3986 sections 3.2.2 and 3.2.3's `host [":" port]`, the host as `host` reads it | `{"host", "port"}` | below |
 
 A value's octets are lower-case base16. Every accepted case of a format that writes holds
 `written`; `ipv4`, `ipv6`, `cidr4`, `cidr6`, `eui48`, `eui64` and `punycode` also write a case's
@@ -348,6 +351,41 @@ A value's octets are lower-case base16. Every accepted case of a format that wri
   registered name. RFC 3987 section 4's bidirectional rules are not checked. A reference is
   written as its text, so no case holds `written`; a conversion to a platform's own URI type is
   no part of the suite, being each platform's own.
+- **A URI Template** is read by RFC 6570 section 2's grammar, Level 4's, as section 2 asks of a
+  processor of any level. Its value is `level`, the lowest of section 1.2's levels holding it,
+  and `variables`, the names it holds in the order of their first use, each once, as written: a
+  percent-encoded triplet in a name is part of it (section 2.3). Level 1 is expressions of no
+  operator and one name with no modifier, and a template of no expression; level 2 adds `+` and
+  `#`; level 3 adds the other five operators and more than one name in an expression; level 4
+  adds a modifier. A template is written as its text, so no case holds `written`.
+- **An expansion** is asked of a `value` alone: `{"template", "variables"}`. The reader reads
+  the template as `uri-template` does, with no option, and the checker holds every case's
+  template to be one it reads; then it expands it with `variables`, an object whose every name is
+  defined. A variable is a text; a list, an array of texts; or a map, an array of pairs, each an
+  array of two texts, a name and a value, in the order the map expands in: section 2.4.2 leaves
+  the order to the caller, so a case states it. A name the object does not hold is undefined, and
+  so is `[]`, an empty list or map (section 2.3), which a reader may make either. The text written
+  is the expansion of section 3.2.1, which is normative where Appendix A's hints differ: a map's
+  names are encoded as its values are, and an exploded pair whose value is empty is its name
+  alone but under `?` and `&`. A prefix counts a value's code points (section 2.4.1), so a `%`
+  and two hexadecimal digits that `+` and `#` pass are passed only where the prefix holds all
+  three, and a `%` it cuts from its digits is encoded. The expansion is refused, naming no index,
+  for `PREFIX_OF_COMPOSITE`, a prefix modifier on a defined list or map, by the owner's ruling
+  (section 2.4.1 says only that a prefix is not applicable to one); and for `NOT_UNICODE`, a lone
+  surrogate in the value expanded, which no UTF-8 encodes. A port's refusal carries the index of
+  the variable's name in the template, which no case states, a `value` having no position. The
+  ordering of refusals within one expansion is asked by no case.
+- **A host and port** is `host [":" port]`. The delimiters are found first: a text beginning `[`
+  has the host to the first `]`, which only `:` or the end may follow; any other has the host to
+  the first `:`, and a second `:` is an IPv6 address written without the brackets RFC 3986
+  section 3.2.2 requires. Then the host is read as `host` reads it, so that an IPv6 address is
+  bracketed alone; then the port's characters, digits alone; then its value, 0 to 65535 (RFC 6335
+  section 6), leading zeros read as the number. An empty port is no port (section 3.2.3; section
+  6.2.3 holds `http://example.com:/` the same as `http://example.com/`). The value is `host`, as
+  `host`'s value, and `port`, absent where there is none. It is written as the host's text, an
+  IPv6 address in brackets, then `:` and the port in decimal where there is one. An empty host,
+  an IPvFuture literal and a port above 65535, which RFC 3986 reads, are refused by the owner's
+  ruling (`choice-host-port`).
 
 ## The reasons
 
@@ -473,6 +511,36 @@ path, query, fragment.
 Written, a text is refused with `OVERFLOW`, naming no index, where section 6.3's delta passes
 2^31 - 1. No other text is refused.
 
+**`uri-template`**, read from the left: a literal character, a `%` and two hexadecimal digits, or
+an expression. An expression runs from its `{` to the first `}` after it, which is found before
+its content is judged; then its operator, then each varspec from the left, its name, its modifier
+and a `,` or the expression's end.
+
+| Reason | What is wrong | `index` |
+|---|---|---|
+| `LITERAL` | outside an expression, an ASCII character section 2.1's literals exclude: a control, space, `"`, `'`, `<`, `>`, `\`, `^`, `` ` ``, `|` or `}` | that character |
+| `NOT_UCSCHAR` | outside an expression, a character beyond ASCII that is neither `ucschar` nor `iprivate`: a control, a noncharacter, a lone surrogate | that character |
+| `PERCENT_ENCODING` | a `%` not followed by two hexadecimal digits, outside an expression or, within it, in a name | the `%` |
+| `UNCLOSED_EXPRESSION` | a `{` with no `}` after it | the `{` |
+| `RESERVED_OPERATOR` | an expression beginning `=`, `,`, `!`, `@` or `|` (section 2.2's `op-reserve`) | that character |
+| `VARIABLE_NAME` | an empty name; where a name is read, or after it, a character other than a `varchar`, `.`, `:`, `*` or `,`, every character beyond ASCII among them; a `.` first in a name, after another `.`, or last | that character, the one ending an empty name, or the `.` |
+| `MODIFIER` | after `:`, other than a digit 1 to 9; after `*`, or `:` and at most four digits, other than `,` or the expression's end | that character |
+
+**`host-port`**, judged in this order: the delimiters, the host, the port's characters, the port's
+value.
+
+| Reason | What is wrong | `index` |
+|---|---|---|
+| `UNCLOSED_IP_LITERAL` | a text beginning `[` with no `]` | 0 |
+| `AFTER_IP_LITERAL` | other than `:` after the first `]` | that character |
+| `UNBRACKETED_IPV6` | a text not beginning `[` holding a second `:` | the second `:` |
+| `HOST` | a host `host` refuses, an empty one among them | the host's own refusal's index, counted from the text's start |
+| `PORT` | a port holding other than an ASCII digit | the first |
+| `PORT_RANGE` | a port of digits above 65535 | its first digit |
+
+`host` refuses a name of more than 253 octets with no index, and `HOST` always names one: no case
+asks of such a host.
+
 ## The options
 
 | Format | Option | Value | Admits | Constraint |
@@ -489,9 +557,15 @@ Written, a text is refused with `OVERFLOW`, naming no index, where section 6.3's
 | `uri-reference`, `iri-reference` | `allow_relative` | boolean | where false, a reference with a scheme | `allow_relative` |
 | | `schemes` | strings | a reference whose scheme is one of them, compared with ASCII letters folded | `schemes` |
 | | `allow_fragment` | boolean | where false, a reference with no fragment | `allow_fragment` |
+| `uri-template` | `max_level` | integer | a template of that level or below | `max_level` |
+| `host-port` | `allow_idn` | boolean | where false, a host that is no name holding an A-label or U-label | `allow_idn` |
+| | `allow_no_port` | boolean | where false, a text with a port, not empty | `allow_no_port` |
+| | `min_port` | integer | no port, or a port at least this | `min_port` |
+| | `max_port` | integer | no port, or a port at most this | `max_port` |
 
 An option a case does not name is unset: an unset list admits everything, `allow_idn`,
-`allow_relative` and `allow_fragment` are true, and every other boolean is false. A list is the
+`allow_relative`, `allow_fragment` and `allow_no_port` are true, every other boolean is false,
+`max_level` is 4, and an unset port bound admits every port. A list is the
 set it holds: an empty `within` or `schemes` admits nothing, so no parser is made with it, and an
 empty `excluding` excludes nothing, the parser made as written. A network's text in an option is
 as `cidr4` or `cidr6` reads it, host bits and all; one holding an `IPv4address` is IPv4's, one
@@ -507,8 +581,9 @@ option set, the rule alone is judged.
 
 A parser is not built, and the case is `{"options": true}`, where a network in `within` or
 `excluding` is of the other family, or a prefix bound is outside 0 to the family's width or
-`min_prefix` is above `max_prefix`, or `within` or `schemes` is empty. The mailbox's two options
-change what is read rather than narrowing it, and break no constraint.
+`min_prefix` is above `max_prefix`, or `within` or `schemes` is empty; or where `max_level` is
+outside 1 to 4, or a port bound is outside 0 to 65535 or `min_port` is above `max_port`. The
+mailbox's two options change what is read rather than narrowing it, and break no constraint.
 
 Options are the library's own surface, which no RFC speaks of; their answers are this README's.
 
@@ -516,8 +591,10 @@ Options are the library's own surface, which no RFC speaks of; their answers are
 
 | Capability | Cases | A port lacks it where |
 |---|---:|---|
-| `lone_surrogates` | 24 | its string cannot hold a lone surrogate |
+| `lone_surrogates` | 33 | its string cannot hold a lone surrogate |
+| `NOT_UNICODE` | 4 | its string cannot hold a lone surrogate for the expansion to refuse |
 | `OVERFLOW` | 1 | its value cannot hold a text the writer refuses for it |
+| `PREFIX_OF_COMPOSITE` | 20 | its variables cannot hold a list or map under a prefix |
 | `other_family_network` | 14 | its types make a network of the other family unwritable in an option |
 
 `other_family_network` is this hub's own: it marks a case whose `within` or `excluding` names a
@@ -530,6 +607,7 @@ one holding none for `ipv6` or `cidr6-network`.
 |---|---|---|
 | Punycode's integers held to 2^31 - 1, the maxint RFC 3492 section 6.4 leaves to the implementation | the library | `punycode.text.39`, `punycode.maxint.2`, `punycode.maxint.4` |
 | A surrogate decoded from Punycode refused, where RFC 3492 decodes any code point | the library | `punycode.code-point.2`, `punycode.code-point.4` |
+| A prefix of a defined list or map refused, where RFC 6570 section 2.4.1 says only that a prefix is not applicable to one | the owner's ruling | `uri-template-expansion.prefix-of-composite.1`, `uri-template-expansion.prefix-of-composite.2`, `uri-template-expansion.prefix-of-composite.3`, `uri-template-expansion.prefix-of-composite.4`, `uri-template-expansion.prefix-of-composite.5`, `uri-template-expansion.prefix-of-composite.6`, `uri-template-expansion.prefix-of-composite.7`, `uri-template-expansion.prefix-of-composite.8`, `uri-template-expansion.prefix-of-composite.9`, `uri-template-expansion.prefix-of-composite.10`, `uri-template-expansion.prefix-of-composite.11`, `uri-template-expansion.prefix-of-composite.12`, `uri-template-expansion.prefix-of-composite.13`, `uri-template-expansion.prefix-of-composite.14`, `uri-template-expansion.prefix-of-composite.15`, `uri-template-expansion.prefix-of-composite.16`, `uri-template-expansion.prefix-of-composite.17`, `uri-template-expansion.prefix-of-composite.18`, `uritemplate-test.negative.expansion.1`, `uritemplate-test.negative.expansion.2` |
 
 ## The families
 
@@ -538,6 +616,7 @@ one holding none for `ipv6` or `cidr6-network`.
 | [`address-options`](address-options.json) | 164 | `within` and `excluding` at a network's edges, together, after a syntax refusal, empty, and refused | this README |
 | [`choice-eui-colon`](choice-eui-colon.json) | 12 | EUIs separated by `:`, and mixed separators | the library's choice; RFC 9542 section 1.1 writes `-` |
 | [`choice-host`](choice-host.json) | 12 | A bare IPv6 address as a host, and zone identifiers refused | the library's choice and the owner's ruling, beside RFC 3986 section 3.2.2 and RFC 6874 |
+| [`choice-host-port`](choice-host-port.json) | 19 | An empty host, IPvFuture literals, zone identifiers, and ports above 65535, refused | the owner's ruling, beside RFC 3986 sections 3.2.2 and 3.2.3, RFC 6874 and RFC 6335 section 6 |
 | [`choice-host-name`](choice-host-name.json) | 56 | Names a lookup might map or trim: UTS #46 mappings, trailing dots, percent-encoding, a last label beginning with a digit, and `allow_idn` | the library's choice: IDNA2008 without UTS #46; its reading of RFC 1123 section 2.1 for the last label |
 | [`choice-ipv6-mixed`](choice-ipv6-mixed.json) | 10 | Addresses with an IPv4 address in their last 32 bits outside `::ffff:0:0/96`, written in hexadecimal | the library's choice, against RFC 5952 section 5's recommendation |
 | [`choice-mailbox`](choice-mailbox.json) | 60 | Quoted local parts, comments, obsolete forms and address literals, refused in every mode | the owner's ruling, beside RFC 5321 section 4.1.2, RFC 5322 sections 3.4.1 and 4.4, RFC 6531 section 3.3 |
@@ -547,6 +626,8 @@ one holding none for `ipv6` or `cidr6-network`.
 | [`eui`](eui.json) | 225 | RFC 9542's identifiers, each character in each place, every length | RFC 9542 section 1.1 |
 | [`eui-written`](eui-written.json) | 14 | EUIs written from their octets, an octet of a zero high digit among them, and lower case read and written in upper | RFC 9542 section 1.1 |
 | [`host`](host.json) | 69 | Each form of a host and its refusals | RFC 3987 section 2.2's `ihost`; this README |
+| [`host-port`](host-port.json) | 87 | Each form of a host with a port, an empty one and none, leading zeros, and each fault, the delimiters first | RFC 3986 sections 3.2.2 and 3.2.3; this README |
+| [`host-port-options`](host-port-options.json) | 186 | `allow_idn`, `allow_no_port`, `min_port` and `max_port`, alone and together, and refused | this README |
 | [`host-name-idna`](host-name-idna.json) | 311 | U-labels and A-labels, each check of RFC 5891 section 5.4, RFC 5892's properties and contexts, the Bidi rule, a label's length | RFC 5891, RFC 5892, RFC 5893, RFC 3492 |
 | [`host-name-ldh`](host-name-ldh.json) | 160 | Names of ASCII labels: every character, a label's and a name's length | RFC 1123 section 2.1, RFC 1035 section 2.3.4 |
 | [`ipv4`](ipv4.json) | 208 | Each dec-octet's bounds and leading zeros in each place, octet counts, characters | RFC 3986 section 3.2.2 |
@@ -562,19 +643,46 @@ one holding none for `ipv6` or `cidr6-network`.
 | [`rfc3492`](rfc3492.json) | 44 | RFC 3492's sample strings as A-labels and U-labels | RFC 3492 section 7.1; IDNA2008 |
 | [`rfc3986`](rfc3986.json) | 140 | RFC 3986's own references, read under each grammar | RFC 3986 sections 1.1.2, 3 and 5.4 |
 | [`rfc3987`](rfc3987.json) | 32 | RFC 3987's IRIs and others like them, read under each grammar | RFC 3987 sections 2.2, 3.1 and 3.2 |
+| [`rfc6570`](rfc6570.json) | 303 | RFC 6570's own examples, each template read and expanded | RFC 6570 sections 1.2, 2.4.1 and 3.2, by way of uritemplate-test |
 | [`sampled`](sampled.json) | 165 | Texts drawn at random from each format's characters | as each case's format |
 | [`uri-characters`](uri-characters.json) | 293 | Every printable ASCII character that is no letter or digit, in each component | RFC 3986 Appendix A |
-| Total | 3,721 | | |
+| [`uri-template`](uri-template.json) | 445 | Templates of each level, every printable character as a literal, an operator and in a name, characters beyond ASCII, modifiers, and each fault | RFC 6570 sections 1.2, 2 and 3.1; this README |
+| [`uri-template-expansion`](uri-template-expansion.json) | 374 | Each operator over each kind of value, exploded and not, prefixes, percent-encoding, undefined variables, and refusals | RFC 6570 sections 2.3, 2.4 and 3.2; The choices |
+| [`uri-template-options`](uri-template-options.json) | 92 | `max_level` at each level, after the grammar, and refused | RFC 6570 section 1.2; this README |
+| [`uritemplate-test`](uritemplate-test.json) | 145 | uritemplate-test's extended and negative cases, converted | uritemplate-test, below; RFC 6570; The choices |
+| Total | 5,372 | | |
 
 Every verdict and every value in the suite is computed twice, by `../tools/write_cases.py`'s
 scans, written from this README, and by an independent reading that shares no code with them:
 Python's `ipaddress` and RFC 3986's ABNF as regular expressions for an address, regular
 expressions of the forms for a network and an EUI, RFC 3986 Appendix A's and RFC 3987's ABNF with
 Appendix B's split for a reference, the ABNF for a mailbox's sides, RFC 1123's LDH syntax and
-Python's Punycode codec for a host name, and that codec for Punycode. A case is written only where
+Python's Punycode codec for a host name, and that codec for Punycode. A URI Template is read by
+RFC 6570 section 2's ABNF as a regular expression for each of section 1.2's levels, and expanded
+by each operator's own section, 3.2.2 to 3.2.9, over a value's UTF-8 octets, beside the scan's
+Appendix A table; a host and port is split by RFC 3986's `host [":" port]` as a regular
+expression, its host read as `host`'s independent reading reads one. A case is written only where
 the two agree, but where it rests on a choice of The choices, which the codec does not make. The
 reason and the index are the scans', by the rules above; no RFC names them. The text an address
-is written as is Python's `ipaddress`'s.
+is written as is Python's `ipaddress`'s. An expansion of RFC 6570's or uritemplate-test's is
+held, a third time, to the answer its source states.
+
+The families `rfc6570` and `uritemplate-test` are converted from
+[uritemplate-test](https://github.com/uri-templates/uritemplate-test), Copyright 2011- The
+Authors, under the Apache License, Version 2.0, at the commit
+`4171dac22aa67fc710b3f6df308a50bd08552986`. `../tools/uritemplate_test.py` holds its four files
+transcribed, and its `--verify` holds the transcription to a checkout of that commit. Its
+`spec-examples.json` and `spec-examples-by-section.json` are RFC 6570's examples of sections 1.2
+and 3.2, each found in the RFC's text with the expansion written here, and make `rfc6570`, with
+section 2.4.1's five taken from the RFC; its `extended-tests.json` and `negative-tests.json` make
+`uritemplate-test`. The conversion leaves out a variable that is null, being undefined, and a
+variable the template does not name; writes a number as its text (section 2.3); and writes an
+object as its pairs in the file's order, which for RFC 6570's examples is the RFC's own, so a
+result uritemplate-test gives as a list of acceptable strings, which differ only in the order of
+a map's pairs, has one answer here, the one the RFC states. A result of `false` becomes the reason
+and index this README gives, or, for `{keys:1}` and `{+keys:1}`, a template read and an expansion
+refused. Two templates uritemplate-test expands, `'{var}'` and `'{count}'`, are refused here, at
+the `'`: section 2.1's `literals` exclude `%x27`.
 
 IDNA2008's verdict on a character beyond ASCII has one derivation here, not two: RFC 5892
 section 3's algorithm over Python's `unicodedata`, with the properties that module lacks
@@ -625,6 +733,7 @@ python3 conformance/tools/write_cases.py        # writes the families and the di
 python3 conformance/tools/write_cases.py --check
 python3 conformance/tools/check.py              # the contract, the formats, this table, the writer
 python3 conformance/tools/check.py --cases DIR  # another directory, without the writer
+python3 conformance/tools/uritemplate_test.py --verify DIR  # the transcription, against a checkout
 python3 conformance/tools/ltr8cases.py plant --kind answer --out DIR  # a copy with wrong answers
 python3 conformance/tools/ltr8cases.py plant --kind layout --out DIR  # a copy with breaches
 ruff check conformance/tools           # the lint, by tools/ruff.toml; it needs ruff
@@ -633,6 +742,7 @@ ruff format --check conformance/tools  # the layout, by the same
 
 `ltr8cases.py` and `ruff.toml` are ltr8-io-standards' shared code, copied byte for byte; they are
 changed there and synced. `write_cases.py` writes the families; `addresses.py`, `names.py`,
-`punycode.py` and `references.py` hold each format's scan and independent reading. A new case goes
+`punycode.py`, `references.py`, `templates.py` and `hostports.py` hold each format's scan and
+independent reading, and `uritemplate_test.py` the source of two families. A new case goes
 at the end of its group in `write_cases.py`, so that no id moves; a new family is a new file here,
 written by the tool, with its row in the table above.
