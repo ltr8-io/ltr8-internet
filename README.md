@@ -32,13 +32,18 @@ and its name in each language.
 
 ## The ports
 
-| Port       | Repository                                                                      | Package                 | Released | Minimum runtime               |
-| ---------- | ------------------------------------------------------------------------------- | ----------------------- | -------- | ----------------------------- |
-| Java       | [ltr8-internet-java](https://github.com/ltr8-io/ltr8-internet-java)             | `io.ltr8:ltr8-internet` | nothing  | Java 21                       |
-| TypeScript | [ltr8-internet-typescript](https://github.com/ltr8-io/ltr8-internet-typescript) | `@ltr8/internet`        | nothing  | Node 24, or a current browser |
+| Port       | Repository                                                                      | Package                 | Released | Minimum runtime                                                            |
+| ---------- | ------------------------------------------------------------------------------- | ----------------------- | -------- | -------------------------------------------------------------------------- |
+| Java       | [ltr8-internet-java](https://github.com/ltr8-io/ltr8-internet-java)             | `io.ltr8:ltr8-internet` | nothing  | Java 21                                                                    |
+| TypeScript | [ltr8-internet-typescript](https://github.com/ltr8-io/ltr8-internet-typescript) | `@ltr8/internet`        | nothing  | Node 24; Chrome or Edge 143, Firefox 134, Safari on macOS 15.4 or iOS 18.4 |
 
 This table is the record of what is released, and is changed with each release. Each port's
 README says how to install and use it.
+
+A host name beyond ASCII is judged at Unicode 16.0, and a port whose runtime supplies its
+character data names, as its minimum, the oldest runtime that carries that version. A runtime
+older than its port's minimum is not supported: the library cannot know every behaviour of an
+earlier runtime, and what a port answers there is not promised.
 
 ## Versions
 
