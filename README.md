@@ -40,10 +40,12 @@ and its name in each language.
 This table is the record of what is released, and is changed with each release. Each port's
 README says how to install and use it.
 
-A host name beyond ASCII is judged at Unicode 16.0, and a port whose runtime supplies its
-character data names, as its minimum, the oldest runtime that carries that version. A runtime
-older than its port's minimum is not supported: the library cannot know every behaviour of an
-earlier runtime, and what a port answers there is not promised.
+A host name beyond ASCII is judged by the Unicode version its port states, and every case
+answers alike in each version from the suite's floor to its ceiling
+([`conformance/cases/README.md`](conformance/cases/README.md), The Unicode version). The Java
+port judges by its runtime's version (Java 21 carries 15.0, Java 25 16.0); the TypeScript port by
+its own tables', 16.0. A runtime older than its port's minimum is not supported: the library
+cannot know every behaviour of an earlier runtime, and what a port answers there is not promised.
 
 ## Versions
 
