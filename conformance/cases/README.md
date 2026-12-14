@@ -102,6 +102,10 @@ A case is a JSON object with these keys, in this order:
     names no position. With `value`, the port's writer refuses the value, and `index` is absent: a
     value has no position. The reason is the case's name for why the value is refused, and a
     port's writer refusal need not carry it as data (Judging a case).
+  - beside a `reason` and its `index`, possibly `value`, a text value: the text that the read made
+    of the input and judged in its place, as by normalizing it. The index is then into that text. A
+    case holds it only where this README says that a refusal of the format carries a value, and then
+    exactly where the text made is not the input.
   - `constraint`, a string, the name of the option broken, as `options` names it, which the case
     sets or which has a default; or of a rule this README lists for the format: one its parser
     holds every value to, which no option sets. The port refuses with its constraint refusal,
@@ -150,6 +154,7 @@ first `i` code points. A port whose own index counts another unit, UTF-16 units 
 JavaScript or octets in Go and Rust, converts it before comparing. The conversion is exact: an
 index stands before a character or at the end, never inside one. A port's index that falls
 outside the text, or inside a character, fails the case: the reader never reads it as no index.
+Where a refusal holds a `value`, all of this is of that text in place of the one read.
 
 A length a format judges a text by, a whole number of quanta or a maximum, counts code points too,
 unless this README says otherwise for the format. Most texts are ASCII, where every unit agrees. A
@@ -178,6 +183,9 @@ port's name for each:
 - why and where a text is refused, answered without raising;
 - a write.
 
+In a language that raises nothing, as Go and Rust, the read that raises a refusal is the one that
+returns it as an error. What this contract says of a refusal raised holds of one returned.
+
 A reader asks a case through every one of these its port has. A port that lacks a read of a range
 or a refusal answered without raising skips no case for it, and declares nothing; a port that
 cannot answer a case at all declares a capability (below). The reader holds each answer to the
@@ -185,9 +193,10 @@ case:
 
 - **Refused, with a reason.** The raising read raises the port's syntax refusal for the format,
   whose reason is the case's and whose index is the case's, or has none where the case states
-  none. The refusal answered without raising gives the same. Every other read refuses. A port that
-  gives the format no raising read, only a boolean or an absent value, is held to the verdict
-  alone.
+  none. Where this README says that a refusal of the format carries a value, it has the case's, or
+  none where the case states none. The refusal answered without raising gives the same. Every other
+  read refuses. A port that gives the format no raising read, only a boolean or an absent value, is
+  held to the verdict alone.
 - **Refused, with a constraint.** The raising read raises the port's constraint refusal, naming the
   case's option or rule, and the refusal answered without raising names the same. So does the
   judgement, by the case's options, of the value that the text reads to with every option taken away
@@ -206,12 +215,12 @@ case:
   alone: it is the port's own error, which need not carry the reason as data, and the reader fails
   the case only where the value is written.
 
-What a read's refusal carries, by this contract, is its reason and its index, or its constraint. Its
-message, the text it quotes, the value it refused and its cause are each port's own, and no case
-states them. Raising anything else, a refusal of another type or reason, or any abnormal end, fails
-the case. A case passes when all of this holds. Where this README allows a port another answer, a
-rule that names the port's entry in the hub's `docs/differences.md` and allows that and nothing
-wider, a reader holds the port to the rule.
+What a read's refusal carries, by this contract, is its reason and its index, or its constraint, and
+the value of a format whose refusals carry one. Its message, the text it quotes, any other value it
+refused and its cause are each port's own, and no case states them. Raising anything else, a refusal
+of another type or reason, or any abnormal end, fails the case. A case passes when all of this
+holds. Where this README allows a port another answer, a rule that names the port's entry in the
+hub's `docs/differences.md` and allows that and nothing wider, a reader holds the port to the rule.
 
 ## Capabilities
 
@@ -398,6 +407,14 @@ A value's octets are lower-case base16. Every accepted case of a format that wri
   IPv6 address in brackets, then `:` and the port in decimal where there is one. An empty host,
   an IPvFuture literal and a port above 65535, which RFC 3986 reads, are refused by the owner's
   ruling (`choice-host-port`).
+
+**A text given as octets** is read as its UTF-8, in a port whose string is octets, as Go's is, or
+whose read takes either, as a read in Rust may. An octet that is part of no UTF-8 character is a
+character by itself that no format admits, as a lone surrogate is. It is refused where a lone
+surrogate would be, for the same reason, at that octet. What an octet may begin or continue is RFC
+3629 section 4's `UTF8-octets`, so an overlong form, a surrogate's three octets and a value beyond
+U+10FFFF are each octets of none. The 63 characters and the 59 that `LABEL_TOO_LONG` counts are
+characters there too, and such an octet counts as one.
 
 ## The length of a text
 
@@ -658,6 +675,23 @@ outside 1 to 4, or a port bound is outside 0 to 65535 or `min_port` is above `ma
 `max_length`, set or by default, or either is given a `mailbox` without `allow_dot_atom_domain`. The
 mailbox's two other options change what is read rather than narrowing it, and break no constraint.
 
+An option of 0 or false is one that a caller sets, and none left out. A language whose options are
+fields with a zero value tells the two apart, as with a pointer in Go. A port whose type for an
+option cannot hold a number that a case states cannot be given it, and that is its refusal. Its
+reader passes those cases, as run and not skipped, and asserts their number.
+
+- **Below 0**, which an unsigned integer cannot hold, 15 cases: `.refused.1` and `.refused.2` of
+  `choice-length-limit.uri-reference`, `choice-length-limit.iri-reference`,
+  `choice-length-limit.uri-template`, `choice-length-limit.mailbox`, `cidr-options.cidr4` and
+  `cidr-options.cidr6`; `host-port-options.refused.1` and `.3`; and
+  `uri-template-options.refused.1`.
+- **Above 255**, which 8 bits cannot: `cidr-options.cidr4.refused.6`, `cidr-options.cidr6.refused.6`
+  and `uri-template-options.refused.4`.
+- **Above 65,535**, which 16 bits cannot: `host-port-options.refused.2` and `.4`.
+
+A list of `within`, `excluding` or `schemes` is a set: one that names a thing twice admits what it
+would named once. A scheme in two cases is one scheme, and the letters folded are ASCII's alone.
+
 Options are the library's own surface, which no RFC speaks of; their answers are this README's.
 
 ## The capabilities
@@ -772,10 +806,11 @@ port judges by its host's version of Unicode, and gives that version as a value 
 no way to. A name is so read on one host and refused on an older one where it holds a character
 assigned between them, and the library moves with each version of Unicode.
 
-A property no host gives, as Bidi_Class in JavaScript, is read from the port's own table, and a
-character the host does not assign is unassigned whatever the table holds. A host whose NFC is of
-an older version than its properties is read as having no character whose normalization it does not
-know. Each port states the oldest version it supports, and refuses to judge on a host older.
+A property no host gives, as Bidi_Class in JavaScript, is read from a table, the port's own or
+ltr8-unicode-identifier's, and a character the host does not assign is unassigned whatever the table
+holds. A host whose NFC is of an older version than its properties is read as having no character
+whose normalization it does not know. Each port states the oldest version it supports, and refuses
+to judge on a host older.
 
 | Bound | Unicode version |
 |---|---|
