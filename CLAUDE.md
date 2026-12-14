@@ -16,26 +16,33 @@ this repository for changes and updates the website from them, so what is on `ma
 website's source. The manager does not edit the website: what the website should say is written
 here.
 
-The project is being set up. The library is written in Java and TypeScript first, outside the
-ports' repositories, and moves to them once both answer the conformance suite. The suite's stated
-cases are written, and nothing is released.
+The project is being set up. The Java's and the TypeScript's first implementations are merged in
+their repositories, and nothing is released. The conformance suite's stated cases are written, in
+`conformance/cases/`, and each port's own test asks them. The comparison of ports is not written.
+The Python, the Go and the Rust are to be written: each repository holds a licence and a stub of its
+README. `docs/surface.md` gives each question and its name in each port, and what is proposed for
+those three.
 
 Each question the library answers, and its name in each port, is in `docs/surface.md`. A new
 question is a proposal, and an issue here.
 
-The library is expected to depend on ltr8-unicode-identifier
-(`io.ltr8:ltr8-unicode-identifier`) for Unicode normalization and properties once it holds its
-implementation.
+The library depends on ltr8-unicode-identifier (`io.ltr8:ltr8-unicode-identifier`,
+`@ltr8/unicode-identifier`) for what a host name's verdict reads of Unicode.
+[`docs/surface.md`](docs/surface.md) lists what the Python, the Go and the Rust ask of it, and what
+it does not answer yet. Those three are written after it.
 
 ## The ports
 
 Each is its own repository, a sibling directory of this one, with its own `CLAUDE.md`, build,
 history and release steps. Its issues are here.
 
-| Port       | Directory                     | Repository                         | Package                                |
-| ---------- | ----------------------------- | ---------------------------------- | -------------------------------------- |
-| Java       | `../ltr8-internet-java`       | `ltr8-io/ltr8-internet-java`       | `io.ltr8:ltr8-internet`, Maven Central |
-| TypeScript | `../ltr8-internet-typescript` | `ltr8-io/ltr8-internet-typescript` | `@ltr8/internet`, npm                  |
+| Port       | Directory                     | Repository                         | Package                                            |
+| ---------- | ----------------------------- | ---------------------------------- | -------------------------------------------------- |
+| Java       | `../ltr8-internet-java`       | `ltr8-io/ltr8-internet-java`       | `io.ltr8:ltr8-internet`, Maven Central             |
+| TypeScript | `../ltr8-internet-typescript` | `ltr8-io/ltr8-internet-typescript` | `@ltr8/internet`, npm                              |
+| Python     | `../ltr8-internet-python`     | `ltr8-io/ltr8-internet-python`     | `ltr8-internet`, PyPI                              |
+| Go         | `../ltr8-internet-go`         | `ltr8-io/ltr8-internet-go`         | `github.com/ltr8-io/ltr8-internet-go`, a Go module |
+| Rust       | `../ltr8-internet-rust`       | `ltr8-io/ltr8-internet-rust`       | `ltr8-internet`, crates.io                         |
 
 A new port's directory is `../ltr8-internet-<language>` and its repository
 `ltr8-io/ltr8-internet-<language>`.
@@ -105,6 +112,9 @@ A new port's directory is `../ltr8-internet-<language>` and its repository
   | ------------------ | ------------------------------------------------------ |
   | `port: java`       | Affects the Java port                                  |
   | `port: typescript` | Affects the TypeScript port                            |
+  | `port: python`     | Affects the Python port                                |
+  | `port: go`         | Affects the Go port                                    |
+  | `port: rust`       | Affects the Rust port                                  |
   | `all ports`        | Affects every port                                     |
   | `conformance`      | The conformance suite or a disagreement between ports  |
   | `hub`              | The hub itself: its documents, its process             |

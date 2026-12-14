@@ -408,6 +408,14 @@ A value's octets are lower-case base16. Every accepted case of a format that wri
   an IPvFuture literal and a port above 65535, which RFC 3986 reads, are refused by the owner's
   ruling (`choice-host-port`).
 
+**A text given as octets** is read as its UTF-8, in a port whose string is octets, as Go's is, or
+whose read takes either, as a read in Rust may. An octet that is part of no UTF-8 character is a
+character by itself that no format admits, as a lone surrogate is. It is refused where a lone
+surrogate would be, for the same reason, at that octet. What an octet may begin or continue is RFC
+3629 section 4's `UTF8-octets`, so an overlong form, a surrogate's three octets and a value beyond
+U+10FFFF are each octets of none. The 63 characters and the 59 that `LABEL_TOO_LONG` counts are
+characters there too, and such an octet counts as one.
+
 ## The length of a text
 
 Four formats hold the length of the text they read to two options, before any character is read.
@@ -667,6 +675,23 @@ outside 1 to 4, or a port bound is outside 0 to 65535 or `min_port` is above `ma
 `max_length`, set or by default, or either is given a `mailbox` without `allow_dot_atom_domain`. The
 mailbox's two other options change what is read rather than narrowing it, and break no constraint.
 
+An option of 0 or false is one that a caller sets, and none left out. A language whose options are
+fields with a zero value tells the two apart, as with a pointer in Go. A port whose type for an
+option cannot hold a number that a case states cannot be given it, and that is its refusal. Its
+reader passes those cases, as run and not skipped, and asserts their number.
+
+- **Below 0**, which an unsigned integer cannot hold, 15 cases: `.refused.1` and `.refused.2` of
+  `choice-length-limit.uri-reference`, `choice-length-limit.iri-reference`,
+  `choice-length-limit.uri-template`, `choice-length-limit.mailbox`, `cidr-options.cidr4` and
+  `cidr-options.cidr6`; `host-port-options.refused.1` and `.3`; and
+  `uri-template-options.refused.1`.
+- **Above 255**, which 8 bits cannot: `cidr-options.cidr4.refused.6`, `cidr-options.cidr6.refused.6`
+  and `uri-template-options.refused.4`.
+- **Above 65,535**, which 16 bits cannot: `host-port-options.refused.2` and `.4`.
+
+A list of `within`, `excluding` or `schemes` is a set: one that names a thing twice admits what it
+would named once. A scheme in two cases is one scheme, and the letters folded are ASCII's alone.
+
 Options are the library's own surface, which no RFC speaks of; their answers are this README's.
 
 ## The capabilities
@@ -784,10 +809,11 @@ port judges by its host's version of Unicode, and gives that version as a value 
 no way to. A name is so read on one host and refused on an older one where it holds a character
 assigned between them, and the library moves with each version of Unicode.
 
-A property no host gives, as Bidi_Class in JavaScript, is read from the port's own table, and a
-character the host does not assign is unassigned whatever the table holds. A host whose NFC is of
-an older version than its properties is read as having no character whose normalization it does not
-know. Each port states the oldest version it supports, and refuses to judge on a host older.
+A property no host gives, as Bidi_Class in JavaScript, is read from a table, the port's own or
+ltr8-unicode-identifier's, and a character the host does not assign is unassigned whatever the table
+holds. A host whose NFC is of an older version than its properties is read as having no character
+whose normalization it does not know. Each port states the oldest version it supports, and refuses
+to judge on a host older.
 
 | Bound | Unicode version |
 |---|---|
