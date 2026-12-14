@@ -28,8 +28,8 @@ question is a proposal, and an issue here.
 
 The library depends on ltr8-unicode-identifier (`io.ltr8:ltr8-unicode-identifier`,
 `@ltr8/unicode-identifier`) for what a host name's verdict reads of Unicode.
-[`docs/surface.md`](docs/surface.md) lists what the Python, the Go and the Rust ask of it, and what
-it does not answer yet. Those three are written after it.
+[`docs/surface.md`](docs/surface.md) lists what the Python, the Go and the Rust ask of it. Those three
+are written after it.
 
 ## The ports
 
