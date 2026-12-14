@@ -23,6 +23,7 @@ from __future__ import annotations
 import json
 import random
 import sys
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -395,6 +396,67 @@ class Writer:
         cases.append(case)
 
 
+# The octets that begin a character of two octets or more, C2 to F4, by the Unicode Standard's Table
+# 3-7. A port that reads octets may misjudge one alone.
+
+
+def leads() -> Iterator[tuple[int, int, int, int]]:
+    """Each, the least and the greatest octet that may come second, and how many come after that."""
+    for lead in range(0xC2, 0xF5):
+        least = {0xE0: 0xA0, 0xF0: 0x90}.get(lead, 0x80)
+        greatest = {0xED: 0x9F, 0xF4: 0x8F}.get(lead, 0xBF)
+        yield lead, least, greatest, (lead >= 0xE0) + (lead >= 0xF0)
+
+
+def lead_pairs(admits: Callable[[int], bool] = lambda c: True) -> Iterator[str]:
+    """Of each, the first and the last character it begins that a format admits, where it has one."""
+    for lead, least, greatest, after in leads():
+        first = ord((bytes([lead, least]) + b"\x80" * after).decode())
+        last = ord((bytes([lead, greatest]) + b"\xbf" * after).decode())
+        low = next(filter(admits, range(first, last + 1)), None)
+        high = next(filter(admits, range(last, first - 1, -1)), None)
+        if low is not None and high is not None:
+            yield chr(low) + chr(high)
+
+
+def is_ucschar_or_iprivate(c: int) -> bool:
+    return rf.is_ucschar(c) or rf.is_iprivate(c)
+
+
+def lead_faults() -> Iterator[bytes]:
+    """Each, and the octet just below and just above those that may come second: the two alone, and
+    with the octets that would finish the character."""
+    for lead, least, greatest, after in leads():
+        for second in (least - 1, greatest + 1):
+            yield bytes([lead, second])
+            if after:
+                yield bytes([lead, second]) + b"\x80" * after
+
+
+# For each that begins a character a U-label holds, the one whose second octet is least and the one
+# whose second octet is greatest, of those PVALID in every version of Unicode from 6.0 to 18.0.
+# C2 begins U+00B7 alone, which is CONTEXTO. EE and F1 to F4 begin none.
+LEAD_LETTERS = (
+    "\u00b7\u00b7\u00e0\u00ff\u0101\u013e\u0142\u017e\u0180\u01bf\u01c0\u01ff\u0201\u023f\u0240\u027f"
+    "\u0280\u02bf\u02c0\u02ee\u0300\u033f\u0342\u037d\u0390\u03bf\u03c0\u03fc\u0430\u043f\u0440\u047f"
+    "\u0481\u04bf\u04c2\u04ff\u0501\u0527\u0559\u057f\u0580\u05bf\u05c1\u05f2\u0610\u063f\u0641\u067f"
+    "\u0680\u06bf\u06c0\u06ff\u0710\u073f\u0740\u077f\u0780\u07b1\u07c0\u07f5\u0800\u0fc6\u1000\u1ff6"
+    "\u214e\u2e2f\u3005\u3fff\u4000\u4fff\u5000\u5fff\u6000\u6fff\u7000\u7fff\u8000\u8fff\u9000\u9fcb"
+    "\ua000\uafff\ub000\ubfff\uc000\ucfff\ud000\ud7a3\ufa0e\ufe73\U00010000\U0002b81d"
+)
+
+
+def lead_names() -> Iterator[str]:
+    """A name for each pair of them, each in a label of its own, between two letters or, where it is
+    right-to-left, before a digit."""
+    for at in range(0, len(LEAD_LETTERS), 2):
+        labels = []
+        for c in LEAD_LETTERS[at : at + 2]:
+            right_to_left = names.bidi(ord(c)) in ("R", "AL", "AN")
+            labels.append(c + "1" if right_to_left else f"l{c}l")
+        yield ".".join(labels)
+
+
 def families() -> tuple[list[lc.Family], list[lc.Family]]:
     w = Writer()
     for make in [ipv4, ipv6, ipv6_written, choice_ipv6_mixed, address_options, cidr, cidr_written,
@@ -559,6 +621,12 @@ def octets(w: Writer) -> None:
         )
     octets_in_place(w, cases)
     octets_in_labels(w, cases)
+    # An octet that begins a character, and one that may not come second after it.
+    for bad in lead_faults():
+        w.read_octets(cases, f, "host-name.lead", "host-name", b"a" + bad)
+        w.read_octets(cases, f, "iri-reference.lead", "iri-reference", b"a" + bad)
+        international = {"allow_internationalized": True}
+        w.read_octets(cases, f, "mailbox.lead", "mailbox", b"a" + bad + b"@b", international)
 
 
 def octets_in_place(w: Writer, cases: list[dict]) -> None:
@@ -1080,6 +1148,13 @@ def host_name_idna(w: Writer) -> None:
     for fmt, text in [("host-name", "\U00020bb7." + "\U0001f600" * 60), ("host", "\U00020bb7." + "$" * 64),
                       ("host-port", "\U00020bb7." + "\u4e2d" * 60 + ":80"), ("mailbox", "a@b." + "$" * 64)]:  # fmt: skip
         w.read(cases, f, f"too-long-first.{fmt}", fmt, text)
+    # Each octet that begins a character, in a name, in one refused after it, and in a label of the
+    # 59 characters whose size alone does not refuse it.
+    for name in lead_names():
+        w.read(cases, f, "lead", "host-name", name + ".example")
+        w.read(cases, f, "lead", "host-name", name + ".a_b")
+    for pair in lead_pairs(is_ucschar_or_iprivate):
+        w.read(cases, f, "lead-counted", "host-name", "$" * 57 + pair + ".example")
 
 
 # RFC 3492 section 7.1's samples, the Punycode as the RFC writes it.
@@ -1165,6 +1240,9 @@ def punycode(w: Writer) -> None:
         w.write_value(cases, f, "length.value", "punycode", cps)
     for text in LONG_TEXTS:
         w.write_value(cases, f, "length.value", "punycode", lc.code_points(text))
+    # Each octet that begins a character of UTF-8, in a text written.
+    for pair in lead_pairs():
+        w.read(cases, f, "lead", "punycode", pc.encode(lc.code_points(f"a{pair}"), None))
 
 
 # The cases resting on the library's choices for Punycode: its integers held to 2^31 - 1, and a
@@ -1219,6 +1297,8 @@ def host(w: Writer) -> None:
                  "example.com.", "a..b", "\u00e9:", "[\u00e9]", "::\u00e9", "1.2.3.\u00e9", "\U0001f600.example",
                  "[::1\U0001f600]", "example.123", "-a.example", "[ ::1]", " ::1"]:  # fmt: skip
         w.read(cases, f, "refused", "host", text)
+    for name in lead_names():
+        w.read(cases, f, "lead", "host", name)
 
 
 def choice_host(w: Writer) -> None:
@@ -1287,6 +1367,14 @@ def mailbox_options(w: Writer) -> None:
     for opts in MODES[1:]:
         for text in texts:
             w.read(cases, f, "mode", "mailbox", text, opts)
+    # Each octet that begins a character, on either side, and in a mailbox refused after it.
+    _, _, international, both = MODES
+    for pair in lead_pairs():
+        w.read(cases, f, "lead", "mailbox", f"{pair}@b.example", international)
+        w.read(cases, f, "lead", "mailbox", f"{pair}@b_c", international)
+        w.read(cases, f, "lead", "mailbox", f"{pair}@{pair}", both)
+    for name in lead_names():
+        w.read(cases, f, "lead-domain", "mailbox", f"a@{name}", international)
 
 
 def choice_mailbox(w: Writer) -> None:
@@ -1399,6 +1487,15 @@ def iri_characters(w: Writer) -> None:
             w.read(cases, f, f"iri.{component}", "iri-reference", text)
             if component == "path":
                 w.read(cases, f, f"uri.{component}", "uri-reference", text)
+    # Each octet that begins a character: a ucschar's in each component that holds one, an iprivate's
+    # in the query, and either in a reference refused after it.
+    for pair in lead_pairs(rf.is_ucschar):
+        text = f"s://u{pair}@h{pair}:1/p{pair}?q{pair}#f{pair}"
+        w.read(cases, f, "iri.lead", "iri-reference", text)
+    for pair in lead_pairs(rf.is_iprivate):
+        w.read(cases, f, "iri.lead", "iri-reference", f"s://h/p?q{pair}")
+    for pair in lead_pairs(is_ucschar_or_iprivate):
+        w.read(cases, f, "iri.lead", "iri-reference", f"s:p?{pair}<")
 
 
 def reference_structure(w: Writer) -> None:
@@ -1630,6 +1727,9 @@ def uri_template(w: Writer) -> None:
                  "{a:}", "{a:x}", "{a:1x}", "{a:1*}", "{a*:1}", "{a**}", "{a*b}", "{a:-1}", "{a:+1}", "{a: 1}",
                  "{a:\uff11}", "{a,b:0}", "{a:1,b**}", "{ a}", "{a }", "{a, b}", "{a}{=b}", "x{a}y{b c}"]:  # fmt: skip
         w.read(cases, f, "fault", "uri-template", text)
+    for pair in lead_pairs(is_ucschar_or_iprivate):
+        w.read(cases, f, "lead", "uri-template", pair + "{a}")
+        w.read(cases, f, "lead", "uri-template", pair + "{a")
 
 
 def uri_template_options(w: Writer) -> None:
@@ -1728,6 +1828,9 @@ def uri_template_expansion(w: Writer) -> None:
                                 ("{?a.b}", {"a.b": "c"}), ("{A}{a}", {"A": "1", "a": "2"}),
                                 ("{?a,a}", {"a": "1"})]:  # fmt: skip
         w.expand(cases, f, "name", template, variables)
+    # Each octet that begins a character, in a template, in a value and in one cut after it.
+    for literal, pair in zip(lead_pairs(is_ucschar_or_iprivate), lead_pairs(), strict=True):
+        w.expand(cases, f, "lead", literal + "{v}{+v:1}", {"v": pair})
 
 
 # Hosts and ports
@@ -1767,6 +1870,9 @@ def host_port(w: Writer) -> None:
     for text in ["\U00020bb7.example:8a", "\U00020bb7.example:65536", "\U00020bb7.example:80:90",
                  "\U00020bb7.ex_mple:80", "\U0001f600[::1]:80:"]:  # fmt: skip
         w.read(cases, f, "wide-index", "host-port", text)
+    for name in lead_names():
+        w.read(cases, f, "lead", "host-port", name + ":80")
+        w.read(cases, f, "lead", "host-port", name + ":8a")
 
 
 def choice_host_port(w: Writer) -> None:
@@ -1901,6 +2007,12 @@ def choice_length_limit(w: Writer) -> None:
             for text in [start.ljust(count - 1, b"a") + b"\xbf", start.ljust(count - 3, b"a") + e_acute + b"\xbf",
                          b"\xbf" * count, b"\xff" * count]:  # fmt: skip
                 w.read_octets(cases, f, f"{fmt}.octets", fmt, text, options)
+    # Each octet that begins a character is counted, with those that follow it.
+    every = "".join(lead_pairs(is_ucschar_or_iprivate))
+    for fmt, start, options in [("iri-reference", "?", {}), ("uri-template", "", {}), ("mailbox", "a@", MODES[3])]:  # fmt: skip
+        n = len((start + every).encode())
+        for greatest in (n, n - 1):
+            w.read(cases, f, f"{fmt}.lead", fmt, start + every, {**options, "max_length": greatest})
 
 
 if __name__ == "__main__":
