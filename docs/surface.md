@@ -270,12 +270,11 @@ with who answers it in each language. **The library** is ltr8-unicode-identifier
 - **`NFKC_Casefold` serves for RFC 5892's own formula**, NFKC of the case fold of NFKC. The two
   change the same code points, but for those `Default_Ignorable_Code_Point` holds, which are
   `DISALLOWED` by the next rule. This was run over every code point of Unicode 15.1.
-- **In Go the library answers that a text of 31 marks in a row is not in NFC**, as
-  `golang.org/x/text/unicode/norm` does, where UAX #15 says that it is. Its hub records that in its
-  `docs/differences.md`, More than 30 marks in a row, until a limit on marks settles it. An A-label
-  holds up to 55 such marks, so the Go port of this library would refuse such a host name for
-  `NOT_NFC`, and no other port would. That is open: the port answers by UAX #15 in another way, or
-  the difference is an entry of [`differences.md`](differences.md).
+- **Every port answers by UAX #15 of any number of marks in a row**, the Go too. An A-label holds up
+  to 55 such marks. `golang.org/x/text/unicode/norm` answers that a text of 31 is not in NFC, where
+  UAX #15 says that it is. ltr8-unicode-identifier's Go answers rightly for a run of any length, in
+  the forms and in whether a text is in one. The Go port of this library takes its answer, and never
+  `norm`'s.
 - **`Bidi_Class` of a code point that is unassigned is not asked**: a label that holds one is
   refused before.
 - What RFC 5892 fixes is no table of Unicode, and is here: its Exceptions, the three blocks of

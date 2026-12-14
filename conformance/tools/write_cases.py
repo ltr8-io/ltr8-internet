@@ -317,6 +317,19 @@ class Writer:
             cases.append(case)
         return case
 
+    def read_octets(self, cases, family: str, group: str, fmt: str, octets: bytes, options=None):
+        """Octets that are no UTF-8. An octet of no character is read as a lone surrogate, which no
+        format admits, and an index is turned into the octet it stands at."""
+        text = octets.decode("utf-8", "surrogateescape")
+        case = self.read([], family, group, fmt, text, options)
+        assert "accepted" not in case, (fmt, octets)
+        del case["input"]
+        if "index" in case["refused"]:
+            before = text[: case["refused"]["index"]]
+            case["refused"]["index"] = len(before.encode("utf-8", "surrogateescape"))
+        case["octets"] = octets.hex()
+        cases.append(case)
+
     def write_value(self, cases, family: str, group: str, fmt: str, value) -> None:
         text = written(fmt, value)
         case = {"id": self.next_id(family, group), "format": fmt, "value": as_json(fmt, value)}
@@ -385,7 +398,7 @@ def families() -> tuple[list[lc.Family], list[lc.Family]]:
                  uri_characters, iri_characters, reference_structure, reference_options,
                  module_tables, sampled, rfc6570, uritemplate_test_family, uri_template, uri_template_options,
                  uri_template_expansion, host_port, choice_host_port, host_port_options,
-                 choice_length_limit, host_patterns]:  # fmt: skip
+                 choice_length_limit, host_patterns, octets]:  # fmt: skip
         make(w)
     unused = set(DISPUTED) - w.used
     if unused:
@@ -488,6 +501,57 @@ def host_patterns(w: Writer) -> None:
     # Cherokee, whose capitals are what a case fold gives, where every other script's is a small letter.
     for text in ["\u13a0\u13a1.example", "\u10a0.example", "\u10d0.example"]:
         w.read(cases, f, "cherokee", "host-name", text)
+
+
+def octets(w: Writer) -> None:
+    f = "octets"
+    cases = w.family(
+        f,
+        "Octets that are no UTF-8, read where a text's octets are: each octet of no character is"
+        " refused where a lone surrogate would be, the index counting octets.",
+    )
+    # An octet no character holds, one that only continues a character, one that begins a character
+    # and is not continued, an overlong form, a surrogate, a value beyond U+10FFFF and a character cut.
+    stray = [
+        b"\xff",
+        b"\x80",
+        b"\xc3",
+        b"\xc0\xaf",
+        b"\xed\xa0\x80",
+        b"\xf4\x90\x80\x80",
+        b"\xe2\x82",
+    ]
+    places = {
+        "ipv4": [("192.0", ".2.1"), ("", "192.0.2.1"), ("192.0.2.1", "")], "ipv6": [("2001:", "::1"), ("::1", "")],
+        "cidr4": [("10.0.0", ".0/8"), ("10.0.0.0/", "8"), ("10.0.0.0/8", "")], "cidr6": [("2001", "::/32"), ("::/", "")],
+        "eui48": [("00-00-5E-00-53-0", ""), ("00", "00-5E-00-53-01")], "eui64": [("02-00-5E-10-00-00-00-0", "")],
+        "host-name": [("a", ".example"), ("", "a"), ("\u00e9.b", ""), ("ab--", ""), ("-", "a"), ("xn--a", ""),
+                      ("\u4e2d\u6587", "")],
+        "host": [("a", ".example"), ("[::1", "]"), ("1.2.3.4", "")],
+        "host-port": [("\u00e9", ":80"), ("a:8", "0"), ("[::1]", ":80")],
+        "mailbox": [("a", "@b.example"), ("a@b", ".example"), ("a@b.example", "")],
+        "uri-reference": [("s://h/", "?q#f"), ("\u00e9", ""), ("%4", "1"), ("#", "")],
+        "iri-reference": [("s://h/", "?q#f"), ("\u00e9", ""), ("%4", "1"), ("#\U00020000", ""), ("//\u00e9", ":1"), ("?", "\u00e9")],
+    }  # fmt: skip
+    for fmt, around in places.items():
+        for before, after in around:
+            for bad in stray:
+                w.read_octets(cases, f, fmt, fmt, before.encode() + bad + after.encode())
+    for opts in [
+        {"allow_internationalized": True},
+        {"allow_dot_atom_domain": True, "allow_internationalized": True},
+    ]:
+        for before, after in [("\u00e9", "@b.example"), ("a@\u00e9", ".example")]:
+            for bad in stray:
+                w.read_octets(
+                    cases, f, "mailbox", "mailbox", before.encode() + bad + after.encode(), opts
+                )
+    # Each such octet is a character of the 59 that a label beyond ASCII may hold.
+    for n in (59, 60):
+        w.read_octets(cases, f, "label", "host-name", b"\x80" * n)
+        w.read_octets(
+            cases, f, "label", "host-name", ("\u00e9" * (n - 3)).encode() + b"\xed\xa0\x80"
+        )
 
 
 # Addresses

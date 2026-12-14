@@ -136,6 +136,7 @@ def address(name: str, octets: int, reasons: list[str]) -> lc.Format:
         written=True,
         options={"within": NETWORKS, "excluding": NETWORKS},
         reasons=dict.fromkeys(reasons, True),
+        octets=True,
         constraints=frozenset({"within", "excluding"}),
         value=lc.a_string(f"[0-9a-f]{{{2 * octets}}}"),
         options_refused=True,
@@ -151,6 +152,7 @@ def network(name: str, octets: int, parser: bool) -> lc.Format:
         name,
         writes=not parser,
         written=True,
+        octets=True,
         options=options,
         reasons=dict.fromkeys(["SLASH", "PREFIX_LENGTH", "PREFIX_ABOVE_WIDTH", "ADDRESS"], True),
         constraints=frozenset(options) | {"zero_host_bits"} if parser else frozenset(),
@@ -169,6 +171,7 @@ def eui(name: str, octets: int) -> lc.Format:
         name,
         writes=True,
         written=True,
+        octets=True,
         reasons=dict.fromkeys(["DIGIT", "SEPARATOR", "LENGTH"], True),
         value=lc.a_string(f"[0-9a-f]{{{2 * octets}}}"),
     )
@@ -193,6 +196,7 @@ def reference(name: str) -> lc.Format:
     }
     return lc.Format(
         name,
+        octets=True,
         options=options,
         reasons=dict.fromkeys(REFERENCE, True),
         constraints=frozenset(options),
@@ -222,6 +226,7 @@ SPEC = lc.Spec(
         "eui64": eui("eui64", 8),
         "host-name": lc.Format(
             "host-name",
+            octets=True,
             written=True,
             options={"allow_idn": lc.a_bool},
             reasons=HOST_NAME,
@@ -230,12 +235,14 @@ SPEC = lc.Spec(
         ),
         "host": lc.Format(
             "host",
+            octets=True,
             written=True,
             reasons={**HOST_NAME, "ZONE_IDENTIFIER": True, "NOT_IPV6": True, "NOT_IPV4": True},
             value=HOST_VALUE,
         ),
         "mailbox": lc.Format(
             "mailbox",
+            octets=True,
             reasons=MAILBOX,
             options=LENGTHS
             | {"allow_dot_atom_domain": lc.a_bool, "allow_internationalized": lc.a_bool},
@@ -271,6 +278,7 @@ SPEC = lc.Spec(
         ),
         "host-port": lc.Format(
             "host-port",
+            octets=True,
             written=True,
             options=HOST_PORT_OPTIONS,
             reasons=HOST_PORT,
