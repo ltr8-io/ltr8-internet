@@ -100,7 +100,7 @@ def scan(fmt: str, t: list[int], options: dict):
     if fmt == "mailbox":
         return rf.scan_mailbox(t, options)
     if fmt == "punycode":
-        return pc.decode(t)
+        return pc.read(t)
     if fmt == "uri-template":
         return tp.scan_template(t)
     if fmt == "host-port":
@@ -152,8 +152,8 @@ def written(fmt: str, value) -> str | None:
     if fmt in ("eui48", "eui64"):
         return "-".join(f"{b:02X}" for b in value)
     if fmt == "punycode":
-        text = pc.encode(value)
-        assert text is None or text == pc.independent_encode(value), value
+        text, other = pc.write(value), pc.independent_encode(value)
+        assert text == (other if len(other) <= 256 else None), value
         return text
     if fmt == "host-port":
         return hp.written_host_port(value)
@@ -322,8 +322,7 @@ class Writer:
         case = {"id": self.next_id(family, group), "format": fmt, "value": as_json(fmt, value)}
         if text is None:
             assert fmt == "punycode", (fmt, value)
-            self.chosen.append(case["id"])
-            case["refused"] = {"reason": "OVERFLOW"}
+            case["refused"] = {"reason": "TOO_LONG"}
         else:
             case["written"] = text
         cases.append(case)
@@ -865,10 +864,17 @@ def rfc3492(w: Writer) -> None:
             w.read(cases, f, f"{sample}.lower", "host-name", f"{u_label.lower()}.example")
 
 
-# A text of 1,999 basic code points and one other, m: the encoder's delta is first (m - 128) * 2,000,
-# within 2^31 - 1, and the 1,999 increments after it take it to 2,147,483,999, past it, where m is
-# U+1062CD, and to 2,147,481,999 where m is one less.
-LONG_BASIC = [ord("a")] * 1999
+# Texts whose Punycode is of 256 octets and of 257: ASCII, which takes a `-` after it; one character
+# repeated, which takes one digit each; the two together; and others beyond ASCII.
+WRITTEN_LENGTHS = [
+    (256, "a" * 255), (257, "a" * 256), (256, "\x80" * 256), (257, "\x80" * 257),
+    (256, "a" * 252 + "\u00fc"), (257, "a" * 253 + "\u00fc"), (256, "\u00fc" + "\u4e00" * 249),
+    (257, "\u00fc" + "\u4e00" * 250), (256, "\U0001f600" * 253), (257, "\U0001f600" * 254),
+]  # fmt: skip
+
+# A long text, and one each of whose characters an encoder would look for through all of it.
+LONG = 10_000
+LONG_TEXTS = ["a" * LONG, "\u00fc" * LONG, "".join(map(chr, range(0x4E00, 0x4E00 + LONG)))]
 
 
 def punycode(w: Writer) -> None:
@@ -876,7 +882,8 @@ def punycode(w: Writer) -> None:
     cases = w.family(
         f,
         "Punycode (RFC 3492, IDNA's parameters): section 7.1's samples read and written,"
-        " the delimiter, digits and integers in each place, and the overflow of section 6.4.",
+        " the delimiter, digits and integers in each place, the overflow of section 6.4, and"
+        " the 256 octets the library reads and writes.",
     )
     samples = {**RFC3492, "s": "-> $1.00 <--"}
     for sample, puny in samples.items():
@@ -897,16 +904,26 @@ def punycode(w: Writer) -> None:
     surrogate = pc.encode([0xD800], None)
     for text in [beyond, surrogate, "a-" + surrogate, pc.encode([0x61, 0xDFFF], None)]:
         w.read(cases, f, "code-point", "punycode", text)
-    for last in [0x1062CC, 0x1062CD]:
-        w.write_value(cases, f, "maxint", "punycode", [*LONG_BASIC, last])
-    for last in [0x1062CC, 0x1062CD]:
-        w.read(cases, f, "maxint", "punycode", pc.encode([*LONG_BASIC, last], None))
+    # The last code point within the maxint, and the first past it.
+    for last in [pc.MAXINT, pc.MAXINT + 1]:
+        w.read(cases, f, "edge", "punycode", pc.encode([last], None))
+    for text in ["a" * 255 + "-", "a" * 256 + "-", "a" * 256, "a" * 257, "a" * 253 + "-ab", "a" * 254 + "-ab",
+                 "a-" + "!" * 254, "a-" + "!" * 255, "9" * 257, "\u00e9" * 128, "a" + "\u00e9" * 128,
+                 "a" + "\u4e00" * 85, "aa" + "\u4e00" * 85, "\U0001f600" * 64, "a" + "\U0001f600" * 64,
+                 [0x61] + [0xD800] * 85, [0x61, 0x61] + [0xD800] * 85, "a" * LONG, "a" * LONG + "-", "-" * LONG,
+                 "9" * LONG, "\u00e9" * LONG]:  # fmt: skip
+        w.read(cases, f, "length", "punycode", text)
+    for octets, text in WRITTEN_LENGTHS:
+        cps = lc.code_points(text)
+        assert len(pc.independent_encode(cps)) == octets, (octets, text)
+        w.write_value(cases, f, "length.value", "punycode", cps)
+    for text in LONG_TEXTS:
+        w.write_value(cases, f, "length.value", "punycode", lc.code_points(text))
 
 
 # The cases resting on the library's choices for Punycode: its integers held to 2^31 - 1, and a
 # surrogate decoded refused.
-PUNYCODE_CHOICES = ["punycode.text.39", "punycode.code-point.2", "punycode.code-point.4", "punycode.maxint.2",
-                    "punycode.maxint.4"]  # fmt: skip
+PUNYCODE_CHOICES = ["punycode.text.39", "punycode.code-point.2", "punycode.code-point.4", "punycode.edge.2"]  # fmt: skip
 
 
 def choice_host_name(w: Writer) -> None:

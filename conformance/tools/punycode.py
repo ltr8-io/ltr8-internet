@@ -1,8 +1,9 @@
 """RFC 3492's Punycode with IDNA's parameters (section 5), written from the decoding and encoding
 procedures of sections 6.2 and 6.3: the scan of the format ``punycode``. The integers are held to
 ``MAXINT``, 2^31 - 1, the library's own choice of section 6.4's maxint; ``None`` holds them to
-none, to tell the cases that rest on that choice from the rest. The independent reading is
-Python's ``punycode`` codec.
+none, to tell the cases that rest on that choice from the rest. ``read`` and ``write`` hold the
+Punycode to ``LONGEST`` octets, the library's own limit. The independent reading is Python's
+``punycode`` codec.
 """
 
 from __future__ import annotations
@@ -11,6 +12,7 @@ BASE, TMIN, TMAX, SKEW, DAMP = 36, 1, 26, 38, 700
 INITIAL_BIAS, INITIAL_N = 72, 128
 MAXINT = 2**31 - 1
 DELIMITER = ord("-")
+LONGEST = 256
 
 
 def adapt(delta: int, points: int, first: bool) -> int:
@@ -123,9 +125,30 @@ def digit(d: int) -> str:
     return chr(ord("a") + d) if d < 26 else chr(ord("0") + d - 26)
 
 
+def read(t: list[int]):
+    """``decode``, of a text of more than ``LONGEST`` octets of UTF-8 refused before it is read."""
+    if sum(1 + (c > 0x7F) + (c > 0x7FF) + (c > 0xFFFF) for c in t) > LONGEST:
+        return ("refused", "TOO_LONG", 0)
+    return decode(t)
+
+
+def write(cps: list[int]) -> str | None:
+    """``encode``, or ``None`` where the Punycode has more than ``LONGEST`` octets. Each code point
+    takes one at least, so a text of more is refused unencoded. Within that no integer passes
+    ``MAXINT``."""
+    if len(cps) > LONGEST:
+        return None
+    encoded = encode(cps)
+    assert encoded is not None, cps
+    return encoded if len(encoded) <= LONGEST else None
+
+
 def independent_decode(t: list[int]) -> list[int] | None:
     """Python's codec, but where it departs from section 6.2: a text whose only delimiter is its
-    first character consumes no delimiter, and the ``-`` is then no digit."""
+    first character consumes no delimiter, and the ``-`` is then no digit. A text of more than 256
+    octets is none."""
+    if len("".join(map(chr, t)).encode("utf-8", "surrogatepass")) > 256:
+        return None
     if t and t[0] == DELIMITER and DELIMITER not in t[1:]:
         return None
     try:

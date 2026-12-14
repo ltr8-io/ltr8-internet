@@ -29,7 +29,9 @@ A URI or IRI reference and a URI Template longer than 8,192 octets of UTF-8 are 
 are read, unless the caller raises the limit, to 65,536 at most. So is a mailbox longer than 1,024
 where its domain may be any `dot-atom`, to 8,192 at most. [`docs/surface.md`](docs/surface.md) names
 the option. These limits are the library's and no standard's, and a longer text takes a parser of
-one's own. Every other text is bounded by its standard or its form.
+one's own. Punycode by itself is held to 256 octets, read and written, and no option raises it.
+Every other text is bounded by its standard or its form, but for a port's leading zeros, which
+nothing bounds.
 
 The project is being set up. The library is written in Java and TypeScript first, outside the
 ports' repositories, and moves to them once both answer the conformance suite. Its stated cases
