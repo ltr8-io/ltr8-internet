@@ -309,6 +309,9 @@ have: the port of ltr8-internet waits for it.
 - A text is a `string`, which holds any bytes, and an index counts bytes. One read serves a text and
   its octets. The port declares that it lacks `lone_surrogates` and `NOT_UNICODE`. An expansion
   refuses for `NOT_UNICODE` a variable that is no UTF-8, and the port tests that itself.
+- A `range` over a `string` gives U+FFFD for each octet of no character, and an internationalized
+  mailbox admits U+FFFD itself. `utf8.DecodeRuneInString` tells the two apart: its size is 1 for
+  such an octet, and 3 for the character.
 - `netip.Addr` and `netip.Prefix` are each of either family, so a read of one family answers a value
   that a caller may give to the other's parser. A parser refuses a network of the other family in
   its options, and the port asks the cases of `other_family_network`.
@@ -328,6 +331,8 @@ have: the port of ltr8-internet waits for it.
 - A text is anything that gives its bytes, a `str` or bytes that may be no UTF-8, and an index
   counts bytes. One read serves both. The port declares that it lacks `lone_surrogates` and
   `NOT_UNICODE`.
+- `String::from_utf8_lossy` writes U+FFFD for octets of no character, and an internationalized
+  mailbox admits U+FFFD itself. So no read goes through it.
 - The options of an IPv4 parser take an `Ipv4Network`, so a network of the other family is not
   written, and the port declares that it lacks `other_family_network`.
 - A prefix length is a `u8`, a port a `u16` and a length a `usize`, each unset where the builder is
