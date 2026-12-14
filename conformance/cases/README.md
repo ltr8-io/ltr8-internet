@@ -76,13 +76,14 @@ A case is a JSON object with these keys, in this order:
   case. A reader reports a failure by it.
 - `format`: a string, the question asked: one of the formats this README's table lists. A format
   reads a text to a value, writes a value as text, or both.
-- `options`: absent, or an object of the options the question is asked under, each named and
-  valued as this README's table of options says for the format. An option the object does not
-  name is unset. Which reads the question is asked of follows from it (Judging a case). An
-  option whose value is a list is the set the list holds, never a way of saying the option is
-  unset. A list this README says admits what it holds admits nothing when it is empty, so no
-  parser is made with it and the case refuses the options; a list that excludes what it holds
-  excludes nothing when it is empty, and the parser is made as the options are written.
+- `options`: absent, or an object of the options the question is asked under, each named and valued
+  as this README's table of options says for the format. An option the object does not name is
+  unset, and one this README gives a default then holds it. Which reads the question is asked of
+  follows from the object (Judging a case). An option whose value is a list is the set the list
+  holds, never a way of saying the option is unset. A list this README says admits what it holds
+  admits nothing when it is empty, so no parser is made with it and the case refuses the options; a
+  list that excludes what it holds excludes nothing when it is empty, and the parser is made as the
+  options are written.
 - At most one of:
   - `input`: a text value (below), read by the format.
   - `octets`: a string of lower-case base16 digits, the octets read by a format this README says
@@ -101,11 +102,13 @@ A case is a JSON object with these keys, in this order:
     names no position. With `value`, the port's writer refuses the value, and `index` is absent: a
     value has no position. The reason is the case's name for why the value is refused, and a
     port's writer refusal need not carry it as data (Judging a case).
-  - `constraint`, a string, the name of the option the value read breaks, as `options` names it,
-    or of a rule this README lists for the format: one its parser holds every value to, which no
-    option sets. The text is of the format, and the port refuses its value with its constraint
-    refusal, naming that option or rule. A port names a constraint as it names the option or the
-    rule, in its own casing: `allow_idn` is `ALLOW_IDN` or `allowIdn`, and nothing else.
+  - `constraint`, a string, the name of the option broken, as `options` names it, which the case
+    sets or which has a default; or of a rule this README lists for the format: one its parser
+    holds every value to, which no option sets. The port refuses with its constraint refusal,
+    naming that option or rule, and no index. What breaks it is the value read, from a text of the
+    format, unless this README says that the constraint is on the text: then the text is refused
+    for it whether or not it is of the format. A port names a constraint as it names the option or
+    the rule, in its own casing: `allow_idn` is `ALLOW_IDN` or `allowIdn`, and nothing else.
   - `options`, the value `true`: building a parser with the case's options is refused.
 - `accepted`: the value read, in the shape this README gives the format. A format that answers
   only whether a text is of it reads no value: its `accepted` is `true` where the text is of it
@@ -133,9 +136,9 @@ text, so a reader tells a text written as an array by its content. A port whose 
 cannot hold a lone surrogate declares that it lacks the capability `lone_surrogates` (below).
 
 A text that holds a lone surrogate has no octets: no UTF-8 encodes it, and it is never read as
-octets. An encoder that writes U+FFFD in its place, as JavaScript's `TextEncoder` and Java's
-`String.getBytes` do, gives the octets of another text, so a reader that reads a case's `input`
-as its UTF-8 octets asks no such read of such an input.
+octets. An encoder that writes another character in its place, as JavaScript's `TextEncoder` writes
+U+FFFD and Java's `String.getBytes` a question mark, gives the octets of another text, so a reader
+that reads a case's `input` as its UTF-8 octets asks no such read of such an input.
 
 ## Indexes and lengths
 
@@ -150,8 +153,12 @@ outside the text, or inside a character, fails the case: the reader never reads 
 
 A length a format judges a text by, a whole number of quanta or a maximum, counts code points too,
 unless this README says otherwise for the format. Most texts are ASCII, where every unit agrees. A
-length an option states is another: it counts the value's own unit, which this README names for
-the option, and not the text's.
+length an option states of the value counts the value's own unit, which this README names for the
+option.
+
+A length an option states of the text is the number of octets of its UTF-8, in every port. A lone
+surrogate, which has no UTF-8, counts three, and a surrogate pair four. Where the input is `octets`,
+the length is their number.
 
 ## Judging a case
 
@@ -181,9 +188,12 @@ case:
   none. The refusal answered without raising gives the same. Every other read refuses. A port that
   gives the format no raising read, only a boolean or an absent value, is held to the verdict
   alone.
-- **Refused, with a constraint.** The raising read raises the port's constraint refusal, naming
-  the case's option or rule. The judgement by the case's options of the value read with none
-  names the same. Every other read refuses.
+- **Refused, with a constraint.** The raising read raises the port's constraint refusal, naming the
+  case's option or rule, and the refusal answered without raising names the same. So does the
+  judgement, by the case's options, of the value that the text reads to with every option taken away
+  that names a constraint on the value, and none that names one on the text. The judgement is not
+  asked where the constraint is on the text, since no value is judged, nor where no read of the port
+  gives the value, as where each holds the rule that is broken. Every other read refuses.
 - **Refused, the options.** Making the parser with the case's options is refused. This is a
   verdict alone: a case never states why options admit nothing, and the names a port gives to why
   are its own, in its language's idiom.
@@ -389,6 +399,41 @@ A value's octets are lower-case base16. Every accepted case of a format that wri
   an IPvFuture literal and a port above 65535, which RFC 3986 reads, are refused by the owner's
   ruling (`choice-host-port`).
 
+## The length of a text
+
+Four formats hold the length of the text they read to two options, before any character is read.
+Each is an integer.
+
+| Format | `min_length` | `max_length` | Where a case sets no `max_length` |
+|---|---|---|---|
+| `uri-reference`, `iri-reference`, `uri-template` | 0 or more | 0 to 65,536 | 8,192 |
+| `mailbox`, with `allow_dot_atom_domain` | 0 or more | 1 to 8,192 | 1,024 |
+
+The length is the octets of the text's UTF-8 (Indexes and lengths), as the text is written: a
+`%C3%A9` counts six and an `é` two. A read of a range holds the range's length. The empty text is a
+reference and a URI Template, so their `max_length` may be 0; no mailbox is empty.
+
+A text of a length they refuse is refused for that, whatever else is wrong with it, naming the
+option and no index. The refusal is a constraint on the text: there is no value to judge or to hand
+back.
+
+The defaults and the upper bounds are the library's own, 8,192 being above the 8,000 octets RFC 9110
+section 4.1 recommends a URI be read to. A limit is on a text that is read. An expansion is written,
+and is not limited; the template it is made from is read, and is.
+
+No other format has either option. A `mailbox` parser given one without `allow_dot_atom_domain` is
+not made. What bounds each is this:
+
+- **`mailbox` otherwise**: the local part by RFC 5321 section 4.5.3.1.1's 64 octets, and the domain
+  as a host name is.
+- **`host-name`**, and the host of `host` and `host-port`: RFC 1035 section 2.3.4's 63 octets a
+  label and its 253 a name. The port's leading zeros are not bounded, RFC 3986's `port` being any
+  digits.
+- **`ipv4`, `ipv6`, `cidr4`, `cidr6`, their network parsers, `eui48` and `eui64`**: their own form.
+
+`punycode` is bounded by nothing. RFC 3492 reads a text of any length, and an A-label holds at most
+59 octets of it.
+
 ## The reasons
 
 An index counts code points, as the contract says, into the case's input.
@@ -445,10 +490,17 @@ from the left, then the name:
 | `NOT_NFC` | a U-label not in NFC | the label's start |
 | `LEADING_COMBINING_MARK` | a U-label beginning with a mark (General_Category M) | the label's start |
 | `CHARACTER_NOT_PERMITTED` | a code point RFC 5892 does not permit where it stands | that code point |
-| `LABEL_TOO_LONG` | a label of more than 63 octets as an A-label | the label's start |
+| `LABEL_TOO_LONG` | a label of more than 63 octets as an A-label; judged first of a label's reasons where its size alone tells (below) | the label's start |
 | `LAST_LABEL_DIGIT` | the last label, as a U-label, begins with a decimal digit (General_Category Nd) | the last label's start |
 | `BIDI_RULE` | a name holding right-to-left text with a label breaking the Bidi rule | the first such label's start |
 | `NAME_TOO_LONG` | more than 253 octets as A-labels | absent |
+
+A label whose size alone puts it past 63 octets is refused for `LABEL_TOO_LONG` before any other
+check of it: one of more than 63 characters, or of more than 59 where one of them is beyond ASCII.
+An A-label is `xn--` and an octet or more for each character, so no verdict turns on it. Every other
+check of a label takes time that grows with its length, and some with its square, and so reads 63
+characters at most. A U-label short enough to be judged and still too long as an A-label is refused
+for it in the table's place.
 
 A U-label's own checks are made in this order: `NOT_NFC`, `RESERVED_HYPHENS`, `LABEL_HYPHEN`, and
 then as listed from `LEADING_COMBINING_MARK`. Within an A-label, the U-label's refusal is reported
@@ -553,12 +605,15 @@ value.
 | | `within` | networks' texts | a subnet of one of them | `within` |
 | | `excluding` | networks' texts | a network overlapping none of them | `excluding` |
 | `host-name` | `allow_idn` | boolean | where false, a name of no A-label or U-label | `allow_idn` |
-| `mailbox` | `allow_dot_atom_domain` | boolean | where true, a domain of any `dot-atom-text`, and no length limit on either side | none |
+| `mailbox` | `min_length`, `max_length` | integers | with `allow_dot_atom_domain`, a text of that length | each its own |
+| | `allow_dot_atom_domain` | boolean | where true, a domain of any `dot-atom-text`, and neither side's own limit | none |
 | | `allow_internationalized` | boolean | where true, RFC 6531's mailbox: `atext` also any character beyond ASCII but a surrogate (RFC 6532's `UTF8-non-ascii`), and U-labels in a host-name domain | none |
-| `uri-reference`, `iri-reference` | `allow_relative` | boolean | where false, a reference with a scheme | `allow_relative` |
+| `uri-reference`, `iri-reference` | `min_length`, `max_length` | integers | a text of that length | each its own |
+| | `allow_relative` | boolean | where false, a reference with a scheme | `allow_relative` |
 | | `schemes` | strings | a reference whose scheme is one of them, compared with ASCII letters folded | `schemes` |
 | | `allow_fragment` | boolean | where false, a reference with no fragment | `allow_fragment` |
-| `uri-template` | `max_level` | integer | a template of that level or below | `max_level` |
+| `uri-template` | `min_length`, `max_length` | integers | a text of that length | each its own |
+| | `max_level` | integer | a template of that level or below | `max_level` |
 | `host-port` | `allow_idn` | boolean | where false, a host that is no name holding an A-label or U-label | `allow_idn` |
 | | `allow_no_port` | boolean | where false, a text with a port, not empty | `allow_no_port` |
 | | `min_port` | integer | no port, or a port at least this | `min_port` |
@@ -566,14 +621,15 @@ value.
 
 An option a case does not name is unset: an unset list admits everything, `allow_idn`,
 `allow_relative`, `allow_fragment` and `allow_no_port` are true, every other boolean is false,
-`max_level` is 4, and an unset port bound admits every port. A list is the
-set it holds: an empty `within` or `schemes` admits nothing, so no parser is made with it, and an
-empty `excluding` excludes nothing, the parser made as written. A network's text in an option is
-as `cidr4` or `cidr6` reads it, host bits and all; one holding an `IPv4address` is IPv4's, one
-holding a `:` IPv6's. The checker holds every network an option names to be one, so that no case
-refuses its options for a text that is no network. Options judge a value once
-the text is of the format: a text not of it is refused for that first. Where a value breaks more
-than one, the constraint named is the first in the table's order for its format.
+`max_level` is 4, `max_length` is its format's default, and an unset port bound admits every port. A
+list is the set it holds: an empty `within` or `schemes` admits nothing, so no parser is made with
+it, and an empty `excluding` excludes nothing, the parser made as written. A network's text in an
+option is as `cidr4` or `cidr6` reads it, host bits and all; one holding an `IPv4address` is IPv4's,
+one holding a `:` IPv6's. The checker holds every network an option names to be one, so that no case
+refuses its options for a text that is no network. A length is judged first, before the text is read
+(The length of a text). Every other option judges a value once the text is of the format: a text not
+of it is refused for that next. Where a value breaks more than one, the constraint named is the
+first in the table's order for its format.
 
 `cidr4` and `cidr6` take no option and judge no host bits. `cidr4-network` and `cidr6-network`
 read a text as they do, then hold the network to a rule no option sets, before any option: its
@@ -583,8 +639,10 @@ option set, the rule alone is judged.
 A parser is not built, and the case is `{"options": true}`, where a network in `within` or
 `excluding` is of the other family, or a prefix bound is outside 0 to the family's width or
 `min_prefix` is above `max_prefix`, or `within` or `schemes` is empty; or where `max_level` is
-outside 1 to 4, or a port bound is outside 0 to 65535 or `min_port` is above `max_port`. The
-mailbox's two options change what is read rather than narrowing it, and break no constraint.
+outside 1 to 4, or a port bound is outside 0 to 65535 or `min_port` is above `max_port`; or where
+`min_length` is negative, `max_length` is outside what its format takes, `min_length` is above
+`max_length`, set or by default, or either is given a `mailbox` without `allow_dot_atom_domain`. The
+mailbox's two other options change what is read rather than narrowing it, and break no constraint.
 
 Options are the library's own surface, which no RFC speaks of; their answers are this README's.
 
@@ -592,7 +650,7 @@ Options are the library's own surface, which no RFC speaks of; their answers are
 
 | Capability | Cases | A port lacks it where |
 |---|---:|---|
-| `lone_surrogates` | 35 | its string cannot hold a lone surrogate |
+| `lone_surrogates` | 85 | its string cannot hold a lone surrogate |
 | `NOT_UNICODE` | 5 | its string cannot hold a lone surrogate for the expansion to refuse |
 | `OVERFLOW` | 1 | its value cannot hold a text the writer refuses for it |
 | `PREFIX_OF_COMPOSITE` | 20 | its variables cannot hold a list or map under a prefix |
@@ -620,16 +678,17 @@ one holding none for `ipv6` or `cidr6-network`.
 | [`choice-host-port`](choice-host-port.json) | 19 | An empty host, IPvFuture literals, zone identifiers, and ports above 65535, refused | the owner's ruling, beside RFC 3986 sections 3.2.2 and 3.2.3, RFC 6874 and RFC 6335 section 6 |
 | [`choice-host-name`](choice-host-name.json) | 56 | Names a lookup might map or trim: UTS #46 mappings, trailing dots, percent-encoding, a last label beginning with a digit, and `allow_idn` | the library's choice: IDNA2008 without UTS #46; its reading of RFC 1123 section 2.1 for the last label |
 | [`choice-ipv6-mixed`](choice-ipv6-mixed.json) | 10 | Addresses with an IPv4 address in their last 32 bits outside `::ffff:0:0/96`, written in hexadecimal | the library's choice, against RFC 5952 section 5's recommendation |
+| [`choice-length-limit`](choice-length-limit.json) | 277 | References, URI Templates and mailboxes of any dot-atom domain at the length limit and past it, by default, set lower, set higher and to its upper bound, and below and at a least length, of the format and not, in ASCII and beyond it; lengths that admit nothing | this README, The length of a text |
 | [`choice-mailbox`](choice-mailbox.json) | 60 | Quoted local parts, comments, obsolete forms and address literals, refused in every mode | the owner's ruling, beside RFC 5321 section 4.1.2, RFC 5322 sections 3.4.1 and 4.4, RFC 6531 section 3.3 |
 | [`cidr`](cidr.json) | 159 | RFC 4632's and RFC 4291 section 2.3's networks, every prefix length, and each fault in order | RFC 4632, RFC 4291 section 2.3; this README's order |
-| [`cidr-options`](cidr-options.json) | 175 | The rule `zero_host_bits`, and `min_prefix`, `max_prefix`, `within`, `excluding`, together, empty and refused | this README |
+| [`cidr-options`](cidr-options.json) | 185 | The rule `zero_host_bits`, and `min_prefix`, `max_prefix`, `within`, `excluding`, together, empty and refused | this README |
 | [`cidr-written`](cidr-written.json) | 11 | Networks written from their value | RFC 5952 section 4; this README |
 | [`eui`](eui.json) | 225 | RFC 9542's identifiers, each character in each place, every length | RFC 9542 section 1.1 |
 | [`eui-written`](eui-written.json) | 14 | EUIs written from their octets, an octet of a zero high digit among them, and lower case read and written in upper | RFC 9542 section 1.1 |
 | [`host`](host.json) | 69 | Each form of a host and its refusals | RFC 3987 section 2.2's `ihost`; this README |
-| [`host-port`](host-port.json) | 91 | Each form of a host with a port, an empty one and none, leading zeros, a name's length, and each fault, the delimiters first | RFC 3986 sections 3.2.2 and 3.2.3; this README |
+| [`host-port`](host-port.json) | 96 | Each form of a host with a port, an empty one and none, leading zeros, a name's length, and each fault, the delimiters first | RFC 3986 sections 3.2.2 and 3.2.3; this README |
 | [`host-port-options`](host-port-options.json) | 186 | `allow_idn`, `allow_no_port`, `min_port` and `max_port`, alone and together, and refused | this README |
-| [`host-name-idna`](host-name-idna.json) | 311 | U-labels and A-labels, each check of RFC 5891 section 5.4, RFC 5892's properties and contexts, the Bidi rule, a label's length | RFC 5891, RFC 5892, RFC 5893, RFC 3492 |
+| [`host-name-idna`](host-name-idna.json) | 361 | U-labels and A-labels, each check of RFC 5891 section 5.4 and the order of them, RFC 5892's properties and contexts, the Bidi rule, a label's length | RFC 5891, RFC 5892, RFC 5893, RFC 3492 |
 | [`host-name-ldh`](host-name-ldh.json) | 160 | Names of ASCII labels: every character, a label's and a name's length | RFC 1123 section 2.1, RFC 1035 section 2.3.4 |
 | [`ipv4`](ipv4.json) | 208 | Each dec-octet's bounds and leading zeros in each place, octet counts, characters | RFC 3986 section 3.2.2 |
 | [`ipv6`](ipv6.json) | 216 | RFC 4291's and RFC 5952's spellings, groups and `::` in every place, embedded IPv4, characters | RFC 4291 section 2.2; RFC 5952 section 4 for the text written |
@@ -651,7 +710,7 @@ one holding none for `ipv6` or `cidr6-network`.
 | [`uri-template-expansion`](uri-template-expansion.json) | 376 | Each operator over each kind of value, exploded and not, prefixes, percent-encoding, undefined variables, a lone surrogate either side of a prefix's cut, and refusals | RFC 6570 sections 2.3, 2.4 and 3.2; The choices |
 | [`uri-template-options`](uri-template-options.json) | 92 | `max_level` at each level, after the grammar, and refused | RFC 6570 section 1.2; this README |
 | [`uritemplate-test`](uritemplate-test.json) | 145 | uritemplate-test's extended and negative cases, converted | uritemplate-test, below; RFC 6570; The choices |
-| Total | 5,378 | | |
+| Total | 5,720 | | |
 
 Every verdict and every value in the suite is computed twice, by `../tools/write_cases.py`'s
 scans, written from this README, and by an independent reading that shares no code with them:

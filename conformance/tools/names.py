@@ -167,6 +167,10 @@ def punycode_encode(label: list[int]) -> str:
 
 
 def punycode_decode(rest: str) -> list[int] | None:
+    # RFC 3492 section 6.2 consumes the delimiter only after a basic code point, so a `-` that is
+    # first and alone is read as a digit, which it is not. Python's codec consumes it.
+    if rest.rfind("-") == 0:
+        return None
     try:
         decoded = rest.encode("ascii").decode("punycode")
     except UnicodeError:
@@ -204,6 +208,13 @@ def ldh_problem(label: list[int]):
     return None
 
 
+def too_long_unread(label: list[int]) -> bool:
+    """Whether a label's size alone puts its A-label past 63 octets: ``xn--`` and, for each
+    character of a U-label, one at least. The label is refused for it before its characters are
+    judged, whose rules and Punycode take time square in its length."""
+    return len(label) > (63 if all(c < 0x80 for c in label) else 59)
+
+
 def scan_host_name(t: list[int]):
     """``("accepted", {"ascii": .., "unicode": ..})`` or ``("refused", reason, index)``, the
     index None for NAME_TOO_LONG."""
@@ -222,6 +233,8 @@ def scan_host_name(t: list[int]):
         if not written:
             return ("refused", "EMPTY_LABEL", start)
         label = fold(written)
+        if too_long_unread(label):
+            return ("refused", "LABEL_TOO_LONG", start)
         if all(c < 0x80 for c in label):
             text = "".join(map(chr, label))
             if text.startswith("xn--"):

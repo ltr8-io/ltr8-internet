@@ -82,6 +82,8 @@ HOST_PORT = {r: r != "HOST_TOO_LONG" for r in [
     "UNCLOSED_IP_LITERAL", "AFTER_IP_LITERAL", "UNBRACKETED_IPV6", "HOST", "HOST_TOO_LONG", "PORT",
     "PORT_RANGE"]}  # fmt: skip
 TEXT = lc.a_string()
+LENGTHS = dict.fromkeys(write_cases.LENGTHS, lc.an_int(-lc.LARGEST))
+LIMIT = frozenset({"max_length"})
 
 
 def a_text(v):
@@ -173,7 +175,11 @@ def eui(name: str, octets: int) -> lc.Format:
 
 
 def reference(name: str) -> lc.Format:
-    options = {"schemes": lc.strings(), "allow_relative": lc.a_bool, "allow_fragment": lc.a_bool}
+    options = LENGTHS | {
+        "schemes": lc.strings(),
+        "allow_relative": lc.a_bool,
+        "allow_fragment": lc.a_bool,
+    }
     fields = {
         "scheme": TEXT,
         "userinfo": TEXT,
@@ -190,6 +196,7 @@ def reference(name: str) -> lc.Format:
         options=options,
         reasons=dict.fromkeys(REFERENCE, True),
         constraints=frozenset(options),
+        defaults=LIMIT,
         value=lc.an_object(fields, frozenset(fields) - {"path", "relative"}),
         options_refused=True,
     )
@@ -230,7 +237,11 @@ SPEC = lc.Spec(
         "mailbox": lc.Format(
             "mailbox",
             reasons=MAILBOX,
-            options={"allow_dot_atom_domain": lc.a_bool, "allow_internationalized": lc.a_bool},
+            options=LENGTHS
+            | {"allow_dot_atom_domain": lc.a_bool, "allow_internationalized": lc.a_bool},
+            constraints=frozenset(LENGTHS),
+            defaults=LIMIT,
+            options_refused=True,
             value=lc.an_object({"domain": TEXT, "local_part": TEXT}),
         ),
         "uri-reference": reference("uri-reference"),
@@ -244,9 +255,10 @@ SPEC = lc.Spec(
         ),
         "uri-template": lc.Format(
             "uri-template",
-            options={"max_level": lc.an_int(-lc.LARGEST)},
+            options=LENGTHS | {"max_level": lc.an_int(-lc.LARGEST)},
             reasons=dict.fromkeys(TEMPLATE, True),
-            constraints=frozenset({"max_level"}),
+            constraints=frozenset(LENGTHS) | {"max_level"},
+            defaults=LIMIT,
             value=lc.an_object({"level": lc.an_int(1, 4), "variables": lc.strings()}),
             options_refused=True,
         ),

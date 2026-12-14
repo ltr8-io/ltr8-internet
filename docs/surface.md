@@ -6,11 +6,11 @@ says the port has no such entry point. A name a port adds or changes is added or
 the same change. Before a port's first version its names are free; after it, a rename is a major
 version.
 
-The names are those of each port's implementation as it is written before it moves to the ports'
-repositories. The entry points of a format are the questions the case format names: a raising
-read, a read that answers nothing where it refuses, a read that answers whether, a read of
-octets, a read of a range of a larger text, the making of a parser from options, the judgement of
-a value by the options, why and where a text is refused answered without raising, and a write.
+The names are those of each port's first implementation, but for those of a text's length, which no
+port has yet. The entry points of a format are the questions the case format names: a raising read,
+a read that answers nothing where it refuses, a read that answers whether, a read of octets, a read
+of a range of a larger text, the making of a parser from options, the judgement of a value by the
+options, why and where a text is refused answered without raising, and a write.
 
 ## Addresses: `ipv4`, `ipv6`
 
@@ -70,7 +70,7 @@ a value by the options, why and where a text is refused answered without raising
 | Question | Java | TypeScript |
 | --- | --- | --- |
 | A host name | `HostName` | `HostName`: its lower-case text |
-| Read a text, raising a refusal | `HostName.parse` | `parseHostName` |
+| Read a host name, raising a refusal | `HostName.parse` | `parseHostName` |
 | Read a text, answering nothing where it refuses | `HostName.tryParse` | `tryParseHostName` |
 | Whether a text is one | `HostName.isValid` | `isValidHostName` |
 | Read a range of a larger text | each read with `(text, from, to)` | |
@@ -81,6 +81,7 @@ a value by the options, why and where a text is refused answered without raising
 | Its text with U-labels, with A-labels | `unicode()`, `ascii()` | the value itself, `hostNameAscii(name)` |
 | A host, a name or an address | `Host`: `HostName` or `Host.Address` | `Host`: `HostName`, `Ipv4Address` or `Ipv6Address` |
 | Read a host: raising, answering nothing, whether | `Host.parse`, `tryParse`, `isValid` | `parseHost`, `tryParseHost`, `isValidHost` |
+| Read a range of a larger text as a host, and why and where one is refused, without raising | `Host.parse(text, from, to, value, refusal)` alone, of octets too | |
 | Write a host | `text()` | the value itself |
 | A refusal of a text: its reason, its index | `HostSyntaxException`: `reason()`, `index()` | `HostSyntaxError`: `reason`, `index` |
 | A refusal by an option | `HostNameConstraintException`: `constraint()` | `HostNameConstraintError`: `constraint` |
@@ -108,7 +109,7 @@ a value by the options, why and where a text is refused answered without raising
 | Read a range of a larger text | a parser's reads with `(text, from, to)` | |
 | Read octets | a parser's `parse(byte[], from, to, value, refusal)` | |
 | Why and where a text is refused, without raising | a parser's `parse(text, value, refusal)` | |
-| Make a parser from options | `Iri.uriParser()`, `Iri.iriParser()`: a builder of `schemes`, `allowRelative`, `allowFragment` | `uriParser({ schemes?, allowRelative?, allowFragment? })`, `iriParser(...)` |
+| Make a parser from options | `Iri.uriParser()`, `Iri.iriParser()`: a builder of `minLength`, `maxLength`, `schemes`, `allowRelative`, `allowFragment` | `uriParser({ minLength?, maxLength?, schemes?, allowRelative?, allowFragment? })`, `iriParser(...)` |
 | Judge a reference by the options | `parser.violation(reference)` | `parser.violation(reference)` |
 | Its components; whether it has no scheme | `scheme()`, `authority()`, `path()`, `query()`, `fragment()`; `isRelative()` | `iriComponents(iri)`; `isRelativeIri(iri)` |
 | A reference as the host's URI type | `toJavaUri()`, `fromJavaUri` | |
@@ -117,8 +118,10 @@ a value by the options, why and where a text is refused answered without raising
 | A mailbox; its local part, its domain | `Mailbox`: `localPart()`, `domain()` | `Mailbox`: `mailboxLocalPart(m)`, `mailboxDomain(m)` |
 | Read a mailbox: raising, answering nothing, whether | `Mailbox.parse`, `tryParse`, `isValid` | `parseMailbox`, `tryParseMailbox`, `isValidMailbox` |
 | Read a range of a larger text | each read with `(text, from, to)` | |
-| Make a parser from options | `Mailbox.parser()`: a builder of `allowDotAtomDomain`, `allowInternationalized` | `mailboxParser({ allowDotAtomDomain?, allowInternationalized? })` |
+| Make a parser from options | `Mailbox.parser()`: a builder of `allowDotAtomDomain`, `allowInternationalized`, and with the first `minLength`, `maxLength` | `mailboxParser({ allowDotAtomDomain?, allowInternationalized?, minLength?, maxLength? })` |
+| Options no mailbox parser has | `IllegalArgumentException` from `build()` | `RangeError` |
 | A refusal of a text: its reason, its index | `MailboxSyntaxException`: `reason()`, `index()` | `MailboxSyntaxError`: `reason`, `index` |
+| A refusal by an option, its length's alone | `MailboxConstraintException`: `constraint()`, `MIN_LENGTH`, `MAX_LENGTH` | `MailboxConstraintError`: `constraint`, the same, as strings |
 
 ## URI Templates: `uri-template`, `uri-template-expansion`
 
@@ -128,7 +131,7 @@ a value by the options, why and where a text is refused answered without raising
 | Read a template: raising, answering nothing, whether | `UriTemplate.parse`, `tryParse`, `isValid` | `parseUriTemplate`, `tryParseUriTemplate`, `isValidUriTemplate` |
 | Read a range of a larger text | each read with `(text, from, to)` | |
 | Why and where a text is refused, without raising | | `uriTemplateRefusal(text)`, `parser.refusal(text)` |
-| Make a parser from options | `UriTemplate.parser()`: a builder of `maxLevel` | `uriTemplateParser({ maxLevel? })`, a `UriTemplateParser`: `parse`, `tryParse`, `isValid`, `refusal`, `violation`, `options` |
+| Make a parser from options | `UriTemplate.parser()`: a builder of `minLength`, `maxLength`, `maxLevel` | `uriTemplateParser({ minLength?, maxLength?, maxLevel? })`, a `UriTemplateParser`: `parse`, `tryParse`, `isValid`, `refusal`, `violation`, `options` |
 | What is wrong with the options | `build()` raises at the first | `uriTemplateOptionViolations(options)` |
 | Judge a template by the options | `parser.violation(template)` | `parser.violation(template)` |
 | Its level; its variables' names in order of first use | `level()`; `variables()` | `level`; `variables` |
@@ -136,7 +139,7 @@ a value by the options, why and where a text is refused answered without raising
 | Expand a template | `expand(Function<String, Value>)`, `expand(Map<String, Value>)`, a `String`; `expand(variables, StringBuilder)` appends | `expandUriTemplate(template, variables)`, a `string` |
 | Expand a template and read it as a reference | `expand(variables, IriReferenceParser)`, an `Iri` | `expandUriTemplate(template, variables, parser)`, the parser's value |
 | A refusal of a text: its reason, its index | `UriTemplateSyntaxException`: `reason()`, `index()` | `UriTemplateSyntaxError`: `reason`, `index` |
-| A refusal by an option | `UriTemplateConstraintException`: `constraint()` | `UriTemplateConstraintError`: `constraint`, `MAX_LEVEL`; the template, `template` |
+| A refusal by an option | `UriTemplateConstraintException`: `constraint()` | `UriTemplateConstraintError`: `constraint`, `MIN_LENGTH`, `MAX_LENGTH`, `MAX_LEVEL`; the template, `template`, absent for a length |
 | A refusal of an expansion: its reason, the variable's index in the template | `UriTemplateExpansionException`: `reason()`, `index()` | `UriTemplateExpansionError`, a `RangeError`: `reason`, `index`, `variable` |
 
 ## Hosts and ports: `host-port`
@@ -155,6 +158,30 @@ a value by the options, why and where a text is refused answered without raising
 | A host and port from a host and a port; its host, its port | `HostPort.of(host, port)`, `of(host)`; `host()`, `port()` | `hostPort(host, port?)`; `hostPortHost(value)`, `hostPortPort(value)` |
 | A refusal of a text: its reason, its index | `HostPortSyntaxException`: `reason()`, `index()`; `getCause()`, the host's `HostSyntaxException` | `HostPortSyntaxError`: `reason`, `index?`; its `cause`, the host's `HostSyntaxError` |
 | A refusal by an option | `HostPortConstraintException`: `constraint()` | `HostPortConstraintError`: `constraint`, `ALLOW_IDN`, `ALLOW_NO_PORT`, `MIN_PORT`, `MAX_PORT`; the value, `hostPort` |
+
+## The length of a text
+
+A reference, a URI Template and a mailbox of any dot-atom domain are held to a greatest length, in
+octets of UTF-8, by every read above: 8,192 for the first two and 1,024 for the last, unless a
+parser sets `maxLength`, to 65,536 and 8,192 at most. A text of a length refused is a refusal by the
+option, `MIN_LENGTH` or `MAX_LENGTH`, whose value is empty or absent. Every other format is bounded
+by its standard or its form, and has no such option.
+
+## The caller's own functions
+
+In the Java a read may be given what makes the value and what answers a refusal, so that the caller
+builds its own of each. The TypeScript has no such entry point.
+
+| Format | What makes the value | What answers a refusal | The two bound once |
+| --- | --- | --- | --- |
+| Addresses | `Inet4AddressValue`, `Inet6AddressValue` | `Inet4AddressRefusal`, `Inet6AddressRefusal` | `InternetAddressReader` |
+| Networks | `CidrInet4NetworkValue`, `CidrInet6NetworkValue` | `CidrInet4NetworkRefusal`, `CidrInet6NetworkRefusal` | `CidrNetworkReader` |
+| EUIs | `MacAddressValue` | `MacAddressRefusal` | `MacAddressReader`, by `eui48Reader`, `eui64Reader` |
+| Host names | `HostNameValue` | `HostNameRefusal` | `HostNameReader` |
+| Hosts | `HostValue` | `HostRefusal` | `HostReader` |
+| References | `IriValue` | `IriRefusal` | `IriReader` |
+| Mailboxes | `MailboxValue` | `MailboxRefusal` | `MailboxReader` |
+| Hosts and ports | `HostPortValue` | `HostPortRefusal` | `HostPortReader` |
 
 A refusal by an option names the option, in the port's own casing, as the case format says. A
 refusal whose reason names no position has no index: `-1` in Java, an absent `index` in
