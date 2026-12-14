@@ -250,8 +250,8 @@ itself, and takes from the host the types and what is right for all.
 ### What a host name asks of ltr8-unicode-identifier
 
 ltr8-internet carries no table of Unicode of its own. What a host name's verdict reads is below,
-with who answers it in each language. **To add** is what that library's proposed surface does not
-have: the port of ltr8-internet waits for it.
+with who answers it in each language. **The library** is ltr8-unicode-identifier, whose
+`docs/surface.md` has the name that each question is proposed under. It is written first.
 
 | What is asked | For | Python | Go | Rust |
 | --- | --- | --- | --- | --- |
@@ -260,8 +260,8 @@ have: the port of ltr8-internet waits for it.
 | `Default_Ignorable_Code_Point`, `White_Space` | section 2.3, IgnorableProperties | the library | the library | the library |
 | `Joining_Type`, and whether it is a virama | Appendix A.1 and A.2, U+200C and U+200D | the library | the library | the library |
 | The script of a code point, of Greek, Hebrew, Hiragana, Katakana and Han | Appendix A.4 to A.7 | the library | the library | the library |
-| `General_Category`: Cn; Ll, Lu, Lo, Nd, Lm, Mn, Mc; the marks, Mn, Mc, Me; Nd | sections 2.1 and 2.10; a label's first character; the last label's | `unicodedata.category` | the tables of `unicode` | **to add** |
-| `Bidi_Class`: L, R, AL, AN, EN, ES, CS, ET, ON, BN, NSM, and any other | RFC 5893 section 2 | `unicodedata.bidirectional` | **to add** | **to add** |
+| `General_Category`: Cn; Ll, Lu, Lo, Nd, Lm, Mn, Mc; the marks, Mn, Mc, Me; Nd | sections 2.1 and 2.10; a label's first character; the last label's | `unicodedata.category` | the tables of `unicode` | the library |
+| `Bidi_Class`: L, R, AL, AN, EN, ES, CS, ET, ON, BN, NSM, and any other | RFC 5893 section 2 | `unicodedata.bidirectional` | the library | the library |
 | The version of all of these | The Unicode version, and a message | the library | the library | the library |
 
 - **One version answers all of them.** In Python and Go the category is the host's, and the
@@ -270,13 +270,12 @@ have: the port of ltr8-internet waits for it.
 - **`NFKC_Casefold` serves for RFC 5892's own formula**, NFKC of the case fold of NFKC. The two
   change the same code points, but for those `Default_Ignorable_Code_Point` holds, which are
   `DISALLOWED` by the next rule. This was run over every code point of Unicode 15.1.
-- **`golang.org/x/text/unicode/norm` answers that a text of 31 marks in a row is not in NFC**, where
-  UAX #15 says that it is. An A-label holds up to 55 such marks, so a host name with one would be
-  refused for `NOT_NFC` in the Go alone. The library answers whether a text is in NFC by UAX #15, or
-  the Go port of this one gives a wrong answer.
-- **`Bidi_Class` in Go** is in `golang.org/x/text/unicode/bidi`. The owner allowed
-  ltr8-unicode-identifier that module for normalization alone, so whether it answers from there or
-  from a table is for that hub and the owner.
+- **In Go the library answers that a text of 31 marks in a row is not in NFC**, as
+  `golang.org/x/text/unicode/norm` does, where UAX #15 says that it is. Its hub records that in its
+  `docs/differences.md`, More than 30 marks in a row, until a limit on marks settles it. An A-label
+  holds up to 55 such marks, so the Go port of this library would refuse such a host name for
+  `NOT_NFC`, and no other port would. That is open: the port answers by UAX #15 in another way, or
+  the difference is an entry of [`differences.md`](differences.md).
 - **`Bidi_Class` of a code point that is unassigned is not asked**: a label that holds one is
   refused before.
 - What RFC 5892 fixes is no table of Unicode, and is here: its Exceptions, the three blocks of
