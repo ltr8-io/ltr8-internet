@@ -153,7 +153,7 @@ def written(fmt: str, value) -> str | None:
         return "-".join(f"{b:02X}" for b in value)
     if fmt == "punycode":
         text, other = pc.write(value), pc.independent_encode(value)
-        assert text == (other if len(other) <= 59 else None), value
+        assert text == (other if len(other) <= 256 else None), value
         return text
     if fmt == "host-port":
         return hp.written_host_port(value)
@@ -864,12 +864,12 @@ def rfc3492(w: Writer) -> None:
             w.read(cases, f, f"{sample}.lower", "host-name", f"{u_label.lower()}.example")
 
 
-# Texts whose Punycode is of 59 octets and of 60: ASCII, which takes a `-` after it; one character
-# repeated, which takes one digit each; the two together; and three scripts' characters.
+# Texts whose Punycode is of 256 octets and of 257: ASCII, which takes a `-` after it; one character
+# repeated, which takes one digit each; the two together; and others beyond ASCII.
 WRITTEN_LENGTHS = [
-    (59, "a" * 58), (60, "a" * 59), (59, "\x80" * 59), (60, "\x80" * 60),
-    (59, "a" * 55 + "\u00fc"), (60, "a" * 56 + "\u00fc"), (59, "\u00fc" + "\u4e00" * 52),
-    (60, "\u00fc" + "\u4e00" * 53), (59, "\U0001f600" * 56), (60, "\U0001f600" * 57),
+    (256, "a" * 255), (257, "a" * 256), (256, "\x80" * 256), (257, "\x80" * 257),
+    (256, "a" * 252 + "\u00fc"), (257, "a" * 253 + "\u00fc"), (256, "\u00fc" + "\u4e00" * 249),
+    (257, "\u00fc" + "\u4e00" * 250), (256, "\U0001f600" * 253), (257, "\U0001f600" * 254),
 ]  # fmt: skip
 
 # A long text, and one each of whose characters an encoder would look for through all of it.
@@ -883,7 +883,7 @@ def punycode(w: Writer) -> None:
         f,
         "Punycode (RFC 3492, IDNA's parameters): section 7.1's samples read and written,"
         " the delimiter, digits and integers in each place, the overflow of section 6.4, and"
-        " the 59 octets an A-label holds.",
+        " the 256 octets the library reads and writes.",
     )
     samples = {**RFC3492, "s": "-> $1.00 <--"}
     for sample, puny in samples.items():
@@ -907,11 +907,11 @@ def punycode(w: Writer) -> None:
     # The last code point within the maxint, and the first past it.
     for last in [pc.MAXINT, pc.MAXINT + 1]:
         w.read(cases, f, "edge", "punycode", pc.encode([last], None))
-    for text in ["a" * 58 + "-", "a" * 59 + "-", "a" * 59, "a" * 60, "a" * 56 + "-" + "ab", "a" * 57 + "-" + "ab",
-                 "a-" + "!" * 57, "a-" + "!" * 58, "9" * 60, "a" + "\u00e9" * 29, "\u00e9" * 30,
-                 "aa" + "\u4e00" * 19, "\u4e00" * 20, "aaa" + "\U0001f600" * 14, "\U0001f600" * 15,
-                 [0x61, 0x61] + [0xD800] * 19, [0xD800] * 20, "a" * LONG, "a" * LONG + "-", "-" * LONG, "9" * LONG,
-                 "\u00e9" * LONG]:  # fmt: skip
+    for text in ["a" * 255 + "-", "a" * 256 + "-", "a" * 256, "a" * 257, "a" * 253 + "-ab", "a" * 254 + "-ab",
+                 "a-" + "!" * 254, "a-" + "!" * 255, "9" * 257, "\u00e9" * 128, "a" + "\u00e9" * 128,
+                 "a" + "\u4e00" * 85, "aa" + "\u4e00" * 85, "\U0001f600" * 64, "a" + "\U0001f600" * 64,
+                 [0x61] + [0xD800] * 85, [0x61, 0x61] + [0xD800] * 85, "a" * LONG, "a" * LONG + "-", "-" * LONG,
+                 "9" * LONG, "\u00e9" * LONG]:  # fmt: skip
         w.read(cases, f, "length", "punycode", text)
     for octets, text in WRITTEN_LENGTHS:
         cps = lc.code_points(text)

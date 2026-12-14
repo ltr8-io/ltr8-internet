@@ -100,9 +100,9 @@ options, why and where a text is refused answered without raising, and a write.
 | Whether RFC 5893's rule applies, and what it refuses | `Idna.hasRightToLeft`, `Idna.bidiViolation` | `idnaHasRightToLeft`, `idnaBidiViolation` |
 | The Unicode version a host name is judged by | | `idnaUnicodeVersion()` |
 
-Punycode read, and Punycode written, has 59 octets at most, what an A-label holds after its `xn--`,
-and no option changes it. A longer text is refused before it is read, and a text whose Punycode
-would be longer is not written. The reason is `TOO_LONG`, where a port gives one.
+Punycode read, and Punycode written, has 256 octets at most, and no option changes it. A longer text
+is refused before it is read, and a text whose Punycode would be longer is not written. The reason
+is `TOO_LONG`, where a port gives one.
 
 ## References and mailboxes: `uri-reference`, `iri-reference`, `mailbox`
 

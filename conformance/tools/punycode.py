@@ -2,8 +2,8 @@
 procedures of sections 6.2 and 6.3: the scan of the format ``punycode``. The integers are held to
 ``MAXINT``, 2^31 - 1, the library's own choice of section 6.4's maxint; ``None`` holds them to
 none, to tell the cases that rest on that choice from the rest. ``read`` and ``write`` hold the
-Punycode to ``LONGEST`` octets, what RFC 1035's 63 of a label leave after ``xn--``. The independent
-reading is Python's ``punycode`` codec.
+Punycode to ``LONGEST`` octets, the library's own limit. The independent reading is Python's
+``punycode`` codec.
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ BASE, TMIN, TMAX, SKEW, DAMP = 36, 1, 26, 38, 700
 INITIAL_BIAS, INITIAL_N = 72, 128
 MAXINT = 2**31 - 1
 DELIMITER = ord("-")
-LONGEST = 59
+LONGEST = 256
 
 
 def adapt(delta: int, points: int, first: bool) -> int:
@@ -145,9 +145,9 @@ def write(cps: list[int]) -> str | None:
 
 def independent_decode(t: list[int]) -> list[int] | None:
     """Python's codec, but where it departs from section 6.2: a text whose only delimiter is its
-    first character consumes no delimiter, and the ``-`` is then no digit. A text of more than 59
+    first character consumes no delimiter, and the ``-`` is then no digit. A text of more than 256
     octets is none."""
-    if len("".join(map(chr, t)).encode("utf-8", "surrogatepass")) > 59:
+    if len("".join(map(chr, t)).encode("utf-8", "surrogatepass")) > 256:
         return None
     if t and t[0] == DELIMITER and DELIMITER not in t[1:]:
         return None
