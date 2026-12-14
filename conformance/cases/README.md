@@ -102,6 +102,10 @@ A case is a JSON object with these keys, in this order:
     names no position. With `value`, the port's writer refuses the value, and `index` is absent: a
     value has no position. The reason is the case's name for why the value is refused, and a
     port's writer refusal need not carry it as data (Judging a case).
+  - beside a `reason` and its `index`, possibly `value`, a text value: the text that the read made
+    of the input and judged in its place, as by normalizing it. The index is then into that text. A
+    case holds it only where this README says that a refusal of the format carries a value, and then
+    exactly where the text made is not the input.
   - `constraint`, a string, the name of the option broken, as `options` names it, which the case
     sets or which has a default; or of a rule this README lists for the format: one its parser
     holds every value to, which no option sets. The port refuses with its constraint refusal,
@@ -150,6 +154,7 @@ first `i` code points. A port whose own index counts another unit, UTF-16 units 
 JavaScript or octets in Go and Rust, converts it before comparing. The conversion is exact: an
 index stands before a character or at the end, never inside one. A port's index that falls
 outside the text, or inside a character, fails the case: the reader never reads it as no index.
+Where a refusal holds a `value`, all of this is of that text in place of the one read.
 
 A length a format judges a text by, a whole number of quanta or a maximum, counts code points too,
 unless this README says otherwise for the format. Most texts are ASCII, where every unit agrees. A
@@ -178,6 +183,9 @@ port's name for each:
 - why and where a text is refused, answered without raising;
 - a write.
 
+In a language that raises nothing, as Go and Rust, the read that raises a refusal is the one that
+returns it as an error. What this contract says of a refusal raised holds of one returned.
+
 A reader asks a case through every one of these its port has. A port that lacks a read of a range
 or a refusal answered without raising skips no case for it, and declares nothing; a port that
 cannot answer a case at all declares a capability (below). The reader holds each answer to the
@@ -185,9 +193,10 @@ case:
 
 - **Refused, with a reason.** The raising read raises the port's syntax refusal for the format,
   whose reason is the case's and whose index is the case's, or has none where the case states
-  none. The refusal answered without raising gives the same. Every other read refuses. A port that
-  gives the format no raising read, only a boolean or an absent value, is held to the verdict
-  alone.
+  none. Where this README says that a refusal of the format carries a value, it has the case's, or
+  none where the case states none. The refusal answered without raising gives the same. Every other
+  read refuses. A port that gives the format no raising read, only a boolean or an absent value, is
+  held to the verdict alone.
 - **Refused, with a constraint.** The raising read raises the port's constraint refusal, naming the
   case's option or rule, and the refusal answered without raising names the same. So does the
   judgement, by the case's options, of the value that the text reads to with every option taken away
@@ -206,12 +215,12 @@ case:
   alone: it is the port's own error, which need not carry the reason as data, and the reader fails
   the case only where the value is written.
 
-What a read's refusal carries, by this contract, is its reason and its index, or its constraint. Its
-message, the text it quotes, the value it refused and its cause are each port's own, and no case
-states them. Raising anything else, a refusal of another type or reason, or any abnormal end, fails
-the case. A case passes when all of this holds. Where this README allows a port another answer, a
-rule that names the port's entry in the hub's `docs/differences.md` and allows that and nothing
-wider, a reader holds the port to the rule.
+What a read's refusal carries, by this contract, is its reason and its index, or its constraint, and
+the value of a format whose refusals carry one. Its message, the text it quotes, any other value it
+refused and its cause are each port's own, and no case states them. Raising anything else, a refusal
+of another type or reason, or any abnormal end, fails the case. A case passes when all of this
+holds. Where this README allows a port another answer, a rule that names the port's entry in the
+hub's `docs/differences.md` and allows that and nothing wider, a reader holds the port to the rule.
 
 ## Capabilities
 
@@ -664,8 +673,8 @@ Options are the library's own surface, which no RFC speaks of; their answers are
 
 | Capability | Cases | A port lacks it where |
 |---|---:|---|
-| `lone_surrogates` | 87 | its string cannot hold a lone surrogate |
-| `NOT_UNICODE` | 5 | its string cannot hold a lone surrogate for the expansion to refuse |
+| `lone_surrogates` | 114 | its string cannot hold a lone surrogate, or is octets |
+| `NOT_UNICODE` | 5 | its string cannot hold a lone surrogate for the expansion to refuse, or is octets |
 | `TOO_LONG` | 8 | its value cannot hold a text the writer refuses for it |
 | `PREFIX_OF_COMPOSITE` | 20 | its variables cannot hold a list or map under a prefix |
 | `other_family_network` | 14 | its types make a network of the other family unwritable in an option |
@@ -701,6 +710,7 @@ one holding none for `ipv6` or `cidr6-network`.
 | [`eui`](eui.json) | 225 | RFC 9542's identifiers, each character in each place, every length | RFC 9542 section 1.1 |
 | [`eui-written`](eui-written.json) | 14 | EUIs written from their octets, an octet of a zero high digit among them, and lower case read and written in upper | RFC 9542 section 1.1 |
 | [`host`](host.json) | 69 | Each form of a host and its refusals | RFC 3987 section 2.2's `ihost`; this README |
+| [`host-patterns`](host-patterns.json) | 521 | Texts that a host's own functions take and the grammar does not, or refuse and it does not: digits and letters of other scripts, a sign or an underscore in a number, `inet_aton`'s forms, a line's end, letters that fold to ASCII's, lone surrogates in a host, an IPv4-mapped address inside a network, and more than 30 marks on a letter | as each case's format; UAX #15 for the marks; this README, The options |
 | [`host-port`](host-port.json) | 96 | Each form of a host with a port, an empty one and none, leading zeros, a name's length, and each fault, the delimiters first | RFC 3986 sections 3.2.2 and 3.2.3; this README |
 | [`host-port-options`](host-port-options.json) | 186 | `allow_idn`, `allow_no_port`, `min_port` and `max_port`, alone and together, and refused | this README |
 | [`host-name-idna`](host-name-idna.json) | 361 | U-labels and A-labels, each check of RFC 5891 section 5.4 and the order of them, RFC 5892's properties and contexts, the Bidi rule, a label's length | RFC 5891, RFC 5892, RFC 5893, RFC 3492 |
@@ -725,7 +735,7 @@ one holding none for `ipv6` or `cidr6-network`.
 | [`uri-template-expansion`](uri-template-expansion.json) | 376 | Each operator over each kind of value, exploded and not, prefixes, percent-encoding, undefined variables, a lone surrogate either side of a prefix's cut, and refusals | RFC 6570 sections 2.3, 2.4 and 3.2; The choices |
 | [`uri-template-options`](uri-template-options.json) | 92 | `max_level` at each level, after the grammar, and refused | RFC 6570 section 1.2; this README |
 | [`uritemplate-test`](uritemplate-test.json) | 145 | uritemplate-test's extended and negative cases, converted | uritemplate-test, below; RFC 6570; The choices |
-| Total | 5,753 | | |
+| Total | 6,274 | | |
 
 Every verdict and every value in the suite is computed twice, by `../tools/write_cases.py`'s
 scans, written from this README, and by an independent reading that shares no code with them:
