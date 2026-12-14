@@ -34,7 +34,7 @@ DEFAULT_IGNORABLE = [(0x00AD, 0x00AD), (0x034F, 0x034F), (0x061C, 0x061C), (0x11
                      (0x2060, 0x206F), (0x3164, 0x3164), (0xFE00, 0xFE0F), (0xFEFF, 0xFEFF),
                      (0xFFA0, 0xFFA0), (0xFFF0, 0xFFF8), (0x1BCA0, 0x1BCA3), (0x1D173, 0x1D17A),
                      (0xE0000, 0xE0FFF)]  # fmt: skip
-# RFC 5892 section 2.8's blocks, and section 2.9's conjoining jamo (Hangul_Syllable_Type L, V, T).
+# RFC 5892 section 2.4's blocks, and section 2.9's conjoining jamo (Hangul_Syllable_Type L, V, T).
 IGNORABLE_BLOCKS = [(0x20D0, 0x20FF), (0x1D100, 0x1D1FF), (0x1D200, 0x1D24F)]
 OLD_HANGUL_JAMO = [(0x1100, 0x11FF), (0xA960, 0xA97C), (0xD7B0, 0xD7C6), (0xD7CB, 0xD7FB)]
 # Script and Joining_Type for the code points the suite's contextual cases use.

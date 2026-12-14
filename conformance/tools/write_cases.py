@@ -385,7 +385,7 @@ def families() -> tuple[list[lc.Family], list[lc.Family]]:
                  uri_characters, iri_characters, reference_structure, reference_options,
                  module_tables, sampled, rfc6570, uritemplate_test_family, uri_template, uri_template_options,
                  uri_template_expansion, host_port, choice_host_port, host_port_options,
-                 choice_length_limit]:  # fmt: skip
+                 choice_length_limit, host_patterns]:  # fmt: skip
         make(w)
     unused = set(DISPUTED) - w.used
     if unused:
@@ -399,6 +399,95 @@ def families() -> tuple[list[lc.Family], list[lc.Family]]:
         for name, cases in w.disputed.items()
     ]
     return w.families, disputed
+
+
+# What a host's own functions take
+
+
+def host_patterns(w: Writer) -> None:
+    f = "host-patterns"
+    cases = w.family(
+        f,
+        "Texts that a host's own functions take, and the grammar does not, or refuse, and it does"
+        " not: digits and letters of other scripts, a sign or an underscore in a number, a line's"
+        " end, letters that fold to ASCII's, lone surrogates in a host, and many marks on a letter.",
+    )
+    plain = {
+        "ipv4": "192.0.2.15", "ipv6": "2001:db8::7:192.0.2.1", "cidr4": "10.1.0.0/16", "cidr6": "2001:db8::/32",
+        "eui48": "00-00-5E-00-53-01", "eui64": "02-00-5E-10-00-00-00-01", "host": "192.0.2.15",
+        "host-port": "example.com:8080", "uri-reference": "a1://u@h4:80/%41?q#f", "iri-reference": "a1://u@h4:80/%41?q#f",
+        "uri-template": "%41{+v1:23}", "mailbox": "a1@b2.example", "punycode": "egbpdaj6bu4bxfgehfvwxn",
+        "host-name": "a1.example",
+    }  # fmt: skip
+    # An Arabic, a fullwidth and a superscript digit in the place of each digit.
+    for fmt, text in plain.items():
+        for i, c in enumerate(text):
+            if c.isdigit():
+                for d in "\u0661\uff11\u00b9":
+                    w.read(cases, f, "digit", fmt, text[:i] + d + text[i + 1 :])
+    for fmt, text in [("ipv6", "\uff21::1"), ("eui48", "00-00-5\uff25-00-53-01"), ("uri-reference", "%4\uff21"),
+                      ("iri-reference", "%4\uff21"), ("uri-template", "%4\uff21"), ("uri-template", "{%4\uff21}")]:  # fmt: skip
+        w.read(cases, f, "digit", fmt, text)
+    # What a reading of a number takes beside its digits.
+    for n in ["+1", "-1", " 1", "1 ", "1_0", "0x1", "1e1"]:
+        for fmt, text in [("ipv4", f"10.{n}.0.1"), ("ipv6", f"2001:{n}::"), ("cidr4", f"10.0.0.0/{n}"), ("cidr6", f"::/{n}"),
+                          ("host-port", f"example.com:{n}"), ("uri-reference", f"//h:{n}"), ("uri-template", f"{{v:{n}}}")]:  # fmt: skip
+            w.read(cases, f, "number", fmt, text)
+    for n in ["+1", "-1", " 1", "1 ", "1_", "0x"]:
+        w.read(cases, f, "number", "eui48", f"00-{n}-5E-00-53-01")
+        w.read(cases, f, "number", "uri-reference", f"%{n}")
+        w.read(cases, f, "number", "uri-template", f"%{n}")
+    # The forms of inet_aton, of an IPv4 address and of a host.
+    for text in [
+        "127.1",
+        "127.0.1",
+        "2130706433",
+        "0177.0.0.1",
+        "0x7f.0.0.1",
+        "0x7f000001",
+        "127.0.0.1.",
+    ]:
+        w.read(cases, f, "aton", "ipv4", text)
+        w.read(cases, f, "aton", "host", text)
+    for fmt, text in plain.items():
+        for t in (text + "\n", text + "\r\n", "\n" + text, text + "\x00"):
+            w.read(cases, f, "line-end", fmt, t)
+    # A long s, a Kelvin sign and a dotted I, each an ASCII letter to a fold that goes beyond ASCII.
+    for c in "\u017f\u212a\u0130":
+        for fmt, text in [("host-name", f"{c}.example"), ("host", f"a{c}"), ("host-port", f"{c}:80"),
+                          ("uri-reference", f"{c}:a"), ("iri-reference", f"{c}:a"), ("iri-reference", f"a{c}://h"),
+                          ("uri-template", f"{{{c}}}"), ("mailbox", f"{c}@b"), ("mailbox", f"a@{c}"),
+                          ("punycode", f"a-{c}")]:  # fmt: skip
+            w.read(cases, f, "folded", fmt, text)
+    for schemes, text in [(["\u017f"], "s:a"), (["\u212a"], "k:a"), (["k"], "K:a"), (["K"], "k:a"), (["http", "HTTP"], "http:a"),
+                          (["http", "HTTP", "http"], "https:a")]:  # fmt: skip
+        w.read(cases, f, "schemes", "uri-reference", text, {"schemes": schemes})
+        w.read(cases, f, "schemes", "iri-reference", text, {"schemes": schemes})
+    for fmt, network, text in [("ipv4", "10.0.0.0/8", "10.1.1.1"), ("ipv6", "::ffff:10.0.0.0/104", "::ffff:10.1.1.1"),
+                               ("ipv6", "::/0", "::ffff:10.1.1.1"), ("ipv6", "::ffff:0:0/96", "::10.1.1.1")]:  # fmt: skip
+        w.read(cases, f, "within", fmt, text, {"within": [network]})
+        w.read(cases, f, "within", fmt, text, {"within": [network, network]})
+        w.read(cases, f, "within", fmt, text, {"excluding": [network, network]})
+    for text in ["\ud800", "a\ud800", "\udc00a", "a.\udfff", "\u00e9\udbff", "-\ud800", "\ud800-", "ab--\ud800",
+                 "xn--a\ud800"]:  # fmt: skip
+        w.read(cases, f, "surrogate", "host-name", text + ".example")
+        w.read(cases, f, "surrogate", "host", text)
+        w.read(cases, f, "surrogate", "host-port", text + ":80")
+    # UAX #15's Stream-Safe form has 30 marks at most in a row, and NFC any number.
+    for base in "x\u0915":
+        for n in (29, 30, 31, 32, 52, 55, 56):
+            w.read(cases, f, "marks", "host-name", base + "\u0301" * n + ".example")
+        w.read(cases, f, "marks", "host-name", base + "\u0301" * 31 + "\u0323.example")
+        w.read(
+            cases,
+            f,
+            "marks",
+            "host-name",
+            "xn--" + names.punycode_encode([ord(base)] + [0x301] * 31) + ".example",
+        )
+    # Cherokee, whose capitals are what a case fold gives, where every other script's is a small letter.
+    for text in ["\u13a0\u13a1.example", "\u10a0.example", "\u10d0.example"]:
+        w.read(cases, f, "cherokee", "host-name", text)
 
 
 # Addresses
