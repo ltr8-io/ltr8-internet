@@ -22,8 +22,8 @@ is answered here for every port.
 3. **What judges a host name.** The port takes the properties of Unicode from its language's
    standard library and from ltr8-unicode-identifier, and has no table of its own.
    [`surface.md`](surface.md) lists what is asked and who answers it. The port is
-   written after that library's in its language, and what that one does not answer is an issue at its
-   hub.
+   written after that library's in its language, and what that one does not answer is an issue at
+   its hub.
 4. **How it refuses.** A read refuses with a typed error that carries a stable reason and, but where
    the contract gives none, an index, or the option broken. A language that raises has a typed
    exception, and one that does not returns the error: a `Result` in Rust, an `error` in Go. The
