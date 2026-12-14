@@ -12,7 +12,7 @@ The capabilities each port declares it lacks, which its reader of the conformanc
 | Port | Declares it lacks |
 | --- | --- |
 | Java | none |
-| TypeScript | none |
+| TypeScript | `octets`: every read takes a `string`, and none takes octets |
 
 ## Ones that change an answer
 
