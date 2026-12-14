@@ -431,8 +431,21 @@ not made. What bounds each is this:
   digits.
 - **`ipv4`, `ipv6`, `cidr4`, `cidr6`, their network parsers, `eui48` and `eui64`**: their own form.
 
-`punycode` is bounded by nothing. RFC 3492 reads a text of any length, and an A-label holds at most
-59 octets of it.
+- **`punycode`**: 59 octets of Punycode, what RFC 1035's 63 of a label leave after an A-label's
+  `xn--`. RFC 3492 alone bounds neither side.
+
+What is counted of `punycode` is the Punycode, on both sides, and never the text it stands for:
+
+- **Read**, the octets of the text given, as above, before any character of it is read. One of 60 or
+  more is refused, with `TOO_LONG` at 0.
+- **Written**, the octets of the Punycode the text would give, the `-` after its basic code points
+  among them. One of 60 or more is refused, with `TOO_LONG` and no index. Every code point takes an
+  octet or more, so a text of more than 59 is refused before any of it is encoded. Encoding takes
+  time that grows with the square of the text, and so never sees more than 59 code points.
+
+It is the one length here refused with a reason, and not as a constraint: it is the standards' own,
+no option sets it, and a text past it is the rest of no A-label, as a label past 63 octets is none.
+An A-label and a U-label within a host name are refused as a host name's are, `LABEL_TOO_LONG`.
 
 ## The reasons
 
@@ -553,18 +566,20 @@ path, query, fragment.
 | `PORT` | a port holding other than digits | the first that is not one |
 | `COLON_IN_FIRST_SEGMENT` | no scheme or authority, and a `:` in the first path segment (section 4.2) | the `:` |
 
-**`punycode`**, read from the left: the basic code points, then each integer's digits.
+**`punycode`**, its length first (The length of a text), then read from the left: the basic code
+points, then each integer's digits.
 
 | Reason | What is wrong | `index` |
 |---|---|---|
+| `TOO_LONG` | more than 59 octets | 0 |
 | `NOT_BASIC` | a character beyond ASCII before the last `-` | that character |
 | `DIGIT` | after it, or anywhere with none, a character that is no base-36 digit | that character |
 | `TRUNCATED` | the text ends inside an integer | the text's length |
 | `OVERFLOW` | an integer, or the code point it gives, passes 2^31 - 1 | the integer's first digit |
 | `CODE_POINT` | the code point an integer gives is beyond U+10FFFF or a surrogate | the integer's first digit |
 
-Written, a text is refused with `OVERFLOW`, naming no index, where section 6.3's delta passes
-2^31 - 1. No other text is refused.
+Written, a text whose Punycode has more than 59 octets is refused with `TOO_LONG`, naming no index.
+No other text is refused: within 59 code points section 6.3's delta never passes 2^31 - 1.
 
 **`uri-template`**, read from the left: a literal character, a `%` and two hexadecimal digits, or
 an expression. An expression runs from its `{` to the first `}` after it, which is found before
@@ -650,9 +665,9 @@ Options are the library's own surface, which no RFC speaks of; their answers are
 
 | Capability | Cases | A port lacks it where |
 |---|---:|---|
-| `lone_surrogates` | 85 | its string cannot hold a lone surrogate |
+| `lone_surrogates` | 87 | its string cannot hold a lone surrogate |
 | `NOT_UNICODE` | 5 | its string cannot hold a lone surrogate for the expansion to refuse |
-| `OVERFLOW` | 1 | its value cannot hold a text the writer refuses for it |
+| `TOO_LONG` | 9 | its value cannot hold a text the writer refuses for it |
 | `PREFIX_OF_COMPOSITE` | 20 | its variables cannot hold a list or map under a prefix |
 | `other_family_network` | 14 | its types make a network of the other family unwritable in an option |
 
@@ -664,7 +679,8 @@ one holding none for `ipv6` or `cidr6-network`.
 
 | Choice | Made by | Cases |
 |---|---|---|
-| Punycode's integers held to 2^31 - 1, the maxint RFC 3492 section 6.4 leaves to the implementation | the library | `punycode.text.39`, `punycode.maxint.2`, `punycode.maxint.4` |
+| Punycode's integers held to 2^31 - 1, the maxint RFC 3492 section 6.4 leaves to the implementation | the library | `punycode.text.39`, `punycode.edge.2` |
+| Punycode held to the 59 octets an A-label has for it, where RFC 3492 holds it to none, so that section 7.1's sample H, of 69, is refused | the library | `punycode.rfc3492.h.1`, `punycode.rfc3492.h.value.1`, `punycode.length.2`, `punycode.length.4`, `punycode.length.6`, `punycode.length.18`, `punycode.length.19`, `punycode.length.20`, `punycode.length.value.2`, `punycode.length.value.4`, `punycode.length.value.6`, `punycode.length.value.8`, `punycode.length.value.10`, `punycode.length.value.11`, `punycode.length.value.12`, `punycode.length.value.13` |
 | A surrogate decoded from Punycode refused, where RFC 3492 decodes any code point | the library | `punycode.code-point.2`, `punycode.code-point.4` |
 | A prefix of a defined list or map refused, where RFC 6570 section 2.4.1 says only that a prefix is not applicable to one | the owner's ruling | `uri-template-expansion.prefix-of-composite.1`, `uri-template-expansion.prefix-of-composite.2`, `uri-template-expansion.prefix-of-composite.3`, `uri-template-expansion.prefix-of-composite.4`, `uri-template-expansion.prefix-of-composite.5`, `uri-template-expansion.prefix-of-composite.6`, `uri-template-expansion.prefix-of-composite.7`, `uri-template-expansion.prefix-of-composite.8`, `uri-template-expansion.prefix-of-composite.9`, `uri-template-expansion.prefix-of-composite.10`, `uri-template-expansion.prefix-of-composite.11`, `uri-template-expansion.prefix-of-composite.12`, `uri-template-expansion.prefix-of-composite.13`, `uri-template-expansion.prefix-of-composite.14`, `uri-template-expansion.prefix-of-composite.15`, `uri-template-expansion.prefix-of-composite.16`, `uri-template-expansion.prefix-of-composite.17`, `uri-template-expansion.prefix-of-composite.18`, `uritemplate-test.negative.expansion.1`, `uritemplate-test.negative.expansion.2` |
 
@@ -697,7 +713,7 @@ one holding none for `ipv6` or `cidr6-network`.
 | [`mailbox`](mailbox.json) | 160 | Mailboxes: each character on each side, empty atoms and sides, lengths, the domain as a host name | RFC 5321 sections 4.1.2 and 4.5.3.1, RFC 5322 section 3.2.3, by the owner's ruling |
 | [`mailbox-options`](mailbox-options.json) | 93 | `allow_dot_atom_domain` and `allow_internationalized`, alone and together | RFC 5322 section 3.4.1; RFC 6531 section 3.3 and RFC 6532 section 3.1, by the owner's ruling |
 | [`module-tables`](module-tables.json) | 53 | Texts first stated by one port's own tests, kept as cases; no port is the reference, and each answer is derived here as every other case's | as each case's format |
-| [`punycode`](punycode.json) | 98 | RFC 3492's samples read and written, the delimiter, digits and integers in each place, code points out of range, and the overflow of section 6.4 | RFC 3492 sections 5, 6 and 7.1; The choices |
+| [`punycode`](punycode.json) | 131 | RFC 3492's samples read and written, the delimiter, digits and integers in each place, code points out of range, the overflow of section 6.4, and lengths of 59 octets, 60 and thousands on each side | RFC 3492 sections 5, 6 and 7.1; The choices |
 | [`reference-options`](reference-options.json) | 163 | `schemes`, `allow_relative`, `allow_fragment`, alone, together and empty | this README |
 | [`reference-structure`](reference-structure.json) | 214 | References of every shape and each fault of structure | RFC 3986 sections 3 and 4 |
 | [`rfc3492`](rfc3492.json) | 44 | RFC 3492's sample strings as A-labels and U-labels | RFC 3492 section 7.1; IDNA2008 |
@@ -710,7 +726,7 @@ one holding none for `ipv6` or `cidr6-network`.
 | [`uri-template-expansion`](uri-template-expansion.json) | 376 | Each operator over each kind of value, exploded and not, prefixes, percent-encoding, undefined variables, a lone surrogate either side of a prefix's cut, and refusals | RFC 6570 sections 2.3, 2.4 and 3.2; The choices |
 | [`uri-template-options`](uri-template-options.json) | 92 | `max_level` at each level, after the grammar, and refused | RFC 6570 section 1.2; this README |
 | [`uritemplate-test`](uritemplate-test.json) | 145 | uritemplate-test's extended and negative cases, converted | uritemplate-test, below; RFC 6570; The choices |
-| Total | 5,720 | | |
+| Total | 5,753 | | |
 
 Every verdict and every value in the suite is computed twice, by `../tools/write_cases.py`'s
 scans, written from this README, and by an independent reading that shares no code with them:
