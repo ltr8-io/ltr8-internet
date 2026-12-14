@@ -57,7 +57,33 @@ def key(fmt: str, text, options) -> tuple[str, str, str]:
 
 # A network parser's format reads a text as its network's format does, then holds the value to its
 # rule, zero host bits, and its options.
+# The formats whose text's length is held to options: max_length's default and its greatest.
+LENGTHS = ("min_length", "max_length")
+LIMITS = {
+    "uri-reference": (8192, 65536),
+    "iri-reference": (8192, 65536),
+    "uri-template": (8192, 65536),
+    "mailbox": (1024, 8192),
+}
 NETWORK_PARSERS = {"cidr4-network": "cidr4", "cidr6-network": "cidr6"}
+
+
+def limits(fmt: str, options: dict) -> tuple[int, int] | None:
+    """The default and the greatest max_length, or None where the text has no limit of the library's:
+    a mailbox whose domain is a host name is bounded by its standards."""
+    if fmt == "mailbox" and not options.get("allow_dot_atom_domain"):
+        return None
+    return LIMITS.get(fmt)
+
+
+def length_refusal(fmt: str, options: dict, t: list[int]) -> str | None:
+    limit = limits(fmt, options)
+    if limit is None:
+        return None
+    octets = len("".join(map(chr, t)).encode("utf-8", "surrogatepass"))
+    if octets < options.get("min_length", 0):
+        return "min_length"
+    return "max_length" if octets > options.get("max_length", limit[0]) else None
 
 
 def scan(fmt: str, t: list[int], options: dict):
@@ -191,6 +217,15 @@ def builds(fmt: str, options: dict) -> bool:
     # A list that admits what it holds admits nothing when empty; excluding nothing builds.
     if options.get("within") == [] or options.get("schemes") == []:
         return False
+    limit = limits(fmt, options)
+    if limit is None and any(name in options for name in LENGTHS):
+        return False
+    if limit is not None:
+        # The empty text is a reference and a template, and no mailbox.
+        shortest = 1 if fmt == "mailbox" else 0
+        least = options.get("min_length", 0)
+        if least < 0 or not max(least, shortest) <= options.get("max_length", limit[0]) <= limit[1]:
+            return False
     family = 4 if fmt in ("ipv4", "cidr4") else 6
     for name in ("within", "excluding"):
         for text in options.get(name, []):
@@ -256,7 +291,12 @@ class Writer:
             assert builds(reads, options), (fmt, options)
             case["options"] = options
         case["input"] = lc.text(text)
-        if value is None:
+        length = length_refusal(reads, options or {}, t)
+        if length and family != "choice-length-limit":
+            raise SystemExit(f"{fmt} {text!r}: of a length refused, in a family not of it")
+        if length:
+            case["refused"] = {"constraint": length}
+        elif value is None:
             case["refused"] = {"reason": answer[1]}
             if answer[2] is not None:
                 case["refused"]["index"] = answer[2]
@@ -345,7 +385,8 @@ def families() -> tuple[list[lc.Family], list[lc.Family]]:
                  punycode, choice_host_name, host, choice_host, mailbox, mailbox_options, choice_mailbox, rfc3986, rfc3987,
                  uri_characters, iri_characters, reference_structure, reference_options,
                  module_tables, sampled, rfc6570, uritemplate_test_family, uri_template, uri_template_options,
-                 uri_template_expansion, host_port, choice_host_port, host_port_options]:  # fmt: skip
+                 uri_template_expansion, host_port, choice_host_port, host_port_options,
+                 choice_length_limit]:  # fmt: skip
         make(w)
     unused = set(DISPUTED) - w.used
     if unused:
@@ -617,6 +658,14 @@ def cidr_options(w: Writer) -> None:
         for opts in [{"excluding": []}, {"within": [mine], "excluding": []}]:
             for text in [mine, outside]:
                 w.read(cases, f, f"{fmt}.empty", f"{fmt}-network", text, opts)
+    # Each rule and option broken with the next one after it.
+    for fmt, mine, other, bits in [("cidr4", "10.0.0.0/24", "192.0.2.0/24", "10.0.0.1/24"),
+                                   ("cidr6", "2001:db8::/48", "fe80::/10", "2001:db8::1/48")]:  # fmt: skip
+        for text, opts in [(bits, {"min_prefix": 99 if fmt == "cidr6" else 25}), (mine, {"max_prefix": 8, "within": [other]}),
+                           (mine, {"min_prefix": 99 if fmt == "cidr6" else 25, "within": [other]}),
+                           (mine, {"within": [other], "excluding": [mine]}),
+                           (mine, {"max_prefix": 8, "excluding": [mine]})]:  # fmt: skip
+            w.read(cases, f, f"{fmt}.order", f"{fmt}-network", text, opts)
 
 
 def eui(w: Writer) -> None:
@@ -764,6 +813,28 @@ def host_name_idna(w: Writer) -> None:
         w.read(cases, f, "u-label-length", "host-name", "a" * n + "\u00e9.example")
     for n in [60, 61, 62]:
         w.read(cases, f, "a-label-length", "host-name", "a" * n + "\U00020000.example")
+    # The third and fourth characters, and not UTF-16 units, where the first is beyond U+FFFF.
+    for text in ["\U00020bb7a--b", "\U00020bb7--a", "xn--a--b-zy06c", "xn----a-1m15b", "\U00020bb7---",
+                 "\U00020bb7--", "\U00020bb7\U00020bb7--a", "\U00020bb7a\U00020bb7--"]:  # fmt: skip
+        w.read(cases, f, "hyphens-wide", "host-name", text + ".example")
+    # A U-label's checks in their order, each text breaking two.
+    for text in ["e\u0301\u0378", "-\u0378", "-e\u0301", "ab--e\u0301", "\u0340a", "\u0301-",
+                 "\u0301b--\u00e9", "\u0301\u0378", "\u00e9---", "-\u00e9--a"]:  # fmt: skip
+        w.read(cases, f, "order", "host-name", text + ".example")
+    # A `-` that is first and alone in the Punycode is a digit there, and none.
+    for rest in ["-abc", "-a", "-", "--", "-bcher-kva", "-9999999"]:
+        w.read(cases, f, "delimiter", "host-name", f"xn--{rest}.example")
+    # A label too long by its size is refused for that before its characters are judged, at 63
+    # characters of ASCII and at 59 with one beyond it, whose A-label is past 63 octets.
+    for text in ["$" * 63, "$" * 64, "-" * 63, "-" * 64, "ab--" + "a" * 59, "ab--" + "a" * 60,
+                 "xn--" + "$" * 59, "xn--" + "$" * 60, "xn--" + "9" * 59, "xn--" + "9" * 60,
+                 "\u4e2d" * 59, "\u4e2d" * 60, "\U0001f600" * 59, "\U0001f600" * 60, "-" * 58 + "\u00e9",
+                 "-" * 59 + "\u00e9", "\u30fb" * 59, "\u30fb" * 60, "e\u0301" * 29, "e\u0301" * 30,
+                 "$" * 58 + "\U00020bb7", "$" * 59 + "\U00020bb7"]:  # fmt: skip
+        w.read(cases, f, "too-long-first", "host-name", text + ".example")
+    for fmt, text in [("host-name", "\U00020bb7." + "\U0001f600" * 60), ("host", "\U00020bb7." + "$" * 64),
+                      ("host-port", "\U00020bb7." + "\u4e2d" * 60 + ":80"), ("mailbox", "a@b." + "$" * 64)]:  # fmt: skip
+        w.read(cases, f, f"too-long-first.{fmt}", fmt, text)
 
 
 # RFC 3492 section 7.1's samples, the Punycode as the RFC writes it.
@@ -1429,6 +1500,10 @@ def host_port(w: Writer) -> None:
         name = ".".join(["a" * 63] * 3 + ["a" * (total - 3 * 64)])
         for port in ["", ":80"]:
             w.read(cases, f, "name-length", "host-port", name + port)
+    # An index past a character beyond U+FFFF.
+    for text in ["\U00020bb7.example:8a", "\U00020bb7.example:65536", "\U00020bb7.example:80:90",
+                 "\U00020bb7.ex_mple:80", "\U0001f600[::1]:80:"]:  # fmt: skip
+        w.read(cases, f, "wide-index", "host-port", text)
 
 
 def choice_host_port(w: Writer) -> None:
@@ -1465,6 +1540,91 @@ def host_port_options(w: Writer) -> None:
     for opts in [{"min_port": -1}, {"min_port": 65536}, {"max_port": -1}, {"max_port": 65536},
                  {"min_port": 8080, "max_port": 1024}, {"min_port": 1, "max_port": 0}]:  # fmt: skip
         w.refuse_options(cases, f, "refused", "host-port", opts)
+
+
+def choice_length_limit(w: Writer) -> None:
+    f = "choice-length-limit"
+    cases = w.family(
+        f,
+        "References, URI Templates and mailboxes of any dot-atom domain at the length limit and past"
+        " it, by default, set lower, set higher and to its upper bound, and below and at a least"
+        " length, of the format and not, in ASCII and beyond it, a length being the octets of UTF-8;"
+        " and lengths that admit nothing.",
+    )
+    wide = ["\u00e9", "\u20ac", "\U0001f600", "\ud800", "\udc00"]
+    # A text's beginning, the character that goes on, and one no text of the format holds.
+    formats = {"uri-reference": ("s:/", "a", "<"), "iri-reference": ("s:/", "a", "<"),
+               "uri-template": ("{a}", "b", "<"), "mailbox": ("a@", "b", "<")}  # fmt: skip
+    for fmt, (n, greatest) in LIMITS.items():
+        start, more, bad = formats[fmt]
+        base = {"allow_dot_atom_domain": True} if fmt == "mailbox" else {}
+        if fmt == "mailbox":
+            wider = {**base, "allow_internationalized": True}
+
+        def sized(octets: int, character: str = "", count: int = 8, start=start, more=more) -> str:
+            """A text of so many octets, its last characters ``count`` of ``character``."""
+            end = character * count
+            size = len(end.encode("utf-8", "surrogatepass"))
+            return start + more * (octets - len(start) - size) + end
+
+        def add(group: str, text: str, options: dict, fmt: str = fmt) -> None:
+            w.read(cases, f, f"{fmt}.{group}", fmt, text, options)
+
+        for octets in (n, n + 1):
+            add("default", sized(octets), base)
+            for character in wide:
+                add("default", sized(octets, character, 200), base)
+            # Not of the format as well, and refused for its length first.
+            add("malformed", sized(octets - 1) + bad, base)
+            add("malformed", bad * octets, base)
+        for octets in (greatest, greatest + 1):
+            add("upper-bound", sized(octets), {**base, "max_length": greatest})
+            add("upper-bound", sized(octets, "\u20ac"), {**base, "max_length": greatest})
+        add("upper-bound", sized(n + 1), {**base, "max_length": n + 1})
+        for octets in (19, 20, 21):
+            for character in ["", *wide]:
+                options = {**base, "min_length": 20, "max_length": 20}
+                add("set", sized(octets, character, 3), options)
+        for options, octets in [({"min_length": 20}, 19), ({"min_length": 20}, 20), ({"max_length": 20}, 20),
+                                ({"max_length": 20}, 21), ({"min_length": 20}, n + 1), ({"min_length": n}, n)]:  # fmt: skip
+            add("set", sized(octets), {**base, **options})
+        for options, text in [({"min_length": 0}, ""), ({"min_length": 1}, ""), ({"max_length": 1}, ""),
+                              ({"max_length": 2}, "abc"), ({"max_length": 3}, "a@b"), ({"max_length": 2}, "a@b")]:  # fmt: skip
+            add("shortest", text, {**base, **options})
+        if fmt == "mailbox":
+            for octets in (n, n + 1):
+                for character in wide:
+                    add("internationalized", sized(octets, character, 200), wider)
+            for octets in (19, 20, 21):
+                for character in wide:
+                    add(
+                        "internationalized",
+                        sized(octets, character, 3),
+                        {**wider, "min_length": 20, "max_length": 20},
+                    )
+        else:
+            for text, options in [("", {"max_length": 0}), ("a", {"max_length": 0}),
+                                  ("", {"min_length": 0, "max_length": 0})]:  # fmt: skip
+                add("shortest", text, options)
+        for options in [{"min_length": -1}, {"max_length": -1}, {"max_length": greatest + 1},
+                        {"min_length": 3, "max_length": 2}, {"min_length": n + 1},
+                        {"min_length": greatest + 1, "max_length": greatest + 1}]:  # fmt: skip
+            w.refuse_options(cases, f, f"{fmt}.refused", fmt, {**base, **options})
+    for options in [{"max_length": 0}, {"min_length": 0, "max_length": 0}]:
+        w.refuse_options(
+            cases, f, "mailbox.refused", "mailbox", {"allow_dot_atom_domain": True, **options}
+        )
+    # A mailbox whose domain is a host name is bounded by its standards, and takes neither option.
+    for options in [{"max_length": 100}, {"min_length": 1}, {"allow_dot_atom_domain": False, "max_length": 100},
+                    {"allow_internationalized": True, "max_length": 1024}]:  # fmt: skip
+        w.refuse_options(cases, f, "mailbox.standard", "mailbox", options)
+    # The length is judged before the form, and the form before every other option.
+    for text in ["s:/aaa#f", "s:/aaa#", "s:/a<", "a#f", "s:/aaaa#f"]:
+        options = {"min_length": 5, "max_length": 8, "schemes": ["t"], "allow_fragment": False}
+        w.read(cases, f, "uri-reference.first", "uri-reference", text, options)
+    for text in ["{+a}{a:1}", "{+a}{a:1", "{+a}a", "{+a}{a:10}"]:
+        options = {"min_length": 8, "max_length": 9, "max_level": 1}
+        w.read(cases, f, "uri-template.first", "uri-template", text, options)
 
 
 if __name__ == "__main__":
