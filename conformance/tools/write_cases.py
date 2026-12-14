@@ -76,11 +76,11 @@ def limits(fmt: str, options: dict) -> tuple[int, int] | None:
     return LIMITS.get(fmt)
 
 
-def length_refusal(fmt: str, options: dict, t: list[int]) -> str | None:
+def length_refusal(fmt: str, options: dict, octets: int) -> str | None:
+    """The option that a text of ``octets`` octets breaks."""
     limit = limits(fmt, options)
     if limit is None:
         return None
-    octets = len("".join(map(chr, t)).encode("utf-8", "surrogatepass"))
     if octets < options.get("min_length", 0):
         return "min_length"
     return "max_length" if octets > options.get("max_length", limit[0]) else None
@@ -268,7 +268,11 @@ class Writer:
         self.counters[k] = self.counters.get(k, 0) + 1
         return f"{k}.{self.counters[k]}"
 
-    def read(self, cases, family: str, group: str, fmt: str, text, options=None) -> dict:
+    def read(
+        self, cases, family: str, group: str, fmt: str, text, options=None, octets=None
+    ) -> dict:
+        """A case of ``text``, whose length is that of its UTF-8, a lone surrogate counting three,
+        or the number of ``octets`` it stands for."""
         reads = NETWORK_PARSERS.get(fmt, fmt)
         t = lc.code_points(text)
         answer = scan(reads, t, options or {})
@@ -291,7 +295,8 @@ class Writer:
             assert builds(reads, options), (fmt, options)
             case["options"] = options
         case["input"] = lc.text(text)
-        length = length_refusal(reads, options or {}, t)
+        encoded = octets or "".join(map(chr, t)).encode("utf-8", "surrogatepass")
+        length = length_refusal(reads, options or {}, len(encoded))
         if length and family != "choice-length-limit":
             raise SystemExit(f"{fmt} {text!r}: of a length refused, in a family not of it")
         if length:
@@ -321,7 +326,7 @@ class Writer:
         """Octets that are no UTF-8. An octet of no character is read as a lone surrogate, which no
         format admits, and an index is turned into the octet it stands at."""
         text = octets.decode("utf-8", "surrogateescape")
-        case = self.read([], family, group, fmt, text, options)
+        case = self.read([], family, group, fmt, text, options, octets)
         assert "accepted" not in case, (fmt, octets)
         del case["input"]
         if "index" in case["refused"]:
@@ -552,6 +557,94 @@ def octets(w: Writer) -> None:
         w.read_octets(
             cases, f, "label", "host-name", ("\u00e9" * (n - 3)).encode() + b"\xed\xa0\x80"
         )
+    octets_in_place(w, cases)
+    octets_in_labels(w, cases)
+
+
+def octets_in_place(w: Writer, cases: list[dict]) -> None:
+    """An octet that continues nothing before each octet of a text of each format and at its end, and
+    beside a whole character beyond ASCII, whose octets an index counts."""
+    f = "octets"
+    texts = {
+        "ipv4": "192.0.2.7", "ipv6": "1::a:1.2.3.4", "cidr4": "10.0.0.0/9", "cidr6": "a::/16",
+        "cidr4-network": "10.0.0.0/8", "cidr6-network": "a::/16", "eui48": "00-00-5E-00-53-01",
+        "eui64": "02-00-5E-10-00-00-00-01", "host-name": "b\u00fc.ex-a.de", "host": "b\u00fc.ex-a.de",
+        "host-port": "b\u00fc.de:80", "mailbox": "a.b@ex-a.de", "uri-reference": "s://u@h:8/p%41?q#f",
+        "iri-reference": "s://u@h:8/\u00e9%41?\ue000#\U0001f600",
+    }  # fmt: skip
+    wholes = [c.encode() for c in ("\u00e9", "\U0001f600")]
+    # A text's octets one at a time, the stray one in front of each and last.
+    for fmt, text in texts.items():
+        t = text.encode()
+        for at in range(len(t) + 1):
+            w.read_octets(cases, f, f"{fmt}.added", fmt, t[:at] + b"\xbf" + t[at:])
+        for bad in (b"\x80", b"\xbf" * 4, b"\xc3\xc3"):
+            w.read_octets(cases, f, f"{fmt}.alone", fmt, bad)
+        for bad in (b"\xc3", b"\xff", b"\xe2\x82", b"\xf0\x9f\x98"):
+            w.read_octets(cases, f, f"{fmt}.end", fmt, t + bad)
+        for whole in wholes:
+            for octets in (whole + b"\xbf" + t, b"\xbf" + whole + t, t + whole + b"\xbf", t + b"\xbf" + whole,
+                           t[:1] + whole + b"\xff" + t[1:]):  # fmt: skip
+                w.read_octets(cases, f, f"{fmt}.whole", fmt, octets)
+    # The bracketed and the bare address, a port beside an octet of none, and no text but one.
+    for fmt in ("host", "host-port"):
+        for octets in (b"[::1]\xbf", b"[\xbf::1]", b"\xbf[::1]", b"[::1\xbf", b"[\xbf]", b"::1\xbf", b"1.2.3.4\xbf",
+                       b"1.2.3\xbf", b"a%\xbf", b"\xbf%", b"\xbf.", b"\xbf..a", b".\xbf", b"_\xbf", b"\xbf_", b"-\xbf",
+                       b"\xbf-", b"xn--\xbf", b"a:\xbf", b":\xbf", b"a:80\xbf", b"a:99999\xbf", b"a\xbf:x"):  # fmt: skip
+            w.read_octets(cases, f, f"{fmt}.order", fmt, octets)
+    international = {"allow_internationalized": True}
+    dot_atom = {"allow_dot_atom_domain": True}
+    for options in (None, international, dot_atom, {**dot_atom, **international}):
+        for octets in (b"\xbf@a", b"@\xbf", b"a@\xbf", b"a\xbf", b"a@b@\xbf", b"a@b\xbf@", b"a..\xbf@b", b"a.\xbf@b",
+                       b"a@-\xbf", b"a" * 64 + b"\xbf@b", b"a" * 65 + b"@\xbf", b"\xbf" * 65 + b"@a",
+                       "\u00e9@\u00e9".encode() + b"\xbf", "\u00e9".encode() * 32 + b"\xbf@b"):  # fmt: skip
+            w.read_octets(cases, f, "mailbox.order", "mailbox", octets, options)
+    for fmt in ("uri-reference", "iri-reference"):
+        for octets in (b"s:\xbf", b"\xbf:", b"//\xbf", b"//h:\xbf", b"//h:8\xbf", b"//[::1\xbf]", b"//[::1]\xbf", b"//[v1.\xbf]",
+                       b"//[\xbf", b"/%\xbf", b"/%4\xbf", b"/%4\xbf%", b"/%\xbf%", b"/<\xbf", b"/\xbf<", b"?\xbf", b"#\xbf",
+                       b"#a#\xbf", "/\u00e9?\u00e9#\u00e9".encode() + b"\xbf"):  # fmt: skip
+            w.read_octets(cases, f, f"{fmt}.order", fmt, octets)
+    # The text is judged before an option of its value.
+    for fmt, octets, options in [
+        ("ipv4", b"192.0.2.1\xbf", {"within": ["10.0.0.0/8"]}), ("ipv6", b"::1\xbf", {"excluding": ["::/0"]}),
+        ("cidr4-network", b"10.0.0.1/8\xbf", {"min_prefix": 9}), ("cidr6-network", b"a::1/16\xbf", {"max_prefix": 8}),
+        ("host-name", "\u00fc".encode() + b"\xbf", {"allow_idn": False}),
+        ("uri-reference", b"a\xbf", {"allow_relative": False}), ("iri-reference", b"s:a#\xbf", {"allow_fragment": False}),
+        ("host-port", b"a:80\xbf", {"max_port": 1}), ("host-port", b"a\xbf", {"allow_no_port": False}),
+    ]:  # fmt: skip
+        w.read_octets(cases, f, f"{fmt}.options", fmt, octets, options)
+
+
+def octets_in_labels(w: Writer, cases: list[dict]) -> None:
+    """Labels about the 59 characters that one beyond ASCII may hold, and the 63 of any: an octet of
+    no character counts as one wherever it stands, and a whole character as one, of any size."""
+    f = "octets"
+    e_acute, grinning = "\u00e9".encode(), "\U0001f600".encode()
+    labels = []
+    for n in (59, 60):
+        labels += [b"a" * (n - 1) + b"\xbf", b"\xbf" + b"a" * (n - 1), b"a" * 30 + b"\xbf" + b"a" * (n - 31),
+                   b"a" * (n - 1) + b"\xff", b"a" * (n - 1) + b"\xc3", b"a" * (n - 2) + b"\xe2\x82",
+                   b"a" * (n - 3) + b"\xf0\x9f\x98", b"a" * (n - 4) + b"\xf4\x90\x80\x80", b"a" * (n - 2) + e_acute + b"\xbf",
+                   b"a" * (n - 2) + grinning + b"\xbf", e_acute * (n - 1) + b"\xbf", grinning * (n - 1) + b"\xbf",
+                   b"\xff" * n, b"xn--" + b"a" * (n - 5) + b"\xbf"]  # fmt: skip
+    labels += [b"a" * n + b"\xbf" for n in (61, 62, 63, 64)] + [
+        b"a" * 63 + b".\xbf",
+        b"a" * 64 + b".\xbf",
+    ]
+    for label in labels:
+        w.read_octets(cases, f, "labels", "host-name", label)
+        w.read_octets(cases, f, "labels", "host-name", "\u00fc.".encode() + label + b".de")
+        w.read_octets(cases, f, "labels", "host-port", label + b":80")
+        w.read_octets(
+            cases, f, "labels", "mailbox", b"a@" + label, {"allow_internationalized": True}
+        )
+    # A name past 253 octets is refused for that after its labels, so never where one holds an octet
+    # of no character.
+    for count in (249, 250, 251, 252, 253, 260):
+        name = (b"a" * 49 + b".") * (count // 50)
+        name += b"a" * (count - len(name))
+        w.read_octets(cases, f, "name", "host-name", name + b"\xbf")
+        w.read_octets(cases, f, "name", "host-name", b"\xbf." + name)
 
 
 # Addresses
@@ -1795,6 +1888,19 @@ def choice_length_limit(w: Writer) -> None:
     for text in ["{+a}{a:1}", "{+a}{a:1", "{+a}a", "{+a}{a:10}"]:
         options = {"min_length": 8, "max_length": 9, "max_level": 1}
         w.read(cases, f, "uri-template.first", "uri-template", text, options)
+    # Octets that are no UTF-8, each of them one of the length, whether or not it begins a character.
+    e_acute = "\u00e9".encode()
+    for fmt, start in [("uri-reference", b"s:/"), ("iri-reference", b"s:/"), ("mailbox", b"a@")]:
+        base = {"allow_dot_atom_domain": True} if fmt == "mailbox" else {}
+        n = LIMITS[fmt][0]
+        for count in (n, n + 1):
+            for text in [start.ljust(count - 1, b"a") + b"\xbf", b"\xbf" * count]:
+                w.read_octets(cases, f, f"{fmt}.octets", fmt, text, base)
+        for count in (19, 20, 21):
+            options = {**base, "min_length": 20, "max_length": 20}
+            for text in [start.ljust(count - 1, b"a") + b"\xbf", start.ljust(count - 3, b"a") + e_acute + b"\xbf",
+                         b"\xbf" * count, b"\xff" * count]:  # fmt: skip
+                w.read_octets(cases, f, f"{fmt}.octets", fmt, text, options)
 
 
 if __name__ == "__main__":

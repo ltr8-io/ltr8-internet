@@ -414,7 +414,11 @@ character by itself that no format admits, as a lone surrogate is. It is refused
 surrogate would be, for the same reason, at that octet. What an octet may begin or continue is RFC
 3629 section 4's `UTF8-octets`, so an overlong form, a surrogate's three octets and a value beyond
 U+10FFFF are each octets of none. The 63 characters and the 59 that `LABEL_TOO_LONG` counts are
-characters there too, and such an octet counts as one.
+characters there too: a whole character counts as one, of whatever size, and an octet of none as one
+beyond ASCII. So 58 letters and then the octet BF are refused for that octet, 59 and then BF for
+`LABEL_TOO_LONG`, and 57 letters and then the octets E2 82, which are two characters of none, are
+the 59 that are judged. An octet from 80 to BF counts so too where it continues no character. A name
+is refused for `NAME_TOO_LONG` after its labels, and so never where it holds such an octet.
 
 ## The length of a text
 
@@ -699,7 +703,7 @@ Options are the library's own surface, which no RFC speaks of; their answers are
 | Capability | Cases | A port lacks it where |
 |---|---:|---|
 | `lone_surrogates` | 114 | its string cannot hold a lone surrogate, or is octets |
-| `octets` | 305 | it has no read that takes octets |
+| `octets` | 1,079 | it has no read that takes octets |
 | `NOT_UNICODE` | 5 | its string cannot hold a lone surrogate for the expansion to refuse, or is octets |
 | `TOO_LONG` | 8 | its value cannot hold a text the writer refuses for it |
 | `PREFIX_OF_COMPOSITE` | 20 | its variables cannot hold a list or map under a prefix |
@@ -728,7 +732,7 @@ one holding none for `ipv6` or `cidr6-network`.
 | [`choice-host-port`](choice-host-port.json) | 19 | An empty host, IPvFuture literals, zone identifiers, and ports above 65535, refused | the owner's ruling, beside RFC 3986 sections 3.2.2 and 3.2.3, RFC 6874 and RFC 6335 section 6 |
 | [`choice-host-name`](choice-host-name.json) | 56 | Names a lookup might map or trim: UTS #46 mappings, trailing dots, percent-encoding, a last label beginning with a digit, and `allow_idn` | the library's choice: IDNA2008 without UTS #46; its reading of RFC 1123 section 2.1 for the last label |
 | [`choice-ipv6-mixed`](choice-ipv6-mixed.json) | 10 | Addresses with an IPv4 address in their last 32 bits outside `::ffff:0:0/96`, written in hexadecimal | the library's choice, against RFC 5952 section 5's recommendation |
-| [`choice-length-limit`](choice-length-limit.json) | 277 | References, URI Templates and mailboxes of any dot-atom domain at the length limit and past it, by default, set lower, set higher and to its upper bound, and below and at a least length, of the format and not, in ASCII and beyond it; lengths that admit nothing | this README, The length of a text |
+| [`choice-length-limit`](choice-length-limit.json) | 325 | References, URI Templates and mailboxes of any dot-atom domain at the length limit and past it, by default, set lower, set higher and to its upper bound, and below and at a least length, of the format and not, in ASCII and beyond it, and octets that are no UTF-8, of a reference and a mailbox; lengths that admit nothing | this README, The length of a text |
 | [`choice-mailbox`](choice-mailbox.json) | 60 | Quoted local parts, comments, obsolete forms and address literals, refused in every mode | the owner's ruling, beside RFC 5321 section 4.1.2, RFC 5322 sections 3.4.1 and 4.4, RFC 6531 section 3.3 |
 | [`cidr`](cidr.json) | 159 | RFC 4632's and RFC 4291 section 2.3's networks, every prefix length, and each fault in order | RFC 4632, RFC 4291 section 2.3; this README's order |
 | [`cidr-options`](cidr-options.json) | 185 | The rule `zero_host_bits`, and `min_prefix`, `max_prefix`, `within`, `excluding`, together, empty and refused | this README |
@@ -737,7 +741,7 @@ one holding none for `ipv6` or `cidr6-network`.
 | [`eui-written`](eui-written.json) | 14 | EUIs written from their octets, an octet of a zero high digit among them, and lower case read and written in upper | RFC 9542 section 1.1 |
 | [`host`](host.json) | 69 | Each form of a host and its refusals | RFC 3987 section 2.2's `ihost`; this README |
 | [`host-patterns`](host-patterns.json) | 521 | Texts that a host's own functions take and the grammar does not, or refuse and it does not: digits and letters of other scripts, a sign or an underscore in a number, `inet_aton`'s forms, a line's end, letters that fold to ASCII's, lone surrogates in a host, an IPv4-mapped address inside a network, and more than 30 marks on a letter | as each case's format; UAX #15 for the marks; this README, The options |
-| [`octets`](octets.json) | 305 | Octets that are no UTF-8, in each format but `punycode` and `uri-template`: each octet of no character refused where a lone surrogate would be, the index counting octets | RFC 3629 section 4 for what is a character; this README, The formats |
+| [`octets`](octets.json) | 1,031 | Octets that are no UTF-8, in each format but `punycode` and `uri-template`: each octet of no character refused where a lone surrogate would be, the index counting octets, in each place of a text and at its end, beside whole characters and other faults, and in labels about the greatest they may be | RFC 3629 section 4 for what is a character; this README, The formats |
 | [`host-port`](host-port.json) | 96 | Each form of a host with a port, an empty one and none, leading zeros, a name's length, and each fault, the delimiters first | RFC 3986 sections 3.2.2 and 3.2.3; this README |
 | [`host-port-options`](host-port-options.json) | 186 | `allow_idn`, `allow_no_port`, `min_port` and `max_port`, alone and together, and refused | this README |
 | [`host-name-idna`](host-name-idna.json) | 361 | U-labels and A-labels, each check of RFC 5891 section 5.4 and the order of them, RFC 5892's properties and contexts, the Bidi rule, a label's length | RFC 5891, RFC 5892, RFC 5893, RFC 3492 |
@@ -762,7 +766,7 @@ one holding none for `ipv6` or `cidr6-network`.
 | [`uri-template-expansion`](uri-template-expansion.json) | 376 | Each operator over each kind of value, exploded and not, prefixes, percent-encoding, undefined variables, a lone surrogate either side of a prefix's cut, and refusals | RFC 6570 sections 2.3, 2.4 and 3.2; The choices |
 | [`uri-template-options`](uri-template-options.json) | 92 | `max_level` at each level, after the grammar, and refused | RFC 6570 section 1.2; this README |
 | [`uritemplate-test`](uritemplate-test.json) | 145 | uritemplate-test's extended and negative cases, converted | uritemplate-test, below; RFC 6570; The choices |
-| Total | 6,579 | | |
+| Total | 7,353 | | |
 
 Every verdict and every value in the suite is computed twice, by `../tools/write_cases.py`'s
 scans, written from this README, and by an independent reading that shares no code with them:

@@ -75,8 +75,9 @@ all that its author needs.
 - A wrong answer planted in a copy of the cases is shown to fail it. `ltr8cases.py plant` makes the
   copy, and the contract's section The tools has the command.
 - The port's own tests hold what no case states:
-  - octets that are no UTF-8, in each format, where a read takes octets or the language's string is
-    octets: a Go `string` in a variable of an expansion among them;
+  - octets that are no UTF-8, to `punycode` and `uri-template`, whose cases hold none, where a read
+    takes octets or the language's string is octets: a Go `string` in a variable of an expansion
+    among them;
   - a value its host's type holds and no format reads: an address with a zone, and Go's `Addr` and
     `Prefix` that are none, in each write, each option and each making of a value;
   - a value that does not change, and two that are equal have one hash, where the language has one;
