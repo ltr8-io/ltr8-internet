@@ -300,7 +300,7 @@ with who answers it in each language. **The library** is ltr8-unicode-identifier
 
 - It is imported as `ltr8.internet`. Its oldest Python is 3.12, as ltr8-unicode-identifier's is.
   Its Unicode is the host's: 15.0 in 3.12, 15.1 in 3.13, 16.0 in 3.14 and 17.0 in 3.15.
-- The port declares that it lacks `octets`, and answers every other case: 1,539 of the 8,660 are
+- The port declares that it lacks `octets`, and answers every other case: 1,541 of the 8,662 are
   skipped.
 - A text is a `str`, and an index counts code points. No read takes `bytes`, which is a `TypeError`.
   It asks the cases of a lone surrogate, since a `str` holds one.

@@ -13,9 +13,9 @@ The capabilities each port declares it lacks, which its reader of the conformanc
 | --- | --- |
 | Java | none |
 | TypeScript | `octets`: every read takes a `string`, and none takes octets |
-| Python | `octets`: every read takes a `str`, and none takes octets, so 1,539 cases are skipped |
+| Python | `octets`: every read takes a `str`, and none takes octets, so 1,541 cases are skipped |
 | Rust | `lone_surrogates`, `NOT_UNICODE` and `other_family_network`: a `str` holds no lone surrogate, which the 5 cases of `NOT_UNICODE` fall within, so 130 cases are skipped; and an `Ipv4Network` option cannot hold a network of the other family |
-| Go | `lone_surrogates` and `NOT_UNICODE`: a `string` holds any octets and a JSON lone surrogate cannot reach one, so 116 cases are skipped, the 5 of `NOT_UNICODE` within them. It runs the 1,539 of `octets`, the 14 of `other_family_network` (a `netip.Prefix` holds a network of either family) and the 20 of `PREFIX_OF_COMPOSITE` |
+| Go | `lone_surrogates` and `NOT_UNICODE`: a `string` holds any octets and a JSON lone surrogate cannot reach one, so 116 cases are skipped, the 5 of `NOT_UNICODE` within them. It runs the 1,541 of `octets`, the 14 of `other_family_network` (a `netip.Prefix` holds a network of either family) and the 20 of `PREFIX_OF_COMPOSITE` |
 
 ## Ones that change an answer
 
@@ -79,8 +79,8 @@ caller who expands a template reads the `String` it answers with a reference par
   `u8` or a `u16` holds, are no value a program can write, so the 20 cases that state one run as
   refusals of the options: the reader holds that they cannot be said.
 - **The Rust reads octets that are no UTF-8** as a character of no code point, each maximal subpart
-  of them one, refused where it stands. Only the Java reads octets besides it: the TypeScript reads none. No read goes through
-  `from_utf8_lossy`.
+  of them one, refused where it stands. The Java and the Go read octets besides it, and the
+  TypeScript and the Python read none. No read goes through `from_utf8_lossy`.
 - **A host and port's refusal carries the host's reason as data.** `HostPortReason::Host` holds a
   `HostReason`, and `HostTooLong` holds none, where the Java and the TypeScript attach the host's
   `NAME_TOO_LONG` as the cause.
