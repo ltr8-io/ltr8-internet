@@ -74,9 +74,8 @@ caller who expands a template reads the `String` it answers with a reference par
   (the contract's Judging a case, and `conformance/cases/README.md`, What a refusal holds): a
   message states the reason, the index and a length or count, and no message, field or cause holds
   a character of the text, as a host's own URI type's exception would. Nothing is quoted, so
-  nothing is masked, and the Java's masking of a userinfo's password in a quotation goes with the
-  quotation. Where a port still quotes a reference, it departs from the rule until it moves, and no
-  case states a message.
+  nothing is masked. Where a port still quotes a reference, it departs from the rule until it
+  moves, and no case states a message.
 - **The Rust cannot say an option no type holds.** A length below 0, a prefix or a port above what a
   `u8` or a `u16` holds, are no value a program can write, so the 20 cases that state one run as
   refusals of the options: the reader holds that they cannot be said.
