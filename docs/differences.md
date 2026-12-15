@@ -70,11 +70,13 @@ caller who expands a template reads the `String` it answers with a reference par
   and an EUI as a `Uint8Array`. The ports agree in their answers, not in their types.
 - **Only the Java converts a reference to its host's URI type.** JavaScript's `URL` resolves,
   normalises and maps a host, so no conversion to it keeps a reference as it is.
-- **Only the Java masks a userinfo's password in a quotation so far.** The rule is every port's
-  (`conformance/cases/README.md`, What a refusal holds): a quotation of a reference shows `***`
-  after the first `:` of a userinfo, found lexically, and no refusal's cause holds the text as
-  written. The TypeScript, the Rust, the Go and the Python quote a reference as written until they
-  move, and no case states a message.
+- **A refusal holds no part of a reference, userinfo included.** The rule is every ltr8 library's
+  (the contract's Judging a case, and `conformance/cases/README.md`, What a refusal holds): a
+  message states the reason, the index and a length or count, and no message, field or cause holds
+  a character of the text, as a host's own URI type's exception would. Nothing is quoted, so
+  nothing is masked, and the Java's masking of a userinfo's password in a quotation goes with the
+  quotation. Where a port still quotes a reference, it departs from the rule until it moves, and no
+  case states a message.
 - **The Rust cannot say an option no type holds.** A length below 0, a prefix or a port above what a
   `u8` or a `u16` holds, are no value a program can write, so the 20 cases that state one run as
   refusals of the options: the reader holds that they cannot be said.
