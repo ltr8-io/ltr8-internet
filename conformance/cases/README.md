@@ -413,16 +413,18 @@ A value's octets are lower-case base16. Every accepted case of a format that wri
   ruling (`choice-host-port`).
 
 **A text given as octets** is read as its UTF-8, in a port whose string is octets, as Go's is, or
-whose read takes either, as a read in Rust may. An octet that is part of no UTF-8 character is a
-character by itself that no format admits, as a lone surrogate is. It is refused where a lone
-surrogate would be, for the same reason, at that octet. What an octet may begin or continue is RFC
-3629 section 4's `UTF8-octets`, so an overlong form, a surrogate's three octets and a value beyond
-U+10FFFF are each octets of none. The 63 characters and the 59 that `LABEL_TOO_LONG` counts are
-characters there too: a whole character counts as one, of whatever size, and an octet of none as one
-beyond ASCII. So 58 letters and then the octet BF are refused for that octet, 59 and then BF for
-`LABEL_TOO_LONG`, and 57 letters and then the octets E2 82, which are two characters of none, are
-the 59 that are judged. An octet from 80 to BF counts so too where it continues no character. A name
-is refused for `NAME_TOO_LONG` after its labels, and so never where it holds such an octet.
+whose read takes either, as a read in Rust may. Octets that are no UTF-8 are read as Unicode
+section 3.9 reads them: each maximal subpart of an ill-formed sequence, the octets one U+FFFD
+stands for, is a character by itself that no format admits, as a lone surrogate is. It is refused
+where a lone surrogate would be, for the same reason, at its first octet. What is well formed is
+RFC 3629 section 4's `UTF8-octets`, so each octet of an overlong form, of a surrogate's three
+octets and of a value beyond U+10FFFF is a maximal subpart, and a character cut short, as E2 82,
+is one. The 63 characters and the 59 that `LABEL_TOO_LONG` counts are characters there too: a
+whole character counts as one, of whatever size, and a maximal subpart as one beyond ASCII. So 58
+letters and then the octet BF are refused for that octet, 59 and then BF for `LABEL_TOO_LONG`, and
+58 letters and then the octets E2 82 are the 59 that are judged, and are refused at E2. An octet
+from 80 to BF counts so too where it continues no character. A name is refused for
+`NAME_TOO_LONG` after its labels, and so never where it holds such an octet.
 
 ## The length of a text
 
@@ -750,7 +752,7 @@ one holding none for `ipv6` or `cidr6-network`.
 | [`eui-written`](eui-written.json) | 14 | EUIs written from their octets, an octet of a zero high digit among them, and lower case read and written in upper | RFC 9542 section 1.1 |
 | [`host`](host.json) | 115 | Each form of a host and its refusals, and a name of each leading octet of UTF-8 | RFC 3987 section 2.2's `ihost`; this README |
 | [`host-patterns`](host-patterns.json) | 521 | Texts that a host's own functions take and the grammar does not, or refuse and it does not: digits and letters of other scripts, a sign or an underscore in a number, `inet_aton`'s forms, a line's end, letters that fold to ASCII's, lone surrogates in a host, an IPv4-mapped address inside a network, and more than 30 marks on a letter | as each case's format; UAX #15 for the marks; this README, The options |
-| [`octets`](octets.json) | 1,463 | Octets that are no UTF-8, in each format but `punycode` and `uri-template`: each octet of no character refused where a lone surrogate would be, the index counting octets, in each place of a text and at its end, beside whole characters and other faults, in labels about the greatest they may be, and each leading octet of UTF-8 before the octets just outside those that may follow it | RFC 3629 section 4 for what is a character; this README, The formats |
+| [`octets`](octets.json) | 1,463 | Octets that are no UTF-8, in each format but `punycode` and `uri-template`: each maximal subpart of an ill-formed sequence refused where a lone surrogate would be, the index counting octets, in each place of a text and at its end, beside whole characters and other faults, in labels about the greatest they may be, and each leading octet of UTF-8 before the octets just outside those that may follow it | RFC 3629 section 4 for what is a character; this README, The formats |
 | [`host-port`](host-port.json) | 188 | Each form of a host with a port, an empty one and none, leading zeros, a name's length, each fault, the delimiters first, and a name of each leading octet of UTF-8 | RFC 3986 sections 3.2.2 and 3.2.3; this README |
 | [`host-port-options`](host-port-options.json) | 186 | `allow_idn`, `allow_no_port`, `min_port` and `max_port`, alone and together, and refused | this README |
 | [`host-name-idna`](host-name-idna.json) | 517 | U-labels and A-labels, each check of RFC 5891 section 5.4 and the order of them, RFC 5892's properties and contexts, the Bidi rule, a label's length, and each leading octet of UTF-8 | RFC 5891, RFC 5892, RFC 5893, RFC 3492 |

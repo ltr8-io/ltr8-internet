@@ -248,6 +248,35 @@ def builds(fmt: str, options: dict) -> bool:
     return True
 
 
+def subparts(octets: bytes) -> tuple[str, list[int]]:
+    """The text ``octets`` are read as, each maximal subpart a lone surrogate, and the octet each
+    character begins at, then their end. Python's decoder hands its error handler one maximal
+    subpart at a time."""
+    text = []
+    starts = []
+    at = 0
+    while at < len(octets):
+        try:
+            whole = octets[at:].decode("utf-8")
+        except UnicodeDecodeError as error:
+            good = octets[at : at + error.start].decode("utf-8")
+            end = at + error.end
+        else:
+            good = whole
+            end = None
+        for c in good:
+            text.append(c)
+            starts.append(at)
+            at += len(c.encode("utf-8"))
+        if end is None:
+            break
+        text.append(chr(0xDC00 | octets[at]))
+        starts.append(at)
+        at = end
+    starts.append(len(octets))
+    return "".join(text), starts
+
+
 class Writer:
     """Collects the cases of the suite and the disputed ones, each answer computed as the module's
     docstring says."""
@@ -324,15 +353,15 @@ class Writer:
         return case
 
     def read_octets(self, cases, family: str, group: str, fmt: str, octets: bytes, options=None):
-        """Octets that are no UTF-8. An octet of no character is read as a lone surrogate, which no
-        format admits, and an index is turned into the octet it stands at."""
-        text = octets.decode("utf-8", "surrogateescape")
+        """Octets that are no UTF-8. Each maximal subpart of an ill-formed sequence (Unicode section
+        3.9), the octets one U+FFFD stands for, is read as one lone surrogate, which no format admits,
+        and an index is turned into the octet it stands at."""
+        text, starts = subparts(octets)
         case = self.read([], family, group, fmt, text, options, octets)
         assert "accepted" not in case, (fmt, octets)
         del case["input"]
         if "index" in case["refused"]:
-            before = text[: case["refused"]["index"]]
-            case["refused"]["index"] = len(before.encode("utf-8", "surrogateescape"))
+            case["refused"]["index"] = starts[case["refused"]["index"]]
         case["octets"] = octets.hex()
         cases.append(case)
 
@@ -574,8 +603,8 @@ def octets(w: Writer) -> None:
     f = "octets"
     cases = w.family(
         f,
-        "Octets that are no UTF-8, read where a text's octets are: each octet of no character is"
-        " refused where a lone surrogate would be, the index counting octets.",
+        "Octets that are no UTF-8, read where a text's octets are: each maximal subpart of an"
+        " ill-formed sequence is refused where a lone surrogate would be, the index counting octets.",
     )
     # An octet no character holds, one that only continues a character, one that begins a character
     # and is not continued, an overlong form, a surrogate, a value beyond U+10FFFF and a character cut.
