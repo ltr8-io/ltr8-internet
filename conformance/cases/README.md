@@ -442,8 +442,8 @@ from 80 to BF counts so too where it continues no character. A name is refused f
 
 ## The length of a text
 
-Four formats hold the length of the text they read to two options, before any character is read.
-Each is an integer.
+Four formats hold the length of the text they read to two options, before the text is parsed. Each
+is an integer.
 
 | Format | `min_length` | `max_length` | Where a case sets no `max_length` |
 |---|---|---|---|
