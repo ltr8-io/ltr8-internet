@@ -29,9 +29,13 @@ The capabilities each port declares it lacks, which its reader of the conformanc
     right-to-left label.
 - **The Go judges by the Unicode of the Go that builds it**, 15.0 in Go 1.26 and 17.0 in Go 1.27,
   and the properties of a code point by `unicode` and ltr8-unicode-identifier's tables. It parts
-  from a host of another version on a code point assigned between them: Go 1.26 and Go 1.27 part on
-  19,371 single code points of 2,223,878 and on the text U+1820 U+200C U+1171E U+1820 above, and
-  Go 1.27 parts from the 16.0 of the Java and the TypeScript on 9,334, each assigned in 17.0.
+  from a host of another version on a code point assigned between them. Measured over 2,223,878
+  texts of host names, the single code points among them and the contexts of each, Go 1.26 and Go
+  1.27 answer differently on 19,371 texts, 19,126 of them in the verdict and the rest in the reason
+  or index. Those texts hold 9,688 distinct code points besides `a`. The count of texts is no count
+  of code points, and neither is a count of the code points assigned between the versions. They part
+  on the text U+1820 U+200C U+1171E U+1820 above too, and Go 1.27 parts from the 16.0 of the Java
+  and the TypeScript on 9,334, each assigned in 17.0.
 - **The Rust judges by the version of ltr8-unicode-identifier**, 18.0 at the commit it pins, and has
   no host version. It parts from a host of 17.0 on every code point that 18.0 assigned, 12,449 of
   them, which the Rust reads or refuses by their properties where the host finds them unassigned.

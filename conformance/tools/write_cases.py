@@ -619,6 +619,12 @@ def octets(w: Writer) -> None:
         w.read_octets(
             cases, f, "label", "host-name", ("\u00e9" * (n - 3)).encode() + b"\xed\xa0\x80"
         )
+    # An octet of no character is a character of its own to NFC, whatever octet it is: a mark after
+    # it is judged for itself. A lead octet of F0 to F7 is the one that a normalizer may take for the
+    # first of four, and pass the mark after it.
+    for lead in [0x80, 0xC2, 0xE0, 0xEF, *range(0xF0, 0xF8), 0xF8, 0xFF]:
+        for fmt in ("host-name", "host"):
+            w.read_octets(cases, f, f"{fmt}.nfc", fmt, b"de" + bytes([lead]) + "\u0340".encode())
     octets_in_place(w, cases)
     octets_in_labels(w, cases)
     # An octet that begins a character, and one that may not come second after it.
@@ -1538,7 +1544,7 @@ def reference_structure(w: Writer) -> None:
              "//a:b", "//a:", "//a:1:2", "//a:b1", "//a:1b", "//:1", "//@", "//@a", "//a@b@c", "//a@b:1",
              "//u:p@h", "//[", "//[]", "//[::1]", "//[::1]:", "//[::1]:80", "//[::1]a", "//[::1]]", "//[::1",
              "//[::1/]", "//a[::1]", "//[::1]@a", "//[v1.a]", "//[V1.a]", "//[v.a]", "//[v1.]", "//[v1]",
-             "//[vg.a]", "//[v1.a/]", "//[v1.a b]", "//[v1.a:b]", "//[1.2.3.4]", "//[::1%25eth0]", "//[fe80::1%eth0]",
+             "//[vg.a]", "//[v.ab]", "//[v1.a/]", "//[v1.a b]", "//[v1.a:b]", "//[1.2.3.4]", "//[::1%25eth0]", "//[fe80::1%eth0]",
              "//1.2.3.4", "//1.2.3.256", "//01.2.3.4", "//1.2.3", "//1.2.3.4.5", "//1.2.3.4:5", "//a.b.c",
              "//%41", "//%4", "//%", "//%zz", "/%41", "/%4", "/%", "/%%41", "/a%2", "?%", "#%", "?%4g",
              "a%41:b", "//a/b?c#d", "//a?b", "//a#b", "a?b:c", "a#b:c", "?a:b", "#a:b", "/a:b", "a/:b",

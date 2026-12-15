@@ -486,18 +486,23 @@ from the left and refused at the first character that cannot continue an address
 | `OCTET_ABOVE_255` | a dec-octet past 255 | the digit taking it past |
 | `OCTET_COUNT` | a `.` after the fourth dec-octet | that `.` |
 | `GROUP_TOO_LONG` | a fifth hexadecimal digit in a group | that digit |
-| `GROUP_COUNT` | a group, a `::` or a dotted quad with no room left for it | its first character, or the `.` of a dotted quad |
+| `GROUP_COUNT` | a group, a `::` or a dotted quad with no room left for it | the `:` that follows a full address, or the first character of a group that follows one, or the `.` of a dotted quad |
 | `SECOND_COMPRESSION` | a second `::` | its second `:` |
 
 `ipv4` gives only the first five. In an IPv6 address, a dotted quad's first dec-octet is read as a
 group until its `.`, so every refusal of that dec-octet, and a dotted quad standing where there is
 no room for two groups, is at the `.`. The four ports answer these alike, and so does any port:
 
-- A dotted quad where there is too much room is `GROUP_COUNT` at its `.`, the room being judged
-  before the quad's own characters (`1:2:3:4:5:6:7:1.2.3.4`, at 15).
+- A dotted quad where there is no room, or too much, is `GROUP_COUNT` at its `.`, the room being
+  judged before the quad's own characters: `1:2:1.2.3.4` at 5, `2001:d.b8::1` at 6 (the quad's first
+  dec-octet is not a dec-octet there, and is judged for the room before it is judged for what it is)
+  and `1:2:3:4:5:6:7:1.2.3.4` at 15.
 - A group's start after a full address, which is eight groups or seven and a `::`, is
-  `GROUP_COUNT`, whatever the character is; and a `:` after the eighth group, which a ninth would
-  follow, is `GROUP_COUNT` at that `:` (`1:2:3:4:5:6:7:8:9`, at 15).
+  `GROUP_COUNT`, whatever the character is; and a `:` after a full address is `GROUP_COUNT` at that
+  `:`, unless it begins a second `::`, which is `SECOND_COMPRESSION`. So `1:2:3:4:5:6:7:8:9` and
+  `1:2:3:4:5:6:7:8::` are `GROUP_COUNT` at 15, and `1::2:3:4:5:6:7:8` at 14, the `:` before the
+  eighth group. A character after the eighth group that is no `:` is `UNEXPECTED_CHARACTER`
+  (`1:2:3:4:5:6:7:8%` and `1:2:3:4:5:6:7:8g`, at 15).
 - A second `::` is found where it stands, before a group count is judged: `1:2:3:4:5:6::7::9` is
   `SECOND_COMPRESSION` at 15.
 - A dotted quad's first dec-octet that holds a hexadecimal letter, `a` to `f` in either case, is
@@ -566,10 +571,14 @@ at the label's start, the U-label being no text of the input.
 **`mailbox`**, judged in this order: the local part from the left up to the first `@`; then
 `MISSING_AT`, `LOCAL_PART_TOO_LONG` and `EMPTY_DOMAIN`; then a second `@`; then, without
 `allow_internationalized`, a character beyond ASCII in the domain; then the domain as a host name.
-Under `allow_dot_atom_domain` the whole text is read from the left, the domain as the local part
-is, but for an `@` after a `.` in the domain: it is `SECOND_AT`, as an `@` after an atom is, and not
-`EMPTY_ATOM` (`a@b.@c` is `SECOND_AT` at 4; `a.@b` is `EMPTY_ATOM` at 2). A text that holds no `@`
-is `MISSING_AT` at its length, whatever else is wrong with it: `a.` is `MISSING_AT` at 2.
+Under `allow_dot_atom_domain` the whole text is read from the left, the domain as the local part is,
+but for an `@` after a `.` in the domain: it is `SECOND_AT`, as an `@` after an atom is, and not
+`EMPTY_ATOM` (`a@b.@c` is `SECOND_AT` at 4; `a.@b` is `EMPTY_ATOM` at 2).
+
+A text that holds no `@` is refused for what it holds before its end, as any text is: `a b` is
+`CHARACTER` at 1, `.a` is `EMPTY_ATOM` at 0, `a..b` is `EMPTY_ATOM` at 2 and `é` is `CHARACTER` at
+0. What is `MISSING_AT`, at the text's length, is a local part with no `@` that is faultless but for
+an empty atom at its very end: `a.` is `MISSING_AT` at 2 and `a.b.` at 4.
 
 | Reason | What is wrong | `index` |
 |---|---|---|
@@ -726,7 +735,7 @@ Options are the library's own surface, which no RFC speaks of; their answers are
 | Capability | Cases | A port lacks it where |
 |---|---:|---|
 | `lone_surrogates` | 114 | its string cannot hold a lone surrogate, or is octets |
-| `octets` | 1,511 | it has no read that takes octets |
+| `octets` | 1,539 | it has no read that takes octets |
 | `NOT_UNICODE` | 5 | its string cannot hold a lone surrogate for the expansion to refuse, or is octets |
 | `TOO_LONG` | 8 | its value cannot hold a text the writer refuses for it |
 | `PREFIX_OF_COMPOSITE` | 20 | its variables cannot hold a list or map under a prefix |
@@ -769,7 +778,7 @@ one holding none for `ipv6` or `cidr6-network`.
 | [`eui-written`](eui-written.json) | 14 | EUIs written from their octets, an octet of a zero high digit among them, and lower case read and written in upper | RFC 9542 section 1.1 |
 | [`host`](host.json) | 117 | Each form of a host and its refusals, and a name of each leading octet of UTF-8 | RFC 3987 section 2.2's `ihost`; this README |
 | [`host-patterns`](host-patterns.json) | 521 | Texts that a host's own functions take and the grammar does not, or refuse and it does not: digits and letters of other scripts, a sign or an underscore in a number, `inet_aton`'s forms, a line's end, letters that fold to ASCII's, lone surrogates in a host, an IPv4-mapped address inside a network, and more than 30 marks on a letter | as each case's format; UAX #15 for the marks; this README, The options |
-| [`octets`](octets.json) | 1,463 | Octets that are no UTF-8, in each format but `punycode` and `uri-template`: each octet of no character refused where a lone surrogate would be, the index counting octets, in each place of a text and at its end, beside whole characters and other faults, in labels about the greatest they may be, and each leading octet of UTF-8 before the octets just outside those that may follow it | RFC 3629 section 4 for what is a character; this README, The formats |
+| [`octets`](octets.json) | 1,491 | Octets that are no UTF-8, in each format but `punycode` and `uri-template`: each octet of no character refused where a lone surrogate would be, the index counting octets, in each place of a text and at its end, beside whole characters and other faults, in labels about the greatest they may be, and each leading octet of UTF-8 before the octets just outside those that may follow it | RFC 3629 section 4 for what is a character; this README, The formats |
 | [`host-port`](host-port.json) | 188 | Each form of a host with a port, an empty one and none, leading zeros, a name's length, each fault, the delimiters first, and a name of each leading octet of UTF-8 | RFC 3986 sections 3.2.2 and 3.2.3; this README |
 | [`host-port-options`](host-port-options.json) | 186 | `allow_idn`, `allow_no_port`, `min_port` and `max_port`, alone and together, and refused | this README |
 | [`host-name-idna`](host-name-idna.json) | 524 | U-labels and A-labels, each check of RFC 5891 section 5.4 and the order of them, RFC 5892's properties and contexts, the Bidi rule, a label's length, and each leading octet of UTF-8 | RFC 5891, RFC 5892, RFC 5893, RFC 3492 |
@@ -783,7 +792,7 @@ one holding none for `ipv6` or `cidr6-network`.
 | [`module-tables`](module-tables.json) | 53 | Texts first stated by one port's own tests, kept as cases; no port is the reference, and each answer is derived here as every other case's | as each case's format |
 | [`punycode`](punycode.json) | 183 | RFC 3492's samples read and written, the delimiter, digits and integers in each place, code points out of range, the overflow of section 6.4, lengths of 256 octets, 257 and thousands on each side, and a text of each leading octet of UTF-8 | RFC 3492 sections 5, 6 and 7.1; The choices |
 | [`reference-options`](reference-options.json) | 163 | `schemes`, `allow_relative`, `allow_fragment`, alone, together and empty | this README |
-| [`reference-structure`](reference-structure.json) | 214 | References of every shape and each fault of structure | RFC 3986 sections 3 and 4 |
+| [`reference-structure`](reference-structure.json) | 216 | References of every shape and each fault of structure | RFC 3986 sections 3 and 4 |
 | [`rfc3492`](rfc3492.json) | 44 | RFC 3492's sample strings as A-labels and U-labels | RFC 3492 section 7.1; IDNA2008 |
 | [`rfc3986`](rfc3986.json) | 140 | RFC 3986's own references, read under each grammar | RFC 3986 sections 1.1.2, 3 and 5.4 |
 | [`rfc3987`](rfc3987.json) | 32 | RFC 3987's IRIs and others like them, read under each grammar | RFC 3987 sections 2.2, 3.1 and 3.2 |
@@ -794,7 +803,7 @@ one holding none for `ipv6` or `cidr6-network`.
 | [`uri-template-expansion`](uri-template-expansion.json) | 428 | Each operator over each kind of value, exploded and not, prefixes, percent-encoding, undefined variables, a lone surrogate either side of a prefix's cut, each leading octet of UTF-8, and refusals | RFC 6570 sections 2.3, 2.4 and 3.2; The choices |
 | [`uri-template-options`](uri-template-options.json) | 92 | `max_level` at each level, after the grammar, and refused | RFC 6570 section 1.2; this README |
 | [`uritemplate-test`](uritemplate-test.json) | 145 | uritemplate-test's extended and negative cases, converted | uritemplate-test, below; RFC 6570; The choices |
-| Total | 8,625 | | |
+| Total | 8,655 | | |
 
 Every verdict and every value in the suite is computed twice, by `../tools/write_cases.py`'s
 scans, written from this README, and by an independent reading that shares no code with them:

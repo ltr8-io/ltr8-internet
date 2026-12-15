@@ -52,7 +52,7 @@ where a text is refused answered without raising, and a write.
 | Write a network | `text()` | the value itself | `network_text(network)` | `NetworkText(network)`, and an `error` | `Display`, `network.to_string()` |
 | A network from a prefix and a length | `new CidrInet4Network(prefix, length)`, `CidrNetwork.of(prefix, length)` | `ipv4Network(prefix, length)`, `ipv6Network(prefix, length)` | `IPv4Interface((octets, length))`, the host's | `netip.PrefixFrom(address, length)`, the host's | `Ipv4Network::new(address, length)`, a `Result` |
 | Its prefix, length, family's width | `prefix()`, `prefixLength()`, `familyBits()` | `networkPrefix(n)`, `networkPrefixLength(n)`, `networkFamilyBits(n)` | `network.ip`, `network.network.prefixlen`, `network.max_prefixlen`, the host's | `network.Addr()`, `network.Bits()`, `network.Addr().BitLen()`, the host's | `network.address()`, `network.prefix_length()`, `Ipv4Network::BITS` |
-| Whether it holds an address or a network; whether two overlap; its halves | `contains`, `overlaps`, `halves()` | `networkContains`, `networkOverlaps`, `networkHalves` | `in`, `overlaps`, `subnets()` of `network.network`, the host's | `network.Contains(address)`, `network.Overlaps(other)`, the host's; no halves | `contains`, `contains_network`, `overlaps`, `halves()` |
+| Whether it holds an address or a network; whether two overlap; its halves | `contains`, `overlaps`, `halves()` | `networkContains`, `networkOverlaps`, `networkHalves` | `in`, `overlaps`, `subnets()` of `network.network`, the host's | `network.Contains(address)`, `network.Overlaps(other)`, the host's; `NetworkContains(outer, inner)` and `NetworkHalves(p)`, which answers `(lower, upper, ok)` and is `ok` false at the full width | `contains`, `contains_network`, `overlaps`, `halves()` |
 | Whether no bit past the prefix is set | `hostBitsAreZero()` | `networkHostBitsAreZero(n)` | `network.ip == network.network.network_address`, the host's | `network == network.Masked()`, the host's | `network.host_bits_are_zero()` |
 | A refusal of a text: its reason, its index | `CidrSyntaxException`: `reason()`, `index()` | `CidrSyntaxError`: `reason`, `index` | `NetworkSyntaxError`: `reason`, `index` | `*NetworkParseError`: `Reason`, `Index` | `NetworkError::Syntax`: `reason`, `index` |
 | A refusal by the rule or an option | `CidrConstraintException`: `constraint()` | `CidrConstraintError`: `constraint` | `NetworkConstraintError`: `constraint` | `*NetworkConstraintError`: `Constraint` | `NetworkError::Constraint`: `constraint` |
@@ -341,8 +341,9 @@ with who answers it in each language. **The library** is ltr8-unicode-identifier
   reference and the empty template.
 - A `HostPortParseError` of reason `HOST` unwraps to a `*HostParseError`, and one of `HOST_TOO_LONG`
   to a `*HostParseError` of `NAME_TOO_LONG`. No other error wraps one.
-- `UnmarshalText` of a reference, a template or a mailbox reads to the default length, and judges
-  the length before it copies the text.
+- `UnmarshalText` of a reference or a template reads to the default length, and judges the length
+  before it copies the text. That of a host name, a host, a host and port and a mailbox has no
+  total length to judge first: it copies the text, then reads it as long as it is, as `Parse` does.
 - Where `min_prefix` or `max_prefix` is beyond what an `int` of the platform holds, which the suite
   states as 9007199254740991, the reader of the suite clamps it, since no prefix is as long.
 
