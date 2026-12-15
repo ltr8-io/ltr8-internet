@@ -13,7 +13,7 @@ The capabilities each port declares it lacks, which its reader of the conformanc
 | --- | --- |
 | Java | none |
 | TypeScript | `octets`: every read takes a `string`, and none takes octets |
-| Rust | `lone_surrogates`, `NOT_UNICODE` and `other_family_network`: a `str` holds no lone surrogate, which the 5 cases of `NOT_UNICODE` fall within, so 128 cases are skipped; and an `Ipv4Network` option cannot hold a network of the other family |
+| Rust | `lone_surrogates`, `NOT_UNICODE` and `other_family_network`: a `str` holds no lone surrogate, which the 5 cases of `NOT_UNICODE` fall within, so 130 cases are skipped; and an `Ipv4Network` option cannot hold a network of the other family |
 
 ## Ones that change an answer
 
@@ -59,6 +59,11 @@ caller who expands a template reads the `String` it answers with a reference par
   and an EUI as a `Uint8Array`. The ports agree in their answers, not in their types.
 - **Only the Java converts a reference to its host's URI type.** JavaScript's `URL` resolves,
   normalises and maps a host, so no conversion to it keeps a reference as it is.
+- **Only the Java masks a userinfo's password in a quotation so far.** The rule is every port's
+  (`conformance/cases/README.md`, What a refusal holds): a quotation of a reference shows `***`
+  after the first `:` of a userinfo, found lexically, and no refusal's cause holds the text as
+  written. The TypeScript, the Rust, the Go and the Python quote a reference as written until they
+  move, and no case states a message.
 - **The Rust cannot say an option no type holds.** A length below 0, a prefix or a port above what a
   `u8` or a `u16` holds, are no value a program can write, so the 20 cases that state one run as
   refusals of the options: the reader holds that they cannot be said.
