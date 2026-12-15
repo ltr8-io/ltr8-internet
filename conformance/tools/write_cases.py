@@ -77,14 +77,14 @@ def limits(fmt: str, options: dict) -> tuple[int, int] | None:
     return LIMITS.get(fmt)
 
 
-def length_refusal(fmt: str, options: dict, octets: int) -> str | None:
-    """The option that a text of ``octets`` octets breaks."""
+def length_refusal(fmt: str, options: dict, code_points: int) -> str | None:
+    """The option that a text of ``code_points`` code points breaks."""
     limit = limits(fmt, options)
     if limit is None:
         return None
-    if octets < options.get("min_length", 0):
+    if code_points < options.get("min_length", 0):
         return "min_length"
-    return "max_length" if octets > options.get("max_length", limit[0]) else None
+    return "max_length" if code_points > options.get("max_length", limit[0]) else None
 
 
 def scan(fmt: str, t: list[int], options: dict):
@@ -248,6 +248,35 @@ def builds(fmt: str, options: dict) -> bool:
     return True
 
 
+def subparts(octets: bytes) -> tuple[str, list[int]]:
+    """The text ``octets`` are read as, each maximal subpart a lone surrogate, and the octet each
+    character begins at, then their end. Python's decoder hands its error handler one maximal
+    subpart at a time."""
+    text = []
+    starts = []
+    at = 0
+    while at < len(octets):
+        try:
+            whole = octets[at:].decode("utf-8")
+        except UnicodeDecodeError as error:
+            good = octets[at : at + error.start].decode("utf-8")
+            end = at + error.end
+        else:
+            good = whole
+            end = None
+        for c in good:
+            text.append(c)
+            starts.append(at)
+            at += len(c.encode("utf-8"))
+        if end is None:
+            break
+        text.append(chr(0xDC00 | octets[at]))
+        starts.append(at)
+        at = end
+    starts.append(len(octets))
+    return "".join(text), starts
+
+
 class Writer:
     """Collects the cases of the suite and the disputed ones, each answer computed as the module's
     docstring says."""
@@ -272,8 +301,9 @@ class Writer:
     def read(
         self, cases, family: str, group: str, fmt: str, text, options=None, octets=None
     ) -> dict:
-        """A case of ``text``, whose length is that of its UTF-8, a lone surrogate counting three,
-        or the number of ``octets`` it stands for."""
+        """A case of ``text``, whose length is its code points, a lone surrogate counting one. Read
+        from ``octets``, the text holds a lone surrogate for each maximal subpart of an ill-formed
+        sequence, so that each counts one."""
         reads = NETWORK_PARSERS.get(fmt, fmt)
         t = lc.code_points(text)
         answer = scan(reads, t, options or {})
@@ -296,8 +326,7 @@ class Writer:
             assert builds(reads, options), (fmt, options)
             case["options"] = options
         case["input"] = lc.text(text)
-        encoded = octets or "".join(map(chr, t)).encode("utf-8", "surrogatepass")
-        length = length_refusal(reads, options or {}, len(encoded))
+        length = length_refusal(reads, options or {}, len(t))
         if length and family != "choice-length-limit":
             raise SystemExit(f"{fmt} {text!r}: of a length refused, in a family not of it")
         if length:
@@ -324,15 +353,15 @@ class Writer:
         return case
 
     def read_octets(self, cases, family: str, group: str, fmt: str, octets: bytes, options=None):
-        """Octets that are no UTF-8. An octet of no character is read as a lone surrogate, which no
-        format admits, and an index is turned into the octet it stands at."""
-        text = octets.decode("utf-8", "surrogateescape")
+        """Octets that are no UTF-8. Each maximal subpart of an ill-formed sequence (Unicode section
+        3.9), the octets one U+FFFD stands for, is read as one lone surrogate, which no format admits,
+        and an index is turned into the octet it stands at."""
+        text, starts = subparts(octets)
         case = self.read([], family, group, fmt, text, options, octets)
         assert "accepted" not in case, (fmt, octets)
         del case["input"]
         if "index" in case["refused"]:
-            before = text[: case["refused"]["index"]]
-            case["refused"]["index"] = len(before.encode("utf-8", "surrogateescape"))
+            case["refused"]["index"] = starts[case["refused"]["index"]]
         case["octets"] = octets.hex()
         cases.append(case)
 
@@ -574,8 +603,8 @@ def octets(w: Writer) -> None:
     f = "octets"
     cases = w.family(
         f,
-        "Octets that are no UTF-8, read where a text's octets are: each octet of no character is"
-        " refused where a lone surrogate would be, the index counting octets.",
+        "Octets that are no UTF-8, read where a text's octets are: each maximal subpart of an"
+        " ill-formed sequence is refused where a lone surrogate would be, the index counting octets.",
     )
     # An octet no character holds, one that only continues a character, one that begins a character
     # and is not continued, an overlong form, a surrogate, a value beyond U+10FFFF and a character cut.
@@ -1276,7 +1305,8 @@ def punycode(w: Writer) -> None:
                  "a-" + "!" * 254, "a-" + "!" * 255, "9" * 257, "\u00e9" * 128, "a" + "\u00e9" * 128,
                  "a" + "\u4e00" * 85, "aa" + "\u4e00" * 85, "\U0001f600" * 64, "a" + "\U0001f600" * 64,
                  [0x61] + [0xD800] * 85, [0x61, 0x61] + [0xD800] * 85, "a" * LONG, "a" * LONG + "-", "-" * LONG,
-                 "9" * LONG, "\u00e9" * LONG]:  # fmt: skip
+                 "9" * LONG, "\u00e9" * LONG, "\u00e9" * 256, "\u00e9" * 257, "\U0001f600" * 257,
+                 [0xD800] * 256, [0xD800] * 257]:  # fmt: skip
         w.read(cases, f, "length", "punycode", text)
     for octets, text in WRITTEN_LENGTHS:
         cps = lc.code_points(text)
@@ -1981,8 +2011,8 @@ def choice_length_limit(w: Writer) -> None:
         f,
         "References, URI Templates and mailboxes of any dot-atom domain at the length limit and past"
         " it, by default, set lower, set higher and to its upper bound, and below and at a least"
-        " length, of the format and not, in ASCII and beyond it, a length being the octets of UTF-8;"
-        " and lengths that admit nothing.",
+        " length, of the format and not, in ASCII and beyond it, a length being code points, a lone"
+        " surrogate one; and lengths that admit nothing.",
     )
     wide = ["\u00e9", "\u20ac", "\U0001f600", "\ud800", "\udc00"]
     # A text's beginning, the character that goes on, and one no text of the format holds.
@@ -1994,45 +2024,44 @@ def choice_length_limit(w: Writer) -> None:
         if fmt == "mailbox":
             wider = {**base, "allow_internationalized": True}
 
-        def sized(octets: int, character: str = "", count: int = 8, start=start, more=more) -> str:
-            """A text of so many octets, its last characters ``count`` of ``character``."""
+        def sized(length: int, character: str = "", count: int = 8, start=start, more=more) -> str:
+            """A text of so many code points, its last characters ``count`` of ``character``."""
             end = character * count
-            size = len(end.encode("utf-8", "surrogatepass"))
-            return start + more * (octets - len(start) - size) + end
+            return start + more * (length - len(start) - len(end)) + end
 
         def add(group: str, text: str, options: dict, fmt: str = fmt) -> None:
             w.read(cases, f, f"{fmt}.{group}", fmt, text, options)
 
-        for octets in (n, n + 1):
-            add("default", sized(octets), base)
+        for length in (n, n + 1):
+            add("default", sized(length), base)
             for character in wide:
-                add("default", sized(octets, character, 200), base)
+                add("default", sized(length, character, 200), base)
             # Not of the format as well, and refused for its length first.
-            add("malformed", sized(octets - 1) + bad, base)
-            add("malformed", bad * octets, base)
-        for octets in (greatest, greatest + 1):
-            add("upper-bound", sized(octets), {**base, "max_length": greatest})
-            add("upper-bound", sized(octets, "\u20ac"), {**base, "max_length": greatest})
+            add("malformed", sized(length - 1) + bad, base)
+            add("malformed", bad * length, base)
+        for length in (greatest, greatest + 1):
+            add("upper-bound", sized(length), {**base, "max_length": greatest})
+            add("upper-bound", sized(length, "\u20ac"), {**base, "max_length": greatest})
         add("upper-bound", sized(n + 1), {**base, "max_length": n + 1})
-        for octets in (19, 20, 21):
+        for length in (19, 20, 21):
             for character in ["", *wide]:
                 options = {**base, "min_length": 20, "max_length": 20}
-                add("set", sized(octets, character, 3), options)
-        for options, octets in [({"min_length": 20}, 19), ({"min_length": 20}, 20), ({"max_length": 20}, 20),
+                add("set", sized(length, character, 3), options)
+        for options, length in [({"min_length": 20}, 19), ({"min_length": 20}, 20), ({"max_length": 20}, 20),
                                 ({"max_length": 20}, 21), ({"min_length": 20}, n + 1), ({"min_length": n}, n)]:  # fmt: skip
-            add("set", sized(octets), {**base, **options})
+            add("set", sized(length), {**base, **options})
         for options, text in [({"min_length": 0}, ""), ({"min_length": 1}, ""), ({"max_length": 1}, ""),
                               ({"max_length": 2}, "abc"), ({"max_length": 3}, "a@b"), ({"max_length": 2}, "a@b")]:  # fmt: skip
             add("shortest", text, {**base, **options})
         if fmt == "mailbox":
-            for octets in (n, n + 1):
+            for length in (n, n + 1):
                 for character in wide:
-                    add("internationalized", sized(octets, character, 200), wider)
-            for octets in (19, 20, 21):
+                    add("internationalized", sized(length, character, 200), wider)
+            for length in (19, 20, 21):
                 for character in wide:
                     add(
                         "internationalized",
-                        sized(octets, character, 3),
+                        sized(length, character, 3),
                         {**wider, "min_length": 20, "max_length": 20},
                     )
         else:
@@ -2058,7 +2087,8 @@ def choice_length_limit(w: Writer) -> None:
     for text in ["{+a}{a:1}", "{+a}{a:1", "{+a}a", "{+a}{a:10}"]:
         options = {"min_length": 8, "max_length": 9, "max_level": 1}
         w.read(cases, f, "uri-template.first", "uri-template", text, options)
-    # Octets that are no UTF-8, each of them one of the length, whether or not it begins a character.
+    # Octets that are no UTF-8, each maximal subpart one of the length, whether or not it begins a
+    # character.
     e_acute = "\u00e9".encode()
     for fmt, start in [("uri-reference", b"s:/"), ("iri-reference", b"s:/"), ("mailbox", b"a@")]:
         base = {"allow_dot_atom_domain": True} if fmt == "mailbox" else {}
@@ -2068,13 +2098,13 @@ def choice_length_limit(w: Writer) -> None:
                 w.read_octets(cases, f, f"{fmt}.octets", fmt, text, base)
         for count in (19, 20, 21):
             options = {**base, "min_length": 20, "max_length": 20}
-            for text in [start.ljust(count - 1, b"a") + b"\xbf", start.ljust(count - 3, b"a") + e_acute + b"\xbf",
+            for text in [start.ljust(count - 1, b"a") + b"\xbf", start.ljust(count - 2, b"a") + e_acute + b"\xbf",
                          b"\xbf" * count, b"\xff" * count]:  # fmt: skip
                 w.read_octets(cases, f, f"{fmt}.octets", fmt, text, options)
-    # Each octet that begins a character is counted, with those that follow it.
+    # Each character counts one, whichever octet begins it.
     every = "".join(lead_pairs(is_ucschar_or_iprivate))
     for fmt, start, options in [("iri-reference", "?", {}), ("uri-template", "", {}), ("mailbox", "a@", MODES[3])]:  # fmt: skip
-        n = len((start + every).encode())
+        n = len(start + every)
         for greatest in (n, n - 1):
             w.read(cases, f, f"{fmt}.lead", fmt, start + every, {**options, "max_length": greatest})
 

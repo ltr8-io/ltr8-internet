@@ -28,11 +28,11 @@ alike. This repository is the project's hub, and holds what the ports share and 
 owns: the issues, the conformance suite and the versions, for every language. The documentation
 of the ltr8 libraries is published at https://ltr8.io.
 
-A URI or IRI reference and a URI Template longer than 8,192 octets of UTF-8 are refused before they
+A URI or IRI reference and a URI Template longer than 8,192 code points are refused before they
 are read, unless the caller raises the limit, to 65,536 at most. So is a mailbox longer than 1,024
 where its domain may be any `dot-atom`, to 8,192 at most. [`docs/surface.md`](docs/surface.md) names
 the option. These limits are the library's and no standard's, and a longer text takes a parser of
-one's own. Punycode by itself is held to 256 octets, read and written, and no option raises it.
+one's own. Punycode by itself is held to 256 code points, read and written, and no option raises it.
 Every other text is bounded by its standard or its form, but for a port's leading zeros, which
 nothing bounds.
 

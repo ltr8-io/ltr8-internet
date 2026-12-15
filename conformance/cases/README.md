@@ -163,9 +163,11 @@ unless this README says otherwise for the format. Most texts are ASCII, where ev
 length an option states of the value counts the value's own unit, which this README names for the
 option.
 
-A length an option states of the text is the number of octets of its UTF-8, in every port. A lone
-surrogate, which has no UTF-8, counts three, and a surrogate pair four. Where the input is `octets`,
-the length is their number.
+A length an option states of the text counts its code points too, in every port. A lone surrogate
+counts one, and so does a surrogate pair. Where the input is `octets`, each well-formed character of
+their UTF-8 counts one, and so does each maximal subpart of an ill-formed sequence (the Unicode
+Standard, section 3.9), the one U+FFFD a decoder puts in its place: `E2 82` is one, and `ED A0 80`,
+the octets of an encoded surrogate, three.
 
 ## Judging a case
 
@@ -221,7 +223,8 @@ case:
 
 What a read's refusal carries, by this contract, is its reason and its index, or its constraint, and
 the value of a format whose refusals carry one. Its message, the text it quotes, any other value it
-refused and its cause are each port's own, and no case states them. Raising anything else, a refusal
+refused and its cause are each port's own, and no case states them, but for a rule of them that
+this README states outside this contract, which every port keeps. Raising anything else, a refusal
 of another type or reason, or any abnormal end, fails the case. A case passes when all of this
 holds. Where this README allows a port another answer, a rule that names the port's entry in the
 hub's `docs/differences.md` and allows that and nothing wider, a reader holds the port to the rule.
@@ -290,6 +293,18 @@ failed, its id and what differed: the expected and the actual verdict, reason, i
 value or text, and the entry point that answered so. It passes only when no case failed and the
 suite held no fault.
 <!-- common: end -->
+
+## What a refusal holds
+
+A refusal's message is each port's own, but for one rule every port keeps. A quotation of a URI or
+IRI reference, refused or not, shows nothing after the first `:` of a userinfo, as RFC 3986 section
+3.2.1 asks, and holds `***` in its place: `"https://user:***@host/"`. The part is found in the text
+as written and not by the grammar, so that a refusal hides a password it did not get to read: after
+each `//`, the text up to the next `/`, `?` or `#` is an authority, and where it holds an `@`, what
+lies between the first `:` and its last `@`, empty or not, is masked. A refusal's index still counts
+in the text as given, and a message names no character of that part. No cause or suppressed
+exception a refusal carries holds the text as written, as a host's own URI type's exception would.
+A template, a mailbox, a host and a host and port are quoted as written.
 
 ## The formats
 
@@ -413,16 +428,18 @@ A value's octets are lower-case base16. Every accepted case of a format that wri
   ruling (`choice-host-port`).
 
 **A text given as octets** is read as its UTF-8, in a port whose string is octets, as Go's is, or
-whose read takes either, as a read in Rust may. An octet that is part of no UTF-8 character is a
-character by itself that no format admits, as a lone surrogate is. It is refused where a lone
-surrogate would be, for the same reason, at that octet. What an octet may begin or continue is RFC
-3629 section 4's `UTF8-octets`, so an overlong form, a surrogate's three octets and a value beyond
-U+10FFFF are each octets of none. The 63 characters and the 59 that `LABEL_TOO_LONG` counts are
-characters there too: a whole character counts as one, of whatever size, and an octet of none as one
-beyond ASCII. So 58 letters and then the octet BF are refused for that octet, 59 and then BF for
-`LABEL_TOO_LONG`, and 57 letters and then the octets E2 82, which are two characters of none, are
-the 59 that are judged. An octet from 80 to BF counts so too where it continues no character. A name
-is refused for `NAME_TOO_LONG` after its labels, and so never where it holds such an octet.
+whose read takes either, as a read in Rust may. Octets that are no UTF-8 are read as Unicode
+section 3.9 reads them: each maximal subpart of an ill-formed sequence, the octets one U+FFFD
+stands for, is a character by itself that no format admits, as a lone surrogate is. It is refused
+where a lone surrogate would be, for the same reason, at its first octet. What is well formed is
+RFC 3629 section 4's `UTF8-octets`, so each octet of an overlong form, of a surrogate's three
+octets and of a value beyond U+10FFFF is a maximal subpart, and a character cut short, as E2 82,
+is one. The 63 characters and the 59 that `LABEL_TOO_LONG` counts are characters there too: a
+whole character counts as one, of whatever size, and a maximal subpart as one beyond ASCII. So 58
+letters and then the octet BF are refused for that octet, 59 and then BF for `LABEL_TOO_LONG`, and
+58 letters and then the octets E2 82 are the 59 that are judged, and are refused at E2. An octet
+from 80 to BF counts so too where it continues no character. A name is refused for
+`NAME_TOO_LONG` after its labels, and so never where it holds such an octet.
 
 ## The length of a text
 
@@ -434,16 +451,18 @@ Each is an integer.
 | `uri-reference`, `iri-reference`, `uri-template` | 0 or more | 0 to 65,536 | 8,192 |
 | `mailbox`, with `allow_dot_atom_domain` | 0 or more | 1 to 8,192 | 1,024 |
 
-The length is the octets of the text's UTF-8 (Indexes and lengths), as the text is written: a
-`%C3%A9` counts six and an `é` two. A read of a range holds the range's length. The empty text is a
+The length is the text's code points (Indexes and lengths), as the text is written: a `%C3%A9`
+counts six and an `é` one. A read of a range holds the range's length. A port bounds what it reads
+of a text to judge it: a limit of n code points is answered from at most 4n octets of UTF-8, or 2n
+UTF-16 units. The empty text is a
 reference and a URI Template, so their `max_length` may be 0; no mailbox is empty.
 
 A text of a length they refuse is refused for that, whatever else is wrong with it, naming the
 option and no index. The refusal is a constraint on the text: there is no value to judge or to hand
 back.
 
-The defaults and the upper bounds are the library's own, 8,192 being above the 8,000 octets RFC 9110
-section 4.1 recommends a URI be read to. A limit is on a text that is read. An expansion is written,
+The defaults and the upper bounds are the library's own, 8,192 code points being at least the 8,000
+octets RFC 9110 section 4.1 recommends a URI be read to. A limit is on a text that is read. An expansion is written,
 and is not limited; the template it is made from is read, and is.
 
 No other format has either option. A `mailbox` parser given one without `allow_dot_atom_domain` is
@@ -455,16 +474,18 @@ not made. What bounds each is this:
   label and its 253 a name. The port's leading zeros are not bounded, RFC 3986's `port` being any
   digits.
 - **`ipv4`, `ipv6`, `cidr4`, `cidr6`, their network parsers, `eui48` and `eui64`**: their own form.
-- **`punycode`**: 256 octets of Punycode, the library's own limit, where RFC 3492 sets none. It is
-  above the 59 that an A-label holds after its `xn--`, and above every sample of section 7.1.
+- **`punycode`**: 256 code points of Punycode, the library's own limit, where RFC 3492 sets none.
+  It is above the 59 that an A-label holds after its `xn--`, and above every sample of section
+  7.1. Punycode is ASCII, so of a text that is Punycode its code points are its octets.
 
 What is counted of `punycode` is the Punycode, on both sides, and never the text it stands for:
 
-- **Read**, the octets of the text given, as above, before any character of it is read. One of more
-  than 256 is refused, with `TOO_LONG` at 0.
-- **Written**, the octets of the Punycode the text would give, the `-` after its basic code points
-  among them. One of more than 256 is refused, with `TOO_LONG` and no index. Every code point takes
-  an octet or more, so a text of more than 256 is refused before any of it is encoded. Encoding
+- **Read**, the code points of the text given, a lone surrogate counting one, before any
+  character of it is read. One of more than 256 is refused, with `TOO_LONG` at 0.
+- **Written**, the code points of the Punycode the text would give, the `-` after its basic code
+  points among them. One of more than 256 is refused, with `TOO_LONG` and no index. Every code
+  point of the text takes one or more, so a text of more than 256 is refused before any of it is
+  encoded. Encoding
   takes time that grows with the square of the text, and so never sees more than 256 code points.
 
 It is the one length here refused with a reason, and not as a constraint: no option sets it, so
@@ -624,7 +645,7 @@ points, then each integer's digits.
 
 | Reason | What is wrong | `index` |
 |---|---|---|
-| `TOO_LONG` | more than 256 octets | 0 |
+| `TOO_LONG` | more than 256 code points | 0 |
 | `NOT_BASIC` | a character beyond ASCII before the last `-` | that character |
 | `DIGIT` | after it, or anywhere with none, a character that is no base-36 digit | that character |
 | `TRUNCATED` | the text ends inside an integer | the text's length |
@@ -735,7 +756,7 @@ Options are the library's own surface, which no RFC speaks of; their answers are
 
 | Capability | Cases | A port lacks it where |
 |---|---:|---|
-| `lone_surrogates` | 114 | its string cannot hold a lone surrogate, or is octets |
+| `lone_surrogates` | 116 | its string cannot hold a lone surrogate, or is octets |
 | `octets` | 1,539 | it has no read that takes octets |
 | `NOT_UNICODE` | 5 | its string cannot hold a lone surrogate for the expansion to refuse, or is octets |
 | `TOO_LONG` | 8 | its value cannot hold a text the writer refuses for it |
@@ -743,8 +764,8 @@ Options are the library's own surface, which no RFC speaks of; their answers are
 | `other_family_network` | 14 | its types make a network of the other family unwritable in an option |
 
 The cases of `NOT_UNICODE` fall within those of `lone_surrogates`: each holds a lone surrogate in a
-variable of its expansion. A port that lacks both skips 114 cases for the two, not 119, and with
-`other_family_network` 128, not 133. The counts of the table are each capability's own, so that
+variable of its expansion. A port that lacks both skips 116 cases for the two, not 121, and with
+`other_family_network` 130, not 135. The counts of the table are each capability's own, so that
 they do not add.
 
 `other_family_network` is this hub's own: it marks a case whose `within` or `excluding` names a
@@ -756,7 +777,7 @@ one holding none for `ipv6` or `cidr6-network`.
 | Choice | Made by | Cases |
 |---|---|---|
 | Punycode's integers held to 2^31 - 1, the maxint RFC 3492 section 6.4 leaves to the implementation | the library | `punycode.text.39`, `punycode.text.42`, `punycode.edge.2` |
-| Punycode held to 256 octets, read and written, where RFC 3492 holds it to none | the library | `punycode.length.2`, `punycode.length.4`, `punycode.length.6`, `punycode.length.18`, `punycode.length.19`, `punycode.length.20`, `punycode.length.value.2`, `punycode.length.value.4`, `punycode.length.value.6`, `punycode.length.value.8`, `punycode.length.value.10`, `punycode.length.value.11`, `punycode.length.value.12`, `punycode.length.value.13` |
+| Punycode held to 256 code points, read and written, where RFC 3492 holds it to none | the library | `punycode.length.2`, `punycode.length.4`, `punycode.length.6`, `punycode.length.18`, `punycode.length.19`, `punycode.length.20`, `punycode.length.value.2`, `punycode.length.value.4`, `punycode.length.value.6`, `punycode.length.value.8`, `punycode.length.value.10`, `punycode.length.value.11`, `punycode.length.value.12`, `punycode.length.value.13` |
 | A surrogate decoded from Punycode refused, where RFC 3492 decodes any code point | the library | `punycode.code-point.2`, `punycode.code-point.4` |
 | A prefix of a defined list or map refused, where RFC 6570 section 2.4.1 says only that a prefix is not applicable to one | the owner's ruling | `uri-template-expansion.prefix-of-composite.1`, `uri-template-expansion.prefix-of-composite.2`, `uri-template-expansion.prefix-of-composite.3`, `uri-template-expansion.prefix-of-composite.4`, `uri-template-expansion.prefix-of-composite.5`, `uri-template-expansion.prefix-of-composite.6`, `uri-template-expansion.prefix-of-composite.7`, `uri-template-expansion.prefix-of-composite.8`, `uri-template-expansion.prefix-of-composite.9`, `uri-template-expansion.prefix-of-composite.10`, `uri-template-expansion.prefix-of-composite.11`, `uri-template-expansion.prefix-of-composite.12`, `uri-template-expansion.prefix-of-composite.13`, `uri-template-expansion.prefix-of-composite.14`, `uri-template-expansion.prefix-of-composite.15`, `uri-template-expansion.prefix-of-composite.16`, `uri-template-expansion.prefix-of-composite.17`, `uri-template-expansion.prefix-of-composite.18`, `uritemplate-test.negative.expansion.1`, `uritemplate-test.negative.expansion.2` |
 
@@ -779,7 +800,7 @@ one holding none for `ipv6` or `cidr6-network`.
 | [`eui-written`](eui-written.json) | 14 | EUIs written from their octets, an octet of a zero high digit among them, and lower case read and written in upper | RFC 9542 section 1.1 |
 | [`host`](host.json) | 117 | Each form of a host and its refusals, and a name of each leading octet of UTF-8 | RFC 3987 section 2.2's `ihost`; this README |
 | [`host-patterns`](host-patterns.json) | 521 | Texts that a host's own functions take and the grammar does not, or refuse and it does not: digits and letters of other scripts, a sign or an underscore in a number, `inet_aton`'s forms, a line's end, letters that fold to ASCII's, lone surrogates in a host, an IPv4-mapped address inside a network, and more than 30 marks on a letter | as each case's format; UAX #15 for the marks; this README, The options |
-| [`octets`](octets.json) | 1,491 | Octets that are no UTF-8, in each format but `punycode` and `uri-template`: each octet of no character refused where a lone surrogate would be, the index counting octets, in each place of a text and at its end, beside whole characters and other faults, in labels about the greatest they may be, and each leading octet of UTF-8 before the octets just outside those that may follow it | RFC 3629 section 4 for what is a character; this README, The formats |
+| [`octets`](octets.json) | 1,491 | Octets that are no UTF-8, in each format but `punycode` and `uri-template`: each maximal subpart of an ill-formed sequence refused where a lone surrogate would be, the index counting octets, in each place of a text and at its end, beside whole characters and other faults, in labels about the greatest they may be, and each leading octet of UTF-8 before the octets just outside those that may follow it | RFC 3629 section 4 for what is a character; this README, The formats |
 | [`host-port`](host-port.json) | 188 | Each form of a host with a port, an empty one and none, leading zeros, a name's length, each fault, the delimiters first, and a name of each leading octet of UTF-8 | RFC 3986 sections 3.2.2 and 3.2.3; this README |
 | [`host-port-options`](host-port-options.json) | 186 | `allow_idn`, `allow_no_port`, `min_port` and `max_port`, alone and together, and refused | this README |
 | [`host-name-idna`](host-name-idna.json) | 524 | U-labels and A-labels, each check of RFC 5891 section 5.4 and the order of them, RFC 5892's properties and contexts, the Bidi rule, a label's length, and each leading octet of UTF-8 | RFC 5891, RFC 5892, RFC 5893, RFC 3492 |
@@ -791,7 +812,7 @@ one holding none for `ipv6` or `cidr6-network`.
 | [`mailbox`](mailbox.json) | 160 | Mailboxes: each character on each side, empty atoms and sides, lengths, the domain as a host name | RFC 5321 sections 4.1.2 and 4.5.3.1, RFC 5322 section 3.2.3, by the owner's ruling |
 | [`mailbox-options`](mailbox-options.json) | 304 | `allow_dot_atom_domain` and `allow_internationalized`, alone and together, and a mailbox of each leading octet of UTF-8 | RFC 5322 section 3.4.1; RFC 6531 section 3.3 and RFC 6532 section 3.1, by the owner's ruling |
 | [`module-tables`](module-tables.json) | 53 | Texts first stated by one port's own tests, kept as cases; no port is the reference, and each answer is derived here as every other case's | as each case's format |
-| [`punycode`](punycode.json) | 183 | RFC 3492's samples read and written, the delimiter, digits and integers in each place, code points out of range, the overflow of section 6.4, lengths of 256 octets, 257 and thousands on each side, and a text of each leading octet of UTF-8 | RFC 3492 sections 5, 6 and 7.1; The choices |
+| [`punycode`](punycode.json) | 188 | RFC 3492's samples read and written, the delimiter, digits and integers in each place, code points out of range, the overflow of section 6.4, lengths of 256 code points, 257 and thousands on each side, and a text of each leading octet of UTF-8 | RFC 3492 sections 5, 6 and 7.1; The choices |
 | [`reference-options`](reference-options.json) | 163 | `schemes`, `allow_relative`, `allow_fragment`, alone, together and empty | this README |
 | [`reference-structure`](reference-structure.json) | 216 | References of every shape and each fault of structure | RFC 3986 sections 3 and 4 |
 | [`rfc3492`](rfc3492.json) | 44 | RFC 3492's sample strings as A-labels and U-labels | RFC 3492 section 7.1; IDNA2008 |
@@ -804,7 +825,7 @@ one holding none for `ipv6` or `cidr6-network`.
 | [`uri-template-expansion`](uri-template-expansion.json) | 428 | Each operator over each kind of value, exploded and not, prefixes, percent-encoding, undefined variables, a lone surrogate either side of a prefix's cut, each leading octet of UTF-8, and refusals | RFC 6570 sections 2.3, 2.4 and 3.2; The choices |
 | [`uri-template-options`](uri-template-options.json) | 92 | `max_level` at each level, after the grammar, and refused | RFC 6570 section 1.2; this README |
 | [`uritemplate-test`](uritemplate-test.json) | 145 | uritemplate-test's extended and negative cases, converted | uritemplate-test, below; RFC 6570; The choices |
-| Total | 8,655 | | |
+| Total | 8,660 | | |
 
 Every verdict and every value in the suite is computed twice, by `../tools/write_cases.py`'s
 scans, written from this README, and by an independent reading that shares no code with them:

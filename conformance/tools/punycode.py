@@ -2,7 +2,7 @@
 procedures of sections 6.2 and 6.3: the scan of the format ``punycode``. The integers are held to
 ``MAXINT``, 2^31 - 1, the library's own choice of section 6.4's maxint; ``None`` holds them to
 none, to tell the cases that rest on that choice from the rest. ``read`` and ``write`` hold the
-Punycode to ``LONGEST`` octets, the library's own limit. The independent reading is Python's
+Punycode to ``LONGEST`` code points, the library's own limit. The independent reading is Python's
 ``punycode`` codec.
 """
 
@@ -126,16 +126,16 @@ def digit(d: int) -> str:
 
 
 def read(t: list[int]):
-    """``decode``, of a text of more than ``LONGEST`` octets of UTF-8 refused before it is read."""
-    if sum(1 + (c > 0x7F) + (c > 0x7FF) + (c > 0xFFFF) for c in t) > LONGEST:
+    """``decode``, of a text of more than ``LONGEST`` code points refused before it is read."""
+    if len(t) > LONGEST:
         return ("refused", "TOO_LONG", 0)
     return decode(t)
 
 
 def write(cps: list[int]) -> str | None:
-    """``encode``, or ``None`` where the Punycode has more than ``LONGEST`` octets. Each code point
-    takes one at least, so a text of more is refused unencoded. Within that no integer passes
-    ``MAXINT``."""
+    """``encode``, or ``None`` where the Punycode has more than ``LONGEST`` code points. Each code
+    point of the text takes one at least, so a text of more is refused unencoded. Within that no
+    integer passes ``MAXINT``."""
     if len(cps) > LONGEST:
         return None
     encoded = encode(cps)
@@ -146,8 +146,8 @@ def write(cps: list[int]) -> str | None:
 def independent_decode(t: list[int]) -> list[int] | None:
     """Python's codec, but where it departs from section 6.2: a text whose only delimiter is its
     first character consumes no delimiter, and the ``-`` is then no digit. A text of more than 256
-    octets is none."""
-    if len("".join(map(chr, t)).encode("utf-8", "surrogatepass")) > 256:
+    code points is none."""
+    if len(t) > 256:
         return None
     if t and t[0] == DELIMITER and DELIMITER not in t[1:]:
         return None
