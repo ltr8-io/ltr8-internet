@@ -13,9 +13,9 @@ The capabilities each port declares it lacks, which its reader of the conformanc
 | --- | --- |
 | Java | none |
 | TypeScript | `octets`: every read takes a `string`, and none takes octets |
-| Python | `octets`: every read takes a `str`, and none takes octets, so 1,539 cases are skipped |
+| Python | `octets`: every read takes a `str`, and none takes octets, so 1,541 cases are skipped |
 | Rust | `lone_surrogates`, `NOT_UNICODE` and `other_family_network`: a `str` holds no lone surrogate, which the 5 cases of `NOT_UNICODE` fall within, so 130 cases are skipped; and an `Ipv4Network` option cannot hold a network of the other family |
-| Go | `lone_surrogates` and `NOT_UNICODE`: a `string` holds any octets and a JSON lone surrogate cannot reach one, so 116 cases are skipped, the 5 of `NOT_UNICODE` within them. It runs the 1,511 of `octets`, the 14 of `other_family_network` (a `netip.Prefix` holds a network of either family) and the 20 of `PREFIX_OF_COMPOSITE` |
+| Go | `lone_surrogates` and `NOT_UNICODE`: a `string` holds any octets and a JSON lone surrogate cannot reach one, so 116 cases are skipped, the 5 of `NOT_UNICODE` within them. It runs the 1,541 of `octets`, the 14 of `other_family_network` (a `netip.Prefix` holds a network of either family) and the 20 of `PREFIX_OF_COMPOSITE` |
 
 ## Ones that change an answer
 
@@ -78,9 +78,9 @@ caller who expands a template reads the `String` it answers with a reference par
 - **The Rust cannot say an option no type holds.** A length below 0, a prefix or a port above what a
   `u8` or a `u16` holds, are no value a program can write, so the 20 cases that state one run as
   refusals of the options: the reader holds that they cannot be said.
-- **The Rust reads octets that are no UTF-8** as a character of no code point, refused where it
-  stands. Only the Java reads octets besides it: the TypeScript reads none. No read goes through
-  `from_utf8_lossy`.
+- **The Rust reads octets that are no UTF-8** as a character of no code point, each maximal subpart
+  of them one, refused where it stands. The Java and the Go read octets besides it, and the
+  TypeScript and the Python read none. No read goes through `from_utf8_lossy`.
 - **A host and port's refusal carries the host's reason as data.** `HostPortReason::Host` holds a
   `HostReason`, and `HostTooLong` holds none, where the Java and the TypeScript attach the host's
   `NAME_TOO_LONG` as the cause.
@@ -101,18 +101,6 @@ caller who expands a template reads the `String` it answers with a reference par
 - **The Go clamps `min_prefix` and `max_prefix` of the suite to its `int`.** The suite states
   9007199254740991, which no 32-bit `int` holds; a prefix is at most 128, so the clamp changes no
   answer.
-- **The Go and the Python count bytes where the cases count code points, until each moves onto
-  ltr8-unicode-units.** The cases of the length limits (`choice-length-limit`) count a text's length
-  in code points, and the Go counts it in bytes and the Python does not count them as the cases do,
-  so that a text with a character beyond ASCII at the limit is refused where the cases accept it,
-  and a minimum is judged against another length. Punycode's 256 is counted in code points by the
-  cases, and each maximal subpart of ill-formed octets as one. At 8bb7e58 the Go answers 70 cases of
-  the suite otherwise: 58 of `choice-length-limit` (13 of `iri-reference`, 22 of `mailbox`, 12 of
-  `uri-reference`, 11 of `uri-template`), 4 of `punycode` (`length.11`, `.13`, `.15`, `.23`) and 8
-  of `octets` (`labels.77` to `labels.84`). At 9351cae the Python answers 88 otherwise: 82 of
-  `choice-length-limit` (32 of `mailbox`, 17 of `iri-reference`, 17 of `uri-template`, 16 of
-  `uri-reference`) and 6 of `punycode` (`length.11`, `.13`, `.15`, `.17`, `.23`, `.26`). No other
-  case is answered otherwise by either.
 - **The halves of a network are of its block in the Go and the Rust**: the host bits of the network
   are masked, so that `10.1.2.3/8` has the halves `10.0.0.0/9` and `10.128.0.0/9`, the lower first.
   The Java and the TypeScript keep the host bits until ltr8-io/ltr8-internet#48 is closed, and where
