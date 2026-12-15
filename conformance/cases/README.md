@@ -753,7 +753,7 @@ one holding none for `ipv6` or `cidr6-network`.
 | [`octets`](octets.json) | 1,463 | Octets that are no UTF-8, in each format but `punycode` and `uri-template`: each octet of no character refused where a lone surrogate would be, the index counting octets, in each place of a text and at its end, beside whole characters and other faults, in labels about the greatest they may be, and each leading octet of UTF-8 before the octets just outside those that may follow it | RFC 3629 section 4 for what is a character; this README, The formats |
 | [`host-port`](host-port.json) | 188 | Each form of a host with a port, an empty one and none, leading zeros, a name's length, each fault, the delimiters first, and a name of each leading octet of UTF-8 | RFC 3986 sections 3.2.2 and 3.2.3; this README |
 | [`host-port-options`](host-port-options.json) | 186 | `allow_idn`, `allow_no_port`, `min_port` and `max_port`, alone and together, and refused | this README |
-| [`host-name-idna`](host-name-idna.json) | 515 | U-labels and A-labels, each check of RFC 5891 section 5.4 and the order of them, RFC 5892's properties and contexts, the Bidi rule, a label's length, and each leading octet of UTF-8 | RFC 5891, RFC 5892, RFC 5893, RFC 3492 |
+| [`host-name-idna`](host-name-idna.json) | 517 | U-labels and A-labels, each check of RFC 5891 section 5.4 and the order of them, RFC 5892's properties and contexts, the Bidi rule, a label's length, and each leading octet of UTF-8 | RFC 5891, RFC 5892, RFC 5893, RFC 3492 |
 | [`host-name-ldh`](host-name-ldh.json) | 160 | Names of ASCII labels: every character, a label's and a name's length | RFC 1123 section 2.1, RFC 1035 section 2.3.4 |
 | [`ipv4`](ipv4.json) | 208 | Each dec-octet's bounds and leading zeros in each place, octet counts, characters | RFC 3986 section 3.2.2 |
 | [`ipv6`](ipv6.json) | 216 | RFC 4291's and RFC 5952's spellings, groups and `::` in every place, embedded IPv4, characters | RFC 4291 section 2.2; RFC 5952 section 4 for the text written |
@@ -775,7 +775,7 @@ one holding none for `ipv6` or `cidr6-network`.
 | [`uri-template-expansion`](uri-template-expansion.json) | 428 | Each operator over each kind of value, exploded and not, prefixes, percent-encoding, undefined variables, a lone surrogate either side of a prefix's cut, each leading octet of UTF-8, and refusals | RFC 6570 sections 2.3, 2.4 and 3.2; The choices |
 | [`uri-template-options`](uri-template-options.json) | 92 | `max_level` at each level, after the grammar, and refused | RFC 6570 section 1.2; this README |
 | [`uritemplate-test`](uritemplate-test.json) | 145 | uritemplate-test's extended and negative cases, converted | uritemplate-test, below; RFC 6570; The choices |
-| Total | 8,595 | | |
+| Total | 8,597 | | |
 
 Every verdict and every value in the suite is computed twice, by `../tools/write_cases.py`'s
 scans, written from this README, and by an independent reading that shares no code with them:

@@ -1137,14 +1137,16 @@ def host_name_idna(w: Writer) -> None:
     # A `-` that is first and alone in the Punycode is a digit there, and none.
     for rest in ["-abc", "-a", "-", "--", "-bcher-kva", "-9999999"]:
         w.read(cases, f, "delimiter", "host-name", f"xn--{rest}.example")
-    # A ZWNJ stands between a letter that joins to its right and one that joins to its left (RFC
-    # 5892 appendix A.1): ALEF joins to the left alone and BEH to both sides, so a ZWNJ before ALEF
-    # is read, and HAMZA, which joins to neither, is refused.
+    # A ZWNJ follows a Left_Joining or Dual_Joining letter and precedes a Right_Joining or
+    # Dual_Joining one, transparent marks skipped (RFC 5892 appendix A.1): ALEF is R and BEH is D, so
+    # a ZWNJ before ALEF is read, and HAMZA, which joins to neither, is refused. U+A872 is L.
     for text in [
         "\u0628\u200c\u0627",
         "\u0628\u200c\u0628",
         "\u0628\u200c\u0621",
         "\u0627\u200c\u0627",
+        "\ua872\u200c\u1820",
+        "\u0628\u200c\u064b\u0627",
     ]:
         w.read(cases, f, "context-j-right", "host-name", text + ".example")
     # RFC 5893 rules 5 and 6: a left-to-right label of a name that holds a right-to-left one ends in
