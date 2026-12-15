@@ -42,7 +42,7 @@ history and release steps. Its issues are here.
 | Java       | `../ltr8-internet-java`       | `ltr8-io/ltr8-internet-java`       | `io.ltr8:ltr8-internet`, Maven Central             |
 | TypeScript | `../ltr8-internet-typescript` | `ltr8-io/ltr8-internet-typescript` | `@ltr8/internet`, npm                              |
 | Python     | `../ltr8-internet-python`     | `ltr8-io/ltr8-internet-python`     | `ltr8-internet`, PyPI                              |
-| Go         | `../ltr8-internet-go`         | `ltr8-io/ltr8-internet-go`         | `github.com/ltr8-io/ltr8-internet-go`, a Go module |
+| Go         | `../ltr8-internet-go`         | `ltr8-io/ltr8-internet-go`         | `ltr8.io/internet`, a Go module |
 | Rust       | `../ltr8-internet-rust`       | `ltr8-io/ltr8-internet-rust`       | `ltr8-internet`, crates.io                         |
 
 A new port's directory is `../ltr8-internet-<language>` and its repository

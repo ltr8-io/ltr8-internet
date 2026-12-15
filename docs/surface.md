@@ -308,7 +308,7 @@ with who answers it in each language. **The library** is ltr8-unicode-identifier
 
 ### The Go
 
-- The package is `internet`, in the module `github.com/ltr8-io/ltr8-internet-go`. The standard
+- The package is `internet`, in the module `ltr8.io/internet`. The standard
   library has none of that name.
 - A text is a `string`, which holds any bytes, and an index counts bytes. One read serves a text and
   its octets. The port declares that it lacks `lone_surrogates` and `NOT_UNICODE`. An expansion
