@@ -197,6 +197,15 @@ builds its own of each. The TypeScript has no such entry point.
 | Mailboxes | `MailboxValue` | `MailboxRefusal` | `MailboxReader` |
 | Hosts and ports | `HostPortValue` | `HostPortRefusal` | `HostPortReader` |
 
+In the Java every method of a refusal is required, so that one written to answer never throws, and
+`of` makes one from a function for each. `Inet4AddressRefusal`, `Inet6AddressRefusal`,
+`CidrInet4NetworkRefusal`, `CidrInet6NetworkRefusal` and `HostPortRefusal` have `syntax` and
+`constraint`, and an `of` of the two. `IriRefusal` has `syntax`, `length` and `constraint`, and
+`MailboxRefusal` `syntax` and `length`, with an `of` of each. `HostNameRefusal` adds `constraint`
+to a `HostRefusal`, and `HostNameRefusal.of(host, constraint)` takes a `HostRefusal` and a
+function. `HostRefusal` and `MacAddressRefusal` have `syntax` alone. The functions are nested
+as `SyntaxFunction`, `LengthFunction` and `ConstraintFunction`.
+
 A refusal by an option names the option, in the port's own casing, as the case format says. A
 refusal whose reason names no position has no index: `-1` in Java and in Go, an absent
 `index` in TypeScript, `None` in Rust, and `None` in Python.
