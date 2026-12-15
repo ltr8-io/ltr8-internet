@@ -13,7 +13,7 @@ The capabilities each port declares it lacks, which its reader of the conformanc
 | --- | --- |
 | Java | none |
 | TypeScript | `octets`: every read takes a `string`, and none takes octets |
-| Rust | `lone_surrogates`, `NOT_UNICODE` and `other_family_network`: a `str` holds no lone surrogate, which the 5 cases of `NOT_UNICODE` fall within, so 128 cases are skipped; and an `Ipv4Network` option cannot hold a network of the other family |
+| Rust | `lone_surrogates`, `NOT_UNICODE` and `other_family_network`: a `str` holds no lone surrogate, which the 5 cases of `NOT_UNICODE` fall within, so 130 cases are skipped; and an `Ipv4Network` option cannot hold a network of the other family |
 
 ## Ones that change an answer
 

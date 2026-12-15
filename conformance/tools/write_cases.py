@@ -1285,7 +1285,8 @@ def punycode(w: Writer) -> None:
                  "a-" + "!" * 254, "a-" + "!" * 255, "9" * 257, "\u00e9" * 128, "a" + "\u00e9" * 128,
                  "a" + "\u4e00" * 85, "aa" + "\u4e00" * 85, "\U0001f600" * 64, "a" + "\U0001f600" * 64,
                  [0x61] + [0xD800] * 85, [0x61, 0x61] + [0xD800] * 85, "a" * LONG, "a" * LONG + "-", "-" * LONG,
-                 "9" * LONG, "\u00e9" * LONG]:  # fmt: skip
+                 "9" * LONG, "\u00e9" * LONG, "\u00e9" * 256, "\u00e9" * 257, "\U0001f600" * 257,
+                 [0xD800] * 256, [0xD800] * 257]:  # fmt: skip
         w.read(cases, f, "length", "punycode", text)
     for octets, text in WRITTEN_LENGTHS:
         cps = lc.code_points(text)
