@@ -68,6 +68,8 @@
 {"id": "host.refused.45", "format": "host", "input": "-a.example", "refused": {"reason": "LABEL_HYPHEN", "index": 0}},
 {"id": "host.refused.46", "format": "host", "input": "[ ::1]", "refused": {"reason": "NOT_IPV6", "index": 1}},
 {"id": "host.refused.47", "format": "host", "input": " ::1", "refused": {"reason": "NOT_IPV6", "index": 0}},
+{"id": "host.refused.48", "format": "host", "input": "[v.ab]", "refused": {"reason": "NOT_IPV6", "index": 1}},
+{"id": "host.refused.49", "format": "host", "input": "[v1.]", "refused": {"reason": "NOT_IPV6", "index": 1}},
 {"id": "host.lead.1", "format": "host", "input": "l\u00b7l.l\u00b7l", "accepted": {"ascii": "xn--ll-0ea.xn--ll-0ea", "kind": "name", "unicode": "l\u00b7l.l\u00b7l"}, "written": "l\u00b7l.l\u00b7l"},
 {"id": "host.lead.2", "format": "host", "input": "l\u00e0l.l\u00ffl", "accepted": {"ascii": "xn--ll-jia.xn--ll-6ka", "kind": "name", "unicode": "l\u00e0l.l\u00ffl"}, "written": "l\u00e0l.l\u00ffl"},
 {"id": "host.lead.3", "format": "host", "input": "l\u0101l.l\u013el", "accepted": {"ascii": "xn--ll-dla.xn--ll-lqa", "kind": "name", "unicode": "l\u0101l.l\u013el"}, "written": "l\u0101l.l\u013el"},

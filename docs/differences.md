@@ -14,6 +14,7 @@ The capabilities each port declares it lacks, which its reader of the conformanc
 | Java | none |
 | TypeScript | `octets`: every read takes a `string`, and none takes octets |
 | Rust | `lone_surrogates`, `NOT_UNICODE` and `other_family_network`: a `str` holds no lone surrogate, which the 5 cases of `NOT_UNICODE` fall within, so 130 cases are skipped; and an `Ipv4Network` option cannot hold a network of the other family |
+| Go | `lone_surrogates` and `NOT_UNICODE`: a `string` holds any octets and a JSON lone surrogate cannot reach one, so 116 cases are skipped, the 5 of `NOT_UNICODE` within them. It runs the 1,511 of `octets`, the 14 of `other_family_network` (a `netip.Prefix` holds a network of either family) and the 20 of `PREFIX_OF_COMPOSITE` |
 
 ## Ones that change an answer
 
@@ -26,6 +27,15 @@ The capabilities each port declares it lacks, which its reader of the conformanc
     it no longer joins, so that U+1820 U+200C U+1171E U+1820 is read at 15.1 and refused from 16.0;
   - U+1B3A, U+1B3C and U+1B42, whose Bidi_Class 18.0 changed. From 18.0 they are refused in a
     right-to-left label.
+- **The Go judges by the Unicode of the Go that builds it**, 15.0 in Go 1.26 and 17.0 in Go 1.27,
+  and the properties of a code point by `unicode` and ltr8-unicode-identifier's tables. It parts
+  from a host of another version on a code point assigned between them. Measured over 2,223,878
+  texts of host names, the single code points among them and the contexts of each, Go 1.26 and Go
+  1.27 answer differently on 19,371 texts, 19,126 of them in the verdict and the rest in the reason
+  or index. Those texts hold 9,688 distinct code points besides `a`. The count of texts is no count
+  of code points, and neither is a count of the code points assigned between the versions. One of
+  them is the text U+1820 U+200C U+1171E U+1820 above. Go 1.27 parts from the 16.0 of the Java and
+  the TypeScript on 9,334, each assigned in 17.0.
 - **The Rust judges by the version of ltr8-unicode-identifier**, 18.0 at the commit it pins, and has
   no host version. It parts from a host of 17.0 on every code point that 18.0 assigned, 12,449 of
   them, which the Rust reads or refuses by their properties where the host finds them unassigned.
@@ -73,8 +83,45 @@ caller who expands a template reads the `String` it answers with a reference par
 - **A host and port's refusal carries the host's reason as data.** `HostPortReason::Host` holds a
   `HostReason`, and `HostTooLong` holds none, where the Java and the TypeScript attach the host's
   `NAME_TOO_LONG` as the cause.
-- **An expansion's refusal has no `variable`** in the Rust: it has the reason and the byte index of
-  the variable's name in the template.
+- **An expansion's refusal has no `variable`** in the Go, as in the Rust: it has the reason and the
+  byte index of the variable's name in the template.
+- **A refusal's index counts bytes in the Go**, an `int` that is -1 where a reason names no
+  position, in every error. The `*...ParseError` types hold `Reason` and `Index`, and a refusal by
+  an option, `*...ConstraintError`, holds a `Constraint` and no index. The cases count code points,
+  which the Go's reader converts.
+- **The index of an expansion's refusal does not count bytes in the Java and the TypeScript.** The
+  Go and the Rust give the byte where the variable's name stands in the template; for
+  `aé{/lw:30}` the Go says 5 where the Java and the TypeScript say 4. No case states the index.
+- **A zero value in the Go is no value, but for a reference and a template.** The zero `HostName`,
+  `Host`, `HostPort` and `Mailbox` are empty, `IsZero` says so, and `MarshalText` answers `ErrZero`;
+  the zero `IRI` and `URITemplate` are the empty reference and the empty template. A parser and a
+  `Value` have no text form.
+- **The Go clamps `min_prefix` and `max_prefix` of the suite to its `int`.** The suite states
+  9007199254740991, which no 32-bit `int` holds; a prefix is at most 128, so the clamp changes no
+  answer.
+- **The Go and the Python count bytes where the cases count code points, until each moves onto
+  ltr8-unicode-units.** The cases of the length limits (`choice-length-limit`) count a text's length
+  in code points, and the Go counts it in bytes and the Python does not count them as the cases do,
+  so that a text with a character beyond ASCII at the limit is refused where the cases accept it,
+  and a minimum is judged against another length. Punycode's 256 is counted in code points by the
+  cases, and each maximal subpart of ill-formed octets as one. At 8bb7e58 the Go answers 70 cases of
+  the suite otherwise: 58 of `choice-length-limit` (13 of `iri-reference`, 22 of `mailbox`, 12 of
+  `uri-reference`, 11 of `uri-template`), 4 of `punycode` (`length.11`, `.13`, `.15`, `.23`) and 8
+  of `octets` (`labels.77` to `labels.84`). At 9cec94e the Python answers 88 otherwise: 82 of
+  `choice-length-limit` (32 of `mailbox`, 17 of `iri-reference`, 17 of `uri-template`, 16 of
+  `uri-reference`) and 6 of `punycode` (`length.11`, `.13`, `.15`, `.17`, `.23`, `.26`). No other
+  case is answered otherwise by either.
+- **The halves of a network are of its block in the Go and the Rust**: the host bits of the network
+  are masked, so that `10.1.2.3/8` has the halves `10.0.0.0/9` and `10.128.0.0/9`, the lower first.
+  The Java and the TypeScript keep the host bits until ltr8-io/ltr8-internet#48 is closed, and where
+  a network has host bits set, in 407 of the 908 networks that were compared, they answer the same
+  network twice. No case states it.
+- **A Go `netip.Prefix` and `netip.Addr` hold either family**, so a parser of IPv4 may be given an
+  option of IPv6: it is refused as an option that admits nothing, the 14 cases of
+  `other_family_network`.
+- **A host and port's refusal wraps the host's in the Go.** A `*HostPortParseError` of `HOST`
+  unwraps to a `*HostParseError`, and one of `HOST_TOO_LONG` to a `*HostParseError` of
+  `NAME_TOO_LONG`, as the Java and the TypeScript attach it as the cause. The Rust holds it as data.
 - **A refusal's index counts bytes in the Rust.** It is an `Option<usize>` in the errors of host
   names, hosts, hosts and ports, mailboxes and Punycode, where a reason may name no position, and a
   plain `usize` in those of addresses, networks, EUIs, references and templates. The cases count

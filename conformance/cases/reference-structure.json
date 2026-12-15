@@ -106,6 +106,7 @@
 {"id": "reference-structure.uri-reference.105", "format": "uri-reference", "input": "s://[::1]:1/p", "accepted": {"host": "::1", "host_kind": "ipv6", "path": "/p", "port": "1", "relative": false, "scheme": "s"}},
 {"id": "reference-structure.uri-reference.106", "format": "uri-reference", "input": "s://u@[::1]:1/p", "accepted": {"host": "::1", "host_kind": "ipv6", "path": "/p", "port": "1", "relative": false, "scheme": "s", "userinfo": "u"}},
 {"id": "reference-structure.uri-reference.107", "format": "uri-reference", "input": "s://u@1.2.3.4:1/p", "accepted": {"host": "1.2.3.4", "host_kind": "ipv4", "path": "/p", "port": "1", "relative": false, "scheme": "s", "userinfo": "u"}},
+{"id": "reference-structure.uri-reference.108", "format": "uri-reference", "input": "//[v.ab]", "refused": {"reason": "IP_FUTURE", "index": 3}},
 {"id": "reference-structure.iri-reference.1", "format": "iri-reference", "input": "", "accepted": {"path": "", "relative": true}},
 {"id": "reference-structure.iri-reference.2", "format": "iri-reference", "input": "a", "accepted": {"path": "a", "relative": true}},
 {"id": "reference-structure.iri-reference.3", "format": "iri-reference", "input": "/", "accepted": {"path": "/", "relative": true}},
@@ -212,5 +213,6 @@
 {"id": "reference-structure.iri-reference.104", "format": "iri-reference", "input": "s://a%20b/", "accepted": {"host": "a%20b", "host_kind": "reg-name", "path": "/", "relative": false, "scheme": "s"}},
 {"id": "reference-structure.iri-reference.105", "format": "iri-reference", "input": "s://[::1]:1/p", "accepted": {"host": "::1", "host_kind": "ipv6", "path": "/p", "port": "1", "relative": false, "scheme": "s"}},
 {"id": "reference-structure.iri-reference.106", "format": "iri-reference", "input": "s://u@[::1]:1/p", "accepted": {"host": "::1", "host_kind": "ipv6", "path": "/p", "port": "1", "relative": false, "scheme": "s", "userinfo": "u"}},
-{"id": "reference-structure.iri-reference.107", "format": "iri-reference", "input": "s://u@1.2.3.4:1/p", "accepted": {"host": "1.2.3.4", "host_kind": "ipv4", "path": "/p", "port": "1", "relative": false, "scheme": "s", "userinfo": "u"}}
+{"id": "reference-structure.iri-reference.107", "format": "iri-reference", "input": "s://u@1.2.3.4:1/p", "accepted": {"host": "1.2.3.4", "host_kind": "ipv4", "path": "/p", "port": "1", "relative": false, "scheme": "s", "userinfo": "u"}},
+{"id": "reference-structure.iri-reference.108", "format": "iri-reference", "input": "//[v.ab]", "refused": {"reason": "IP_FUTURE", "index": 3}}
 ]}

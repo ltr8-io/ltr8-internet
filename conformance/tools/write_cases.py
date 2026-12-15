@@ -648,6 +648,12 @@ def octets(w: Writer) -> None:
         w.read_octets(
             cases, f, "label", "host-name", ("\u00e9" * (n - 3)).encode() + b"\xed\xa0\x80"
         )
+    # An octet of no character is a character of its own to NFC, whatever octet it is: a mark after
+    # it is judged for itself. A lead octet of F0 to F7 is the one that a normalizer may take for the
+    # first of four, and pass the mark after it.
+    for lead in [0x80, 0xC2, 0xE0, 0xEF, *range(0xF0, 0xF8), 0xF8, 0xFF]:
+        for fmt in ("host-name", "host"):
+            w.read_octets(cases, f, f"{fmt}.nfc", fmt, b"de" + bytes([lead]) + "\u0340".encode())
     octets_in_place(w, cases)
     octets_in_labels(w, cases)
     # An octet that begins a character, and one that may not come second after it.
@@ -819,6 +825,17 @@ def ipv6(w: Writer) -> None:
                  "::12345.1.1.1", "::1234.1.1.1", "::0.0.0.0", "::255.255.255.255", "ABCD::", "abcd::", "AbCd::",
                  "0000:0000:0000:0000:0000:0000:0000:0000", "00000::", "::\uff11", "\u00e9::", "::\U0001f600",
                  "1:\U0001f600::", " ::1", "::1 ", "::-1", "::+1"]:  # fmt: skip
+        w.read(cases, f, "shape", "ipv6", text)
+    # The cases that a review added, after the others, so that the id of each stays.
+    for text in [
+        "::01c.2.30.4",
+        "::300a.1.1.1",
+        "::01D.2.3.",
+        "::00a.",
+        "::256E.2.3.4",
+        "::256c.2.3.4",
+        "::01A2.3.4",
+    ]:
         w.read(cases, f, "shape", "ipv6", text)
     for c in MARKS + ["g", "G", "x"] + [chr(c) for c in BEYOND_ASCII]:
         if c in "0123456789abcdefABCDEF":
@@ -1144,6 +1161,9 @@ def host_name_idna(w: Writer) -> None:
                  "xn--bcher-kva-.example", "xn--bcher--kva.example", "xn--bcher-kv.example", "xn--bcher-kvaa.example",
                  "xn--99999999999999.example", "xn--bcher-\u00e9.example", "xn--ab--c-zza.example"]:  # fmt: skip
         w.read(cases, f, "name", "host-name", text)
+    for text in ["\u05d0\u05f3.example", "\u05d0\u05f4.example", "\u05f3\u05d0.example", "\u06f0\u0660.example",
+                 "\u0660\u06f0.example", "a\u06f0\u0660.example", "\u06f0\u06f1\u0660.example"]:  # fmt: skip
+        w.read(cases, f, "name", "host-name", text)
     for cp in PERMITTED + NOT_PERMITTED:
         for template in ["{}.example", "a{}b.example", "example.a{}"]:
             w.read(cases, f, f"u{cp:04x}", "host-name", template.format(chr(cp)))
@@ -1352,6 +1372,8 @@ def host(w: Writer) -> None:
                  "example.com.", "a..b", "\u00e9:", "[\u00e9]", "::\u00e9", "1.2.3.\u00e9", "\U0001f600.example",
                  "[::1\U0001f600]", "example.123", "-a.example", "[ ::1]", " ::1"]:  # fmt: skip
         w.read(cases, f, "refused", "host", text)
+    for text in ["[v.ab]", "[v1.]"]:
+        w.read(cases, f, "refused", "host", text)
     for name in lead_names():
         w.read(cases, f, "lead", "host", name)
 
@@ -1421,6 +1443,9 @@ def mailbox_options(w: Writer) -> None:
              "a@x.\u0661", "\u00e9@x@y", "a@\u00e9\u00e9", [0x61, 0xD800, 0x40, 0x62], [0x61, 0x40, 0xDC00]]  # fmt: skip
     for opts in MODES[1:]:
         for text in texts:
+            w.read(cases, f, "mode", "mailbox", text, opts)
+    for opts in MODES[1:]:
+        for text in ["a@b.@c", "9@_.-+!9_.-+!9c-+.@+_c", "a.@b", "a@b.c.@d"]:
             w.read(cases, f, "mode", "mailbox", text, opts)
     # Each octet that begins a character, on either side, and in a mailbox refused after it.
     _, _, international, both = MODES
@@ -1574,6 +1599,7 @@ def reference_structure(w: Writer) -> None:
     for fmt in ("uri-reference", "iri-reference"):
         for text in texts:
             w.read(cases, f, fmt, fmt, text)
+        w.read(cases, f, fmt, fmt, "//[v.ab]")
 
 
 def reference_options(w: Writer) -> None:
