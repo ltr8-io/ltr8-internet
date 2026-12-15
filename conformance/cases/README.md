@@ -221,7 +221,14 @@ case:
 
 What a read's refusal carries, by this contract, is its reason and its index, or its constraint, and
 the value of a format whose refusals carry one. Its message, the text it quotes, any other value it
-refused and its cause are each port's own, and no case states them. Raising anything else, a refusal
+refused and its cause are each port's own, and no case states them, but for one rule every port
+keeps: a quotation of a URI or IRI reference, refused or not, shows nothing after the first `:` of
+a userinfo, as RFC 3986 section 3.2.1 asks. The part is found in the text as written and not by
+the grammar, so that a refusal hides a password it did not get to read: after each `//`, the text
+up to the next `/`, `?` or `#` is an authority, and where it holds an `@`, what lies between the
+first `:` and its last `@`, empty or not, is written `***`, as in `"https://user:***@host/"`. A
+refusal's index still counts in the text as given, and a message names no character of that part.
+A template, a mailbox, a host and a host and port are quoted as written. Raising anything else, a refusal
 of another type or reason, or any abnormal end, fails the case. A case passes when all of this
 holds. Where this README allows a port another answer, a rule that names the port's entry in the
 hub's `docs/differences.md` and allows that and nothing wider, a reader holds the port to the rule.

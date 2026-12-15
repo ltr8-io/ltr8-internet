@@ -59,6 +59,12 @@ caller who expands a template reads the `String` it answers with a reference par
   and an EUI as a `Uint8Array`. The ports agree in their answers, not in their types.
 - **Only the Java converts a reference to its host's URI type.** JavaScript's `URL` resolves,
   normalises and maps a host, so no conversion to it keeps a reference as it is.
+- **Only the Java masks a userinfo's password in a quotation so far.** The rule is every port's
+  (`conformance/cases/README.md`, Judging a case): a quotation of a reference shows `***` after the
+  first `:` of a userinfo, found lexically. The TypeScript, the Rust, the Go and the Python quote a
+  reference as written until they move, and no case states a message. The Java's
+  `JavaUriConversionException` keeps `java.net.URI`'s exception as its cause, whose message holds
+  the text unmasked.
 - **The Rust cannot say an option no type holds.** A length below 0, a prefix or a port above what a
   `u8` or a `u16` holds, are no value a program can write, so the 20 cases that state one run as
   refusals of the options: the reader holds that they cannot be said.
