@@ -38,6 +38,19 @@ The capabilities each port declares it lacks, which its reader of the conformanc
   116 characters from 16.0 to 18.0. By Apple's published sources, Safari on macOS 26.0 to 26.3 is
   such a host. None has been run.
 
+## Not yet written
+
+The Rust is without three questions of [`surface.md`](surface.md), which no stated case asks:
+[ltr8-io/ltr8-internet#40](https://github.com/ltr8-io/ltr8-internet/issues/40).
+
+- The first character of a label that IDNA2008 does not permit, as `idna_character_violation`.
+- Whether RFC 5893's Bidi rule applies to a label, and what it refuses: `idna_has_right_to_left`
+  and `idna_bidi_violation`.
+- Expanding a URI Template and reading the result as a reference.
+
+The Rust judges a label's characters and its Bidi rule inside the read of a host name, and a
+caller who expands a template reads the `String` it answers with a reference parser of its own.
+
 ## Ones that change no answer
 
 - **A value is the host's type in Java and its canonical text in TypeScript.** The Java answers
