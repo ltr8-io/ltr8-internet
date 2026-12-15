@@ -311,6 +311,7 @@
 {"id": "uri-template-expansion.op-ampersand.37", "format": "uri-template-expansion", "value": {"template": "{&u,x}", "variables": {"x": "1024"}}, "written": "&x=1024"},
 {"id": "uri-template-expansion.op-ampersand.38", "format": "uri-template-expansion", "value": {"template": "{&x,e,y}", "variables": {"e": "", "x": "1024", "y": "768"}}, "written": "&x=1024&e=&y=768"},
 {"id": "uri-template-expansion.op-ampersand.39", "format": "uri-template-expansion", "value": {"template": "{&l*,m*}", "variables": {"l": ["a", "b"], "m": [["k", "v"]]}}, "written": "&l=a&l=b&k=v"},
+{"id": "uri-template-expansion.list-one-empty-member.1", "format": "uri-template-expansion", "value": {"template": "{;l}", "variables": {"l": [""]}}, "written": ";l="},
 {"id": "uri-template-expansion.prefix.1", "format": "uri-template-expansion", "value": {"template": "{v:1}", "variables": {"v": "value"}}, "written": "v"},
 {"id": "uri-template-expansion.prefix.2", "format": "uri-template-expansion", "value": {"template": "{v:5}", "variables": {"v": "value"}}, "written": "value"},
 {"id": "uri-template-expansion.prefix.3", "format": "uri-template-expansion", "value": {"template": "{v:6}", "variables": {"v": "value"}}, "written": "value"},
