@@ -2,7 +2,8 @@
 
 ltr8-internet reads the text forms of network identifiers, each to its standard: URI and IRI
 references ([RFC 3986](https://www.rfc-editor.org/rfc/rfc3986),
-[RFC 3987](https://www.rfc-editor.org/rfc/rfc3987)), IPv4 addresses as RFC 3986 writes them, IPv6
+[RFC 3987](https://www.rfc-editor.org/rfc/rfc3987)), URI Templates
+([RFC 6570](https://www.rfc-editor.org/rfc/rfc6570)), IPv4 addresses as RFC 3986 writes them, IPv6
 addresses ([RFC 4291](https://www.rfc-editor.org/rfc/rfc4291),
 [RFC 5952](https://www.rfc-editor.org/rfc/rfc5952)), CIDR networks
 ([RFC 4632](https://www.rfc-editor.org/rfc/rfc4632)), EUI-48 and EUI-64 addresses
@@ -13,7 +14,9 @@ addresses ([RFC 4291](https://www.rfc-editor.org/rfc/rfc4291),
 [RFC 5892](https://www.rfc-editor.org/rfc/rfc5892),
 [RFC 5893](https://www.rfc-editor.org/rfc/rfc5893) and the Punycode of
 [RFC 3492](https://www.rfc-editor.org/rfc/rfc3492)), hosts, and mailboxes
-([RFC 5322](https://www.rfc-editor.org/rfc/rfc5322)).
+([RFC 5321](https://www.rfc-editor.org/rfc/rfc5321),
+[RFC 5322](https://www.rfc-editor.org/rfc/rfc5322) and
+[RFC 6531](https://www.rfc-editor.org/rfc/rfc6531)).
 
 Each is a short text, written by a person or a program, that names something on a network: a
 resource, an address, a network, a host or a mailbox. Its standard gives the grammar the text is
@@ -51,7 +54,9 @@ those two.
 This table is the record of what is released, and is changed with each release. Each port's
 README says how to install and use it.
 
-A host name beyond ASCII is judged by its host's version of Unicode, and every case answers alike in
+A host name beyond ASCII is judged by its host's version of Unicode, but in the Rust, which has no
+host version and judges by the 18.0 of ltr8-unicode-identifier's tables on every compiler
+([`docs/differences.md`](docs/differences.md)). Every case answers alike in
 each version from the suite's floor to its ceiling
 ([`conformance/cases/README.md`](conformance/cases/README.md), The Unicode version). Java 21
 carries 15.0 and Java 25 16.0; Node 24.3 carries 16.0 and a later Node 24 17.0. A runtime older than
