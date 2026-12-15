@@ -101,18 +101,6 @@ caller who expands a template reads the `String` it answers with a reference par
 - **The Go clamps `min_prefix` and `max_prefix` of the suite to its `int`.** The suite states
   9007199254740991, which no 32-bit `int` holds; a prefix is at most 128, so the clamp changes no
   answer.
-- **The Go and the Python count bytes where the cases count code points, until each moves onto
-  ltr8-unicode-units.** The cases of the length limits (`choice-length-limit`) count a text's length
-  in code points, and the Go counts it in bytes and the Python does not count them as the cases do,
-  so that a text with a character beyond ASCII at the limit is refused where the cases accept it,
-  and a minimum is judged against another length. Punycode's 256 is counted in code points by the
-  cases, and each maximal subpart of ill-formed octets as one. At 8bb7e58 the Go answers 70 cases of
-  the suite otherwise: 58 of `choice-length-limit` (13 of `iri-reference`, 22 of `mailbox`, 12 of
-  `uri-reference`, 11 of `uri-template`), 4 of `punycode` (`length.11`, `.13`, `.15`, `.23`) and 8
-  of `octets` (`labels.77` to `labels.84`). At 9351cae the Python answers 88 otherwise: 82 of
-  `choice-length-limit` (32 of `mailbox`, 17 of `iri-reference`, 17 of `uri-template`, 16 of
-  `uri-reference`) and 6 of `punycode` (`length.11`, `.13`, `.15`, `.17`, `.23`, `.26`). No other
-  case is answered otherwise by either.
 - **The halves of a network are of its block in the Go and the Rust**: the host bits of the network
   are masked, so that `10.1.2.3/8` has the halves `10.0.0.0/9` and `10.128.0.0/9`, the lower first.
   The Java and the TypeScript keep the host bits until ltr8-io/ltr8-internet#48 is closed, and where
