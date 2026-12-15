@@ -74,8 +74,7 @@ caller who expands a template reads the `String` it answers with a reference par
   (the contract's Judging a case, and `conformance/cases/README.md`, What a refusal holds): a
   message states the reason, the index and a length or count, and no message, field or cause holds
   a character of the text, as a host's own URI type's exception would. Nothing is quoted, so
-  nothing is masked. Where a port still quotes a reference, it departs from the rule until it
-  moves, and no case states a message.
+  nothing is masked, and no case states a message.
 - **The Rust cannot say an option no type holds.** A length below 0, a prefix or a port above what a
   `u8` or a `u16` holds, are no value a program can write, so the 20 cases that state one run as
   refusals of the options: the reader holds that they cannot be said.
@@ -85,8 +84,8 @@ caller who expands a template reads the `String` it answers with a reference par
 - **A host and port's refusal carries the host's reason as data.** `HostPortReason::Host` holds a
   `HostReason`, and `HostTooLong` holds none, where the Java and the TypeScript attach the host's
   `NAME_TOO_LONG` as the cause.
-- **An expansion's refusal has no `variable`** in the Python, the Go and the Rust: it has the reason
-  and the index of the variable's name in the template.
+- **An expansion's refusal has no `variable`** in any port: it has the reason and the index of the
+  variable's name in the template.
 - **A refusal's index counts bytes in the Go**, an `int` that is -1 where a reason names no
   position, in every error. The `*...ParseError` types hold `Reason` and `Index`, and a refusal by
   an option, `*...ConstraintError`, holds a `Constraint` and no index. The cases count code points,
