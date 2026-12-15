@@ -78,6 +78,7 @@
 {"id": "punycode.text.39", "format": "punycode", "input": "99999999999999", "refused": {"reason": "OVERFLOW", "index": 0}},
 {"id": "punycode.text.40", "format": "punycode", "input": "zzzzzzzzzzzzzzzzzz", "refused": {"reason": "TRUNCATED", "index": 18}},
 {"id": "punycode.text.41", "format": "punycode", "input": "a-zzzzzzzzzzzzzzzz", "refused": {"reason": "TRUNCATED", "index": 18}},
+{"id": "punycode.text.42", "format": "punycode", "input": "99999999", "refused": {"reason": "OVERFLOW", "index": 0}},
 {"id": "punycode.value.1", "format": "punycode", "value": "", "written": ""},
 {"id": "punycode.value.2", "format": "punycode", "value": "a", "written": "a-"},
 {"id": "punycode.value.3", "format": "punycode", "value": "\u0080", "written": "a"},

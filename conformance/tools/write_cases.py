@@ -1137,6 +1137,28 @@ def host_name_idna(w: Writer) -> None:
     # A `-` that is first and alone in the Punycode is a digit there, and none.
     for rest in ["-abc", "-a", "-", "--", "-bcher-kva", "-9999999"]:
         w.read(cases, f, "delimiter", "host-name", f"xn--{rest}.example")
+    # A ZWNJ stands between a letter that joins to its right and one that joins to its left (RFC
+    # 5892 appendix A.1): ALEF joins to the left alone and BEH to both sides, so a ZWNJ before ALEF
+    # is read, and HAMZA, which joins to neither, is refused.
+    for text in [
+        "\u0628\u200c\u0627",
+        "\u0628\u200c\u0628",
+        "\u0628\u200c\u0621",
+        "\u0627\u200c\u0627",
+    ]:
+        w.read(cases, f, "context-j-right", "host-name", text + ".example")
+    # RFC 5893 rules 5 and 6: a left-to-right label of a name that holds a right-to-left one ends in
+    # a letter or a number, and holds no Arabic number.
+    for text in [
+        "\u30a2.\u05d0",
+        "\u30a2\u30fb.\u05d0",
+        "\u30a2\u30fb\u30a2.\u05d0",
+        "a\u0661b.\u05d0",
+        "a\u0661b.example",
+        "a\u0661.example",
+        "\u0661a.example",
+    ]:
+        w.read(cases, f, "bidi-ltr", "host-name", text)
     # A label too long by its size is refused for that before its characters are judged, at 63
     # characters of ASCII and at 59 with one beyond it, whose A-label is past 63 octets.
     for text in ["$" * 63, "$" * 64, "-" * 63, "-" * 64, "ab--" + "a" * 59, "ab--" + "a" * 60,
@@ -1216,7 +1238,7 @@ def punycode(w: Writer) -> None:
                  "a-b-", "bcher-kva", "BCHER-KVA", "bcher-kva-", "xn--bcher-kva", "ls8h", "wca", "4dbrk0ce",
                  "\u00e9-a", "a\u00e9-a", "a-\u00e9", "a-a\U0001f600", "a b-a", "a-a b", "a-.", "a-_", "a-!",
                  "zz", "zzz", "9", "99", "a-99", "aaaaaaaa", "99999999999999", "zzzzzzzzzzzzzzzzzz",
-                 "a-zzzzzzzzzzzzzzzz"]:  # fmt: skip
+                 "a-zzzzzzzzzzzzzzzz", "99999999"]:  # fmt: skip
         w.read(cases, f, "text", "punycode", text)
     for cps in [[], [0x61], [0x80], [0xE9], [0x10FFFF], [0x1F600], [0x61, 0x10FFFF], [0xFFFD, 0x10000],
                 [0x2D], [0x2D, 0xE9], [0x41, 0xE9, 0x42]]:  # fmt: skip
@@ -1247,7 +1269,8 @@ def punycode(w: Writer) -> None:
 
 # The cases resting on the library's choices for Punycode: its integers held to 2^31 - 1, and a
 # surrogate decoded refused.
-PUNYCODE_CHOICES = ["punycode.text.39", "punycode.code-point.2", "punycode.code-point.4", "punycode.edge.2"]  # fmt: skip
+PUNYCODE_CHOICES = ["punycode.text.39", "punycode.text.42", "punycode.code-point.2",
+                    "punycode.code-point.4", "punycode.edge.2"]  # fmt: skip
 
 
 def choice_host_name(w: Writer) -> None:
@@ -1708,6 +1731,15 @@ def uri_template(w: Writer) -> None:
                  "{a:1000}", "{a:9999}", "%41", "%2f", "a%20b{c}%7E", "[{a}]", "{a}?{b}#{c}", "{?a,b}{&c}{#d}",
                  "{.a}{/b}{;c}", "{a}%{b}"]:  # fmt: skip
         w.read(cases, f, "shape", "uri-template", text)
+    # The names in the order of their first use, however many: 30 names, then the same 30 in the
+    # reverse order and once more, so that a sort that does not keep equal names in order is found.
+    first = [f"v{n:02d}" for n in range(30)]
+    for text in [
+        "".join("{" + n + "}" for n in first + first[::-1] + first),
+        "".join("{" + n + "}" for n in first[::-1] + first + first[::-1]),
+        "".join("{" + first[(n * 7) % 30] + "}" for n in range(90)),
+    ]:
+        w.read(cases, f, "first-use", "uri-template", text)
     for c in PRINTABLE:
         w.read(cases, f, "literal", "uri-template", "a" + c + "b")
     for c in PRINTABLE:
@@ -1788,6 +1820,10 @@ def uri_template_expansion(w: Writer) -> None:
         w.expand(cases, f, group, "{" + op + "u,x}", {"x": "1024"})
         w.expand(cases, f, group, "{" + op + "x,e,y}", {"x": "1024", "e": "", "y": "768"})
         w.expand(cases, f, group, "{" + op + "l*,m*}", {"l": ["a", "b"], "m": [("k", "v")]})
+    # A list of one empty member writes the name and `=`, as the ports answer it. RFC 6570 section
+    # 3.2.7's example writes `;empty` for an empty string, and Appendix A's `ifemp` for `;` is
+    # empty, which could be read as `;l` here too.
+    w.expand(cases, f, "list-one-empty-member", "{;l}", {"l": [""]})
     for template, value in [("{v:1}", "value"), ("{v:5}", "value"), ("{v:6}", "value"), ("{v:9999}", "value"),
                             ("{v:1}", "\u00e9x"), ("{v:2}", "\u00e9x"), ("{v:1}", "\U0001d11ex"),
                             ("{v:2}", "\u20ac\U0001d11ex"), ("{v:1}", ""), ("{+v:2}", "a/b"), ("{#v:2}", "a/b"),
