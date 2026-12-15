@@ -33,9 +33,9 @@ The capabilities each port declares it lacks, which its reader of the conformanc
   texts of host names, the single code points among them and the contexts of each, Go 1.26 and Go
   1.27 answer differently on 19,371 texts, 19,126 of them in the verdict and the rest in the reason
   or index. Those texts hold 9,688 distinct code points besides `a`. The count of texts is no count
-  of code points, and neither is a count of the code points assigned between the versions. They part
-  on the text U+1820 U+200C U+1171E U+1820 above too, and Go 1.27 parts from the 16.0 of the Java
-  and the TypeScript on 9,334, each assigned in 17.0.
+  of code points, and neither is a count of the code points assigned between the versions. One of
+  them is the text U+1820 U+200C U+1171E U+1820 above. Go 1.27 parts from the 16.0 of the Java and
+  the TypeScript on 9,334, each assigned in 17.0.
 - **The Rust judges by the version of ltr8-unicode-identifier**, 18.0 at the commit it pins, and has
   no host version. It parts from a host of 17.0 on every code point that 18.0 assigned, 12,449 of
   them, which the Rust reads or refuses by their properties where the host finds them unassigned.
@@ -94,6 +94,10 @@ caller who expands a template reads the `String` it answers with a reference par
 - **The Go clamps `min_prefix` and `max_prefix` of the suite to its `int`.** The suite states
   9007199254740991, which no 32-bit `int` holds; a prefix is at most 128, so the clamp changes no
   answer.
+- **The halves of a network are of its block in the Go and the Rust**: the host bits of the network
+  are masked, so that `10.1.2.3/8` has the halves `10.0.0.0/9` and `10.128.0.0/9`, the lower first.
+  The Java and the TypeScript keep the host bits until ltr8-io/ltr8-internet#48 is closed. No case
+  states it.
 - **A Go `netip.Prefix` and `netip.Addr` hold either family**, so a parser of IPv4 may be given an
   option of IPv6: it is refused as an option that admits nothing, the 14 cases of
   `other_family_network`.

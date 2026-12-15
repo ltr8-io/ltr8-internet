@@ -577,8 +577,9 @@ but for an `@` after a `.` in the domain: it is `SECOND_AT`, as an `@` after an 
 
 A text that holds no `@` is refused for what it holds before its end, as any text is: `a b` is
 `CHARACTER` at 1, `.a` is `EMPTY_ATOM` at 0, `a..b` is `EMPTY_ATOM` at 2 and `é` is `CHARACTER` at
-0. What is `MISSING_AT`, at the text's length, is a local part with no `@` that is faultless but for
-an empty atom at its very end: `a.` is `MISSING_AT` at 2 and `a.b.` at 4.
+0. It is `MISSING_AT`, at the text's length, when nothing is wrong with it before its end: `a` is
+`MISSING_AT` at 1, and so are `a.` at 2 and `a.b.` at 4, whose last atom is empty, which an `@`
+after it would have ended.
 
 | Reason | What is wrong | `index` |
 |---|---|---|

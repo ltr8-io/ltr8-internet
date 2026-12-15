@@ -790,13 +790,23 @@ def ipv6(w: Writer) -> None:
                  "0:0:0:0:0:0:0:0:0", "::0:0:0:0:0:0:0", "::0:0:0:0:0:0:0:0", "fe80::1%eth0", "fe80::1%25eth0",
                  "[::1]", "::1/128", "g::", "::g", "1:2:3:4:5:6:7:g", "1.2.3.4", "::1.2.3.4", "::1.2.3",
                  "::1.2.3.4.5", "::01.2.3.4", "::1.02.3.4", "::256.2.3.4", "::1.2.3.256", "::a.2.3.4",
-                 "::1.2.3.a", "::01c.2.30.4", "::300a.1.1.1", "::01D.2.3.", "::00a.", "::256E.2.3.4", "::256c.2.3.4",
-                 "::01A2.3.4", "1:2:3:4:5:6:1.2.3.4", "1:2:3:4:5:6:7:1.2.3.4", "1:2:3:4:5:1.2.3.4",
+                 "::1.2.3.a", "1:2:3:4:5:6:1.2.3.4", "1:2:3:4:5:6:7:1.2.3.4", "1:2:3:4:5:1.2.3.4",
                  "1::5:6:1.2.3.4", "1:2:3:4:5::1.2.3.4", "1:2:3:4:5:6::1.2.3.4", "::1.2.3.4:1", "::1.2.3.4::",
                  "::ffff:1.2.3.4", "::FFFF:1.2.3.4", "::ffff:0:1.2.3.4", "64:ff9b::192.0.2.33", "1.2.3.4::",
                  "::12345.1.1.1", "::1234.1.1.1", "::0.0.0.0", "::255.255.255.255", "ABCD::", "abcd::", "AbCd::",
                  "0000:0000:0000:0000:0000:0000:0000:0000", "00000::", "::\uff11", "\u00e9::", "::\U0001f600",
                  "1:\U0001f600::", " ::1", "::1 ", "::-1", "::+1"]:  # fmt: skip
+        w.read(cases, f, "shape", "ipv6", text)
+    # The cases that a review added, after the others, so that the id of each stays.
+    for text in [
+        "::01c.2.30.4",
+        "::300a.1.1.1",
+        "::01D.2.3.",
+        "::00a.",
+        "::256E.2.3.4",
+        "::256c.2.3.4",
+        "::01A2.3.4",
+    ]:
         w.read(cases, f, "shape", "ipv6", text)
     for c in MARKS + ["g", "G", "x"] + [chr(c) for c in BEYOND_ASCII]:
         if c in "0123456789abcdefABCDEF":
@@ -1104,9 +1114,7 @@ def host_name_idna(w: Writer) -> None:
                  "\u0e15\u0e31\u0e27\u0e2d\u0e22\u0e48\u0e32\u0e07.\u0e44\u0e17\u0e22", "\u0645\u062b\u0627\u0644.example",
                  "\u4f8b\u3048.\u30c6\u30b9\u30c8", "\u043f\u0440\u0438\u043c\u0435\u0440.\u0438\u0441\u043f\u044b\u0442\u0430\u043d\u0438\u0435",
                  "\u0915\u094d\u200d\u0937.example", "\u0915\u094d\u200c\u0937.example", "col\u00b7lecci\u00f3.example",
-                 "\u03b1\u0375\u03b2.example", "\u05d0\u05f3\u05d1.example", "\u05d0\u05f4\u05d1.example", "\u05d0\u05f3.example",
-                 "\u05d0\u05f4.example", "\u05f3\u05d0.example", "\u06f0\u0660.example", "\u0660\u06f0.example",
-                 "a\u06f0\u0660.example", "\u06f0\u06f1\u0660.example",
+                 "\u03b1\u0375\u03b2.example", "\u05d0\u05f3\u05d1.example", "\u05d0\u05f4\u05d1.example",
                  "\u30ab\u30fb\u30ab.example", "\u30fb\u4e2d.example", "\u0645\u0661.example", "\u0645\u06f1.example",
                  "\u0628\u200c\u0628.example", "\u0627\u200c\u0628.example", "\u0628\u064e\u200c\u0628.example",
                  "a\u00b7b.example", "l\u00b7a.example", "\u00b7l.example", "\u03b1\u0375a.example", "\u0375.example",
@@ -1123,6 +1131,9 @@ def host_name_idna(w: Writer) -> None:
                  "xn--ls8h.example", "xn--example-.example", "xn--wca.example", "xn----9fa.example", "xn--a.example",
                  "xn--bcher-kva-.example", "xn--bcher--kva.example", "xn--bcher-kv.example", "xn--bcher-kvaa.example",
                  "xn--99999999999999.example", "xn--bcher-\u00e9.example", "xn--ab--c-zza.example"]:  # fmt: skip
+        w.read(cases, f, "name", "host-name", text)
+    for text in ["\u05d0\u05f3.example", "\u05d0\u05f4.example", "\u05f3\u05d0.example", "\u06f0\u0660.example",
+                 "\u0660\u06f0.example", "a\u06f0\u0660.example", "\u06f0\u06f1\u0660.example"]:  # fmt: skip
         w.read(cases, f, "name", "host-name", text)
     for cp in PERMITTED + NOT_PERMITTED:
         for template in ["{}.example", "a{}b.example", "example.a{}"]:
@@ -1325,11 +1336,13 @@ def host(w: Writer) -> None:
                  "example.1a", "[::]", "::", "1::", "[1:2:3:4:5:6:7:8]"]:  # fmt: skip
         w.read(cases, f, "accepted", "host", text)
     for text in ["", "[", "]", "[]", "[::1", "::1]", "[::1]x", "[::1]]", "[[::1]]", "[::1]:80", "::1:80:",
-                 "1::2::3", "[1::2::3]", "[v1.x]", "[v.ab]", "[v1.]", "[192.0.2.1]", "192.0.2.1:80", "example.com:80", "a:b",
+                 "1::2::3", "[1::2::3]", "[v1.x]", "[192.0.2.1]", "192.0.2.1:80", "example.com:80", "a:b",
                  "256.0.0.1", "1.2.3", "1.2.3.4.", "01.2.3.4", "1.2.3.4.5", "1..2.3", ".", "...", "0", "4294967295",
                  "1.2.3.256", "[::1%eth0]", "fe80::1%eth0", "[fe80::1%25eth0]", "%", "a%b", "_bad.example",
                  "example.com.", "a..b", "\u00e9:", "[\u00e9]", "::\u00e9", "1.2.3.\u00e9", "\U0001f600.example",
                  "[::1\U0001f600]", "example.123", "-a.example", "[ ::1]", " ::1"]:  # fmt: skip
+        w.read(cases, f, "refused", "host", text)
+    for text in ["[v.ab]", "[v1.]"]:
         w.read(cases, f, "refused", "host", text)
     for name in lead_names():
         w.read(cases, f, "lead", "host", name)
@@ -1395,11 +1408,14 @@ def mailbox_options(w: Writer) -> None:
              "a@192.0.2.1", "a@b..c", "a@b.", "a@b@c", "a@b c", "a" * 65 + "@example.com", "a@" + "b" * 64 + ".example",
              "a@" + ".".join(["b" * 63] * 4 + ["b"]), "j\u00f6rg@example.com", "\u7528\u6237@example.com",
              "a@b\u00fccher.example", "a@B\u00dcCHER.example", "\u00e9" * 32 + "@example.com",
-             "\u00e9" * 33 + "@example.com", "a@b.@c", "9@_.-+!9_.-+!9c-+.@+_c", "a.@b", "a@b.c.@d", "a\u0080b@example.com", "a\u2028@example.com", "a@\u00e9-.example",
+             "\u00e9" * 33 + "@example.com", "a\u0080b@example.com", "a\u2028@example.com", "a@\u00e9-.example",
              "\U0001f600@example.com", "a@\U0001f600.example", "a@\u0645\u062b\u0627\u0644.1abc",
              "a@x.\u0661", "\u00e9@x@y", "a@\u00e9\u00e9", [0x61, 0xD800, 0x40, 0x62], [0x61, 0x40, 0xDC00]]  # fmt: skip
     for opts in MODES[1:]:
         for text in texts:
+            w.read(cases, f, "mode", "mailbox", text, opts)
+    for opts in MODES[1:]:
+        for text in ["a@b.@c", "9@_.-+!9_.-+!9c-+.@+_c", "a.@b", "a@b.c.@d"]:
             w.read(cases, f, "mode", "mailbox", text, opts)
     # Each octet that begins a character, on either side, and in a mailbox refused after it.
     _, _, international, both = MODES
@@ -1544,7 +1560,7 @@ def reference_structure(w: Writer) -> None:
              "//a:b", "//a:", "//a:1:2", "//a:b1", "//a:1b", "//:1", "//@", "//@a", "//a@b@c", "//a@b:1",
              "//u:p@h", "//[", "//[]", "//[::1]", "//[::1]:", "//[::1]:80", "//[::1]a", "//[::1]]", "//[::1",
              "//[::1/]", "//a[::1]", "//[::1]@a", "//[v1.a]", "//[V1.a]", "//[v.a]", "//[v1.]", "//[v1]",
-             "//[vg.a]", "//[v.ab]", "//[v1.a/]", "//[v1.a b]", "//[v1.a:b]", "//[1.2.3.4]", "//[::1%25eth0]", "//[fe80::1%eth0]",
+             "//[vg.a]", "//[v1.a/]", "//[v1.a b]", "//[v1.a:b]", "//[1.2.3.4]", "//[::1%25eth0]", "//[fe80::1%eth0]",
              "//1.2.3.4", "//1.2.3.256", "//01.2.3.4", "//1.2.3", "//1.2.3.4.5", "//1.2.3.4:5", "//a.b.c",
              "//%41", "//%4", "//%", "//%zz", "/%41", "/%4", "/%", "/%%41", "/a%2", "?%", "#%", "?%4g",
              "a%41:b", "//a/b?c#d", "//a?b", "//a#b", "a?b:c", "a#b:c", "?a:b", "#a:b", "/a:b", "a/:b",
@@ -1553,6 +1569,7 @@ def reference_structure(w: Writer) -> None:
     for fmt in ("uri-reference", "iri-reference"):
         for text in texts:
             w.read(cases, f, fmt, fmt, text)
+        w.read(cases, f, fmt, fmt, "//[v.ab]")
 
 
 def reference_options(w: Writer) -> None:
