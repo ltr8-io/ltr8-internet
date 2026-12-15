@@ -1489,5 +1489,7 @@
 {"id": "octets.mailbox.lead.143", "format": "mailbox", "options": {"allow_internationalized": true}, "octets": "61f4904062", "refused": {"reason": "CHARACTER", "index": 1}},
 {"id": "octets.host-name.lead.144", "format": "host-name", "octets": "61f4908080", "refused": {"reason": "CHARACTER_NOT_PERMITTED", "index": 1}},
 {"id": "octets.iri-reference.lead.144", "format": "iri-reference", "octets": "61f4908080", "refused": {"reason": "NOT_UCSCHAR", "index": 1}},
-{"id": "octets.mailbox.lead.144", "format": "mailbox", "options": {"allow_internationalized": true}, "octets": "61f49080804062", "refused": {"reason": "CHARACTER", "index": 1}}
+{"id": "octets.mailbox.lead.144", "format": "mailbox", "options": {"allow_internationalized": true}, "octets": "61f49080804062", "refused": {"reason": "CHARACTER", "index": 1}},
+{"id": "octets.host-name.subpart.1", "format": "host-name", "octets": "e2822d2dc3a9e0a080", "refused": {"reason": "CHARACTER_NOT_PERMITTED", "index": 0}},
+{"id": "octets.host-name.subpart.2", "format": "host-name", "octets": "bfe2822d2dbfeda080", "refused": {"reason": "RESERVED_HYPHENS", "index": 3}}
 ]}

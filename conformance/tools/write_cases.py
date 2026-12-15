@@ -662,6 +662,12 @@ def octets(w: Writer) -> None:
         w.read_octets(cases, f, "iri-reference.lead", "iri-reference", b"a" + bad)
         international = {"allow_internationalized": True}
         w.read_octets(cases, f, "mailbox.lead", "mailbox", b"a" + bad + b"@b", international)
+    # The reserved hyphens (RFC 5891 section 5.4, `--` at the third and fourth characters) are found by
+    # characters, a maximal subpart of ill-formed octets being one: `E2 82` is the first character
+    # of the first text, so its hyphens are the second and third and are no reserved ones; it is the
+    # second character of the second, whose hyphens are the third and fourth.
+    for bad in ("e2822d2dc3a9e0a080", "bfe2822d2dbfeda080"):
+        w.read_octets(cases, f, "host-name.subpart", "host-name", bytes.fromhex(bad))
 
 
 def octets_in_place(w: Writer, cases: list[dict]) -> None:
