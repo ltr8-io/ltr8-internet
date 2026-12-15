@@ -177,7 +177,7 @@ host.
 ## The length of a text
 
 A reference, a URI Template and a mailbox of any dot-atom domain are held to a greatest length, in
-octets of UTF-8, by every read above: 8,192 for the first two and 1,024 for the last, unless a
+code points, by every read above: 8,192 for the first two and 1,024 for the last, unless a
 parser sets `maxLength`, to 65,536 and 8,192 at most. A text of a length refused is a refusal by the
 option, `MIN_LENGTH` or `MAX_LENGTH`, whose value is empty or absent. Every other format is bounded
 by its standard or its form, and has no such option.

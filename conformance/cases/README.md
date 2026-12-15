@@ -163,9 +163,9 @@ unless this README says otherwise for the format. Most texts are ASCII, where ev
 length an option states of the value counts the value's own unit, which this README names for the
 option.
 
-A length an option states of the text is the number of octets of its UTF-8, in every port. A lone
-surrogate, which has no UTF-8, counts three, and a surrogate pair four. Where the input is `octets`,
-the length is their number.
+A length an option states of the text counts code points as well, in every port: a lone surrogate
+counts one, and a surrogate pair one. Where the input is `octets`, each character of their UTF-8
+counts one, and so does each maximal subpart of an ill-formed sequence.
 
 ## Judging a case
 
@@ -436,16 +436,18 @@ Each is an integer.
 | `uri-reference`, `iri-reference`, `uri-template` | 0 or more | 0 to 65,536 | 8,192 |
 | `mailbox`, with `allow_dot_atom_domain` | 0 or more | 1 to 8,192 | 1,024 |
 
-The length is the octets of the text's UTF-8 (Indexes and lengths), as the text is written: a
-`%C3%A9` counts six and an `é` two. A read of a range holds the range's length. The empty text is a
+The length is the text's code points (Indexes and lengths), as the text is written: a `%C3%A9`
+counts six and an `é` one. A read of a range holds the range's length. A port bounds what it reads
+of a text to judge it: a limit of n code points is answered from at most 4n octets of UTF-8, or 2n
+UTF-16 units. The empty text is a
 reference and a URI Template, so their `max_length` may be 0; no mailbox is empty.
 
 A text of a length they refuse is refused for that, whatever else is wrong with it, naming the
 option and no index. The refusal is a constraint on the text: there is no value to judge or to hand
 back.
 
-The defaults and the upper bounds are the library's own, 8,192 being above the 8,000 octets RFC 9110
-section 4.1 recommends a URI be read to. A limit is on a text that is read. An expansion is written,
+The defaults and the upper bounds are the library's own, 8,192 code points being at least the 8,000
+octets RFC 9110 section 4.1 recommends a URI be read to. A limit is on a text that is read. An expansion is written,
 and is not limited; the template it is made from is read, and is.
 
 No other format has either option. A `mailbox` parser given one without `allow_dot_atom_domain` is
