@@ -163,9 +163,11 @@ unless this README says otherwise for the format. Most texts are ASCII, where ev
 length an option states of the value counts the value's own unit, which this README names for the
 option.
 
-A length an option states of the text counts code points as well, in every port: a lone surrogate
-counts one, and a surrogate pair one. Where the input is `octets`, each character of their UTF-8
-counts one, and so does each maximal subpart of an ill-formed sequence.
+A length an option states of the text counts its code points too, in every port. A lone surrogate
+counts one, and so does a surrogate pair. Where the input is `octets`, each well-formed character of
+their UTF-8 counts one, and so does each maximal subpart of an ill-formed sequence (the Unicode
+Standard, section 3.9), the one U+FFFD a decoder puts in its place: `E2 82` is one, and `ED A0 80`,
+the octets of an encoded surrogate, three.
 
 ## Judging a case
 
@@ -221,14 +223,8 @@ case:
 
 What a read's refusal carries, by this contract, is its reason and its index, or its constraint, and
 the value of a format whose refusals carry one. Its message, the text it quotes, any other value it
-refused and its cause are each port's own, and no case states them, but for one rule every port
-keeps: a quotation of a URI or IRI reference, refused or not, shows nothing after the first `:` of
-a userinfo, as RFC 3986 section 3.2.1 asks. The part is found in the text as written and not by
-the grammar, so that a refusal hides a password it did not get to read: after each `//`, the text
-up to the next `/`, `?` or `#` is an authority, and where it holds an `@`, what lies between the
-first `:` and its last `@`, empty or not, is written `***`, as in `"https://user:***@host/"`. A
-refusal's index still counts in the text as given, and a message names no character of that part.
-A template, a mailbox, a host and a host and port are quoted as written. Raising anything else, a refusal
+refused and its cause are each port's own, and no case states them, but for a rule of them that
+this README states outside this contract, which every port keeps. Raising anything else, a refusal
 of another type or reason, or any abnormal end, fails the case. A case passes when all of this
 holds. Where this README allows a port another answer, a rule that names the port's entry in the
 hub's `docs/differences.md` and allows that and nothing wider, a reader holds the port to the rule.
@@ -297,6 +293,18 @@ failed, its id and what differed: the expected and the actual verdict, reason, i
 value or text, and the entry point that answered so. It passes only when no case failed and the
 suite held no fault.
 <!-- common: end -->
+
+## What a refusal holds
+
+A refusal's message is each port's own, but for one rule every port keeps. A quotation of a URI or
+IRI reference, refused or not, shows nothing after the first `:` of a userinfo, as RFC 3986 section
+3.2.1 asks, and holds `***` in its place: `"https://user:***@host/"`. The part is found in the text
+as written and not by the grammar, so that a refusal hides a password it did not get to read: after
+each `//`, the text up to the next `/`, `?` or `#` is an authority, and where it holds an `@`, what
+lies between the first `:` and its last `@`, empty or not, is masked. A refusal's index still counts
+in the text as given, and a message names no character of that part. No cause or suppressed
+exception a refusal carries holds the text as written, as a host's own URI type's exception would.
+A template, a mailbox, a host and a host and port are quoted as written.
 
 ## The formats
 
