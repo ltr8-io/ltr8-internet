@@ -300,7 +300,7 @@ with who answers it in each language. **The library** is ltr8-unicode-identifier
 
 - It is imported as `ltr8.internet`. Its oldest Python is 3.12, as ltr8-unicode-identifier's is.
   Its Unicode is the host's: 15.0 in 3.12, 15.1 in 3.13, 16.0 in 3.14 and 17.0 in 3.15.
-- The port declares that it lacks `octets`, and answers every other case: 1,539 of the 8,655 are
+- The port declares that it lacks `octets`, and answers every other case: 1,539 of the 8,660 are
   skipped.
 - A text is a `str`, and an index counts code points. No read takes `bytes`, which is a `TypeError`.
   It asks the cases of a lone surrogate, since a `str` holds one.
@@ -382,8 +382,9 @@ with who answers it in each language. **The library** is ltr8-unicode-identifier
 - **`idna_property` and `idna_unicode_version` are public**, the version being the library's,
   Unicode 18.0 at the commit the port pins. The port has no public entry for a label's character or
   its Bidi rule: they are judged inside the read.
-- **A bad octet is a character of no code point.** The decoder gives it the value `0xD800` plus the
-  octet, so no property holds it, and a refusal puts it where it stands.
+- **A bad octet is a character of no code point.** Each maximal subpart of ill-formed UTF-8
+  (Unicode section 3.9) is one character, of the value `0xD800` plus its first octet, so no property
+  holds it, and a refusal puts it where it stands.
 - A text is anything that gives its bytes, a `str` or bytes that may be no UTF-8, and an index
   counts bytes. One read serves both. The port declares that it lacks `lone_surrogates`,
   `NOT_UNICODE` and `other_family_network`.
