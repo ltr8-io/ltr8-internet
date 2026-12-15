@@ -6,20 +6,18 @@ says the port has no such entry point. A name a port adds or changes is added or
 the same change. Before a port's first version its names are free; after it, a rename is a major
 version.
 
-The names of the Java, the TypeScript, the Rust and the Go are those of each port's first
-implementation. The Go holds a first implementation, run at ltr8-internet-go's pull request 1, and
-has released nothing; its names are free until it does. **The column of the Python is a proposal**,
-and so are its types: it is not written. It is a start for the port's writer, who changes a name
-here where the language asks for another. What is proposed beside the names is below, under What is
-proposed. The entry
-points of a format are the questions the case format names: a raising read, a read that answers
-nothing where it refuses, a read that answers whether, a read of octets, a read of a range of a
-larger text, the making of a parser from options, the judgement of a value by the options, why and
-where a text is refused answered without raising, and a write.
+The names of the Java, the TypeScript, the Rust, the Go and the Python are those of each port's
+first implementation. The Go holds a first implementation, run at ltr8-internet-go's pull request 1,
+and the Python one, run at ltr8-internet-python's pull request 1; neither has released anything, and
+their names are free until one does. No column is a proposal. What is proposed beside the names is
+below, under What is proposed. The entry points of a format are the questions the case format names:
+a raising read, a read that answers nothing where it refuses, a read that answers whether, a read of
+octets, a read of a range of a larger text, the making of a parser from options, the judgement of a
+value by the options, why and where a text is refused answered without raising, and a write.
 
 ## Addresses: `ipv4`, `ipv6`
 
-| Question | Java | TypeScript | Python, proposed | Go | Rust |
+| Question | Java | TypeScript | Python | Go | Rust |
 | --- | --- | --- | --- | --- | --- |
 | An IPv4 address, an IPv6 address | `Inet4Address`, `Inet6Address`, the JDK's | `Ipv4Address`, `Ipv6Address`: RFC 5952's text | `ipaddress.IPv4Address`, `IPv6Address`, the standard library's | `netip.Addr`, the standard library's, for either | `std::net::Ipv4Addr`, `Ipv6Addr`, the standard library's |
 | Read a text, raising a refusal | `InternetAddress.parseIpv4(text)`, `parseIpv6(text)` | `parseIpv4Address(text)`, `parseIpv6Address(text)` | `parse_ipv4(text)`, `parse_ipv6(text)` | `ParseIPv4(text)`, `ParseIPv6(text)`, and an `error` | `parse_ipv4(text)`, `parse_ipv6(text)`, a `Result` |
@@ -38,9 +36,9 @@ where a text is refused answered without raising, and a write.
 
 ## Networks: `cidr4`, `cidr6`, `cidr4-network`, `cidr6-network`
 
-| Question | Java | TypeScript | Python, proposed | Go | Rust |
+| Question | Java | TypeScript | Python | Go | Rust |
 | --- | --- | --- | --- | --- | --- |
-| A network of one family, of either | `CidrInet4Network`, `CidrInet6Network`, under `CidrNetwork` | `Ipv4Network`, `Ipv6Network`, `CidrNetwork`: the text | `ipaddress.IPv4Interface`, `IPv6Interface`, the standard library's: each holds the host bits | `netip.Prefix`, the standard library's, for either: it holds the host bits | `Ipv4Network`, `Ipv6Network`, each a struct whose fields are private |
+| A network of one family, of either | `CidrInet4Network`, `CidrInet6Network`, under `CidrNetwork` | `Ipv4Network`, `Ipv6Network`, `CidrNetwork`: the text | `ipaddress.IPv4Interface`, `IPv6Interface`, the standard library's: each holds the host bits, and is what a plain read answers. A network parser answers `IPv4Network`, `IPv6Network`, which hold none | `netip.Prefix`, the standard library's, for either: it holds the host bits | `Ipv4Network`, `Ipv6Network`, each a struct whose fields are private |
 | Read a text, raising a refusal | `CidrInet4Network.parse`, `CidrInet6Network.parse` | `parseIpv4Network`, `parseIpv6Network` | `parse_ipv4_network(text)`, `parse_ipv6_network(text)` | `ParseIPv4Network(text)`, `ParseIPv6Network(text)`, and an `error` | `Ipv4Network::parse(text)`, `Ipv6Network::parse(text)`, a `Result`, and `FromStr` |
 | Read a text, answering nothing where it refuses | `tryParse` | `tryParseIpv4Network`, `tryParseIpv6Network` | `try_parse_ipv4_network`, `try_parse_ipv6_network` | | `.ok()` of the `Result`, the language's |
 | Whether a text is one | `isWellFormed` | `isValidIpv4Network`, `isValidIpv6Network` | `is_ipv4_network`, `is_ipv6_network` | `ValidIPv4Network`, `ValidIPv6Network` | `Ipv4Network::is_valid`, `Ipv6Network::is_valid` |
@@ -59,7 +57,7 @@ where a text is refused answered without raising, and a write.
 
 ## EUIs: `eui48`, `eui64`
 
-| Question | Java | TypeScript | Python, proposed | Go | Rust |
+| Question | Java | TypeScript | Python | Go | Rust |
 | --- | --- | --- | --- | --- | --- |
 | An EUI-48, an EUI-64 | `byte[]` | `Uint8Array` | `bytes` | `[6]byte`, `[8]byte` | `[u8; 6]`, `[u8; 8]` |
 | Read a text, raising a refusal | `MacAddress.parseEui48`, `parseEui64` | `parseEui48`, `parseEui64` | `parse_eui48(text)`, `parse_eui64(text)` | `ParseEUI48(text)`, `ParseEUI64(text)`, and an `error` | `parse_eui48(text)`, `parse_eui64(text)`, a `Result` |
@@ -72,7 +70,7 @@ where a text is refused answered without raising, and a write.
 
 ## Host names and hosts: `host-name`, `host`
 
-| Question | Java | TypeScript | Python, proposed | Go | Rust |
+| Question | Java | TypeScript | Python | Go | Rust |
 | --- | --- | --- | --- | --- | --- |
 | A host name | `HostName` | `HostName`: its lower-case text | `HostName`, a class that does not change | `HostName`, a struct whose fields are not exported | `HostName`, a struct whose fields are private |
 | Read a host name, raising a refusal | `HostName.parse` | `parseHostName` | `HostName.parse(text)` | `ParseHostName(text)`, and an `error` | `HostName::parse(text)`, a `Result`, and `FromStr` |
@@ -93,7 +91,7 @@ where a text is refused answered without raising, and a write.
 
 ## Punycode and IDNA2008 over one label: `punycode`
 
-| Question | Java | TypeScript | Python, proposed | Go | Rust |
+| Question | Java | TypeScript | Python | Go | Rust |
 | --- | --- | --- | --- | --- | --- |
 | Read Punycode, answering nothing where it refuses | `Idna.decodePunycode(text)`, an `Optional` | `decodePunycode(text)` | `try_decode_punycode(text)` | | `.ok()` of the `Result`, the language's |
 | Read Punycode, raising a refusal | | `parsePunycode(text)` | `decode_punycode(text)` | `DecodePunycode(text)`, and an `error` | `decode_punycode(text)`, a `Result<String, PunycodeError>` |
@@ -111,7 +109,7 @@ is `TOO_LONG`, where a port gives one.
 
 ## References and mailboxes: `uri-reference`, `iri-reference`, `mailbox`
 
-| Question | Java | TypeScript | Python, proposed | Go | Rust |
+| Question | Java | TypeScript | Python | Go | Rust |
 | --- | --- | --- | --- | --- | --- |
 | A reference | `Iri` | `Iri`, and `Uri`: the text as written | `Iri`, a class that does not change | `IRI`, a struct whose fields are not exported | `Iri`, a struct that holds the text and where its parts stand |
 | Read a text, raising a refusal | `Iri.parse(text, grammar)` | `parseUri`, `parseIri` | `parse_uri(text)`, `parse_iri(text)` | `ParseURI(text)`, `ParseIRI(text)`, and an `error` | `Iri::parse_uri(text)`, `Iri::parse_iri(text)`, a `Result` |
@@ -122,7 +120,7 @@ is `TOO_LONG`, where a port gives one.
 | Why and where a text is refused, without raising | a parser's `parse(text, value, refusal)` | | | the `error` of every read | the `Err` of every read |
 | Make a parser from options | `Iri.uriParser()`, `Iri.iriParser()`: a builder of `minLength`, `maxLength`, `schemes`, `allowRelative`, `allowFragment` | `uriParser({ minLength?, maxLength?, schemes?, allowRelative?, allowFragment? })`, `iriParser(...)` | `UriParser(max_length=..., schemes=...)`, `IriParser(...)`, each by keyword | `NewURIParser(IRIOptions{Schemes: ...})`, `NewIRIParser(...)`, and an `error` | `IriParser::uri_builder()`, `IriParser::iri_builder()` ... `.build()`, a `Result` |
 | Judge a reference by the options | `parser.violation(reference)` | `parser.violation(reference)` | `parser.violation(reference)` | `parser.Violation(reference)` | `parser.violation(&reference)` |
-| Its components; whether it has no scheme | `scheme()`, `authority()`, `path()`, `query()`, `fragment()`; `isRelative()` | `iriComponents(iri)`; `isRelativeIri(iri)` | `iri.scheme`, `iri.userinfo`, `iri.host`, `iri.port`, `iri.path`, `iri.query`, `iri.fragment`, each a `str` or `None`; `iri.is_relative` | `iri.Scheme()`, `iri.Query()` and the rest, each with whether it is present, `iri.Path()`; `iri.IsRelative()` | `iri.scheme()` and the rest, each an `Option<&str>`, `iri.path()`; `iri.is_relative()` |
+| Its components; whether it has no scheme | `scheme()`, `authority()`, `path()`, `query()`, `fragment()`; `isRelative()` | `iriComponents(iri)`; `isRelativeIri(iri)` | `iri.scheme`, `iri.userinfo`, `iri.host`, `iri.host_kind`, `iri.port`, `iri.path`, `iri.query`, `iri.fragment`, each a `str` or `None` but the kind; `iri.is_relative` | `iri.Scheme()`, `iri.Query()` and the rest, each with whether it is present, `iri.Path()`; `iri.IsRelative()` | `iri.scheme()` and the rest, each an `Option<&str>`, `iri.path()`; `iri.is_relative()` |
 | A reference as the host's URI type | `toJavaUri()`, `fromJavaUri` | | | | |
 | A refusal of a text: its reason, its index | `IriSyntaxException`: `reason()`, `index()` | `IriSyntaxError`: `reason`, `index` | `IriSyntaxError`: `reason`, `index` | `*IRIParseError`: `Reason`, `Index` | `IriError::Syntax`: `reason`, `index` |
 | A refusal by an option | `IriConstraintException`: `constraint()` | `IriConstraintError`: `constraint` | `IriConstraintError`: `constraint` | `*IRIConstraintError`: `Constraint` | `IriError::Constraint`: `constraint` |
@@ -136,7 +134,7 @@ is `TOO_LONG`, where a port gives one.
 
 ## URI Templates: `uri-template`, `uri-template-expansion`
 
-| Question | Java | TypeScript | Python, proposed | Go | Rust |
+| Question | Java | TypeScript | Python | Go | Rust |
 | --- | --- | --- | --- | --- | --- |
 | A URI Template | `UriTemplate`: equal by its text | `UriTemplate`: frozen plain data, `{ text, level, variables }` | `UriTemplate`, a class that does not change | `URITemplate`, a struct whose fields are not exported | `UriTemplate`, a struct whose fields are private |
 | Read a template: raising, answering nothing, whether | `UriTemplate.parse`, `tryParse`, `isValid` | `parseUriTemplate`, `tryParseUriTemplate`, `isValidUriTemplate` | `UriTemplate.parse`, `try_parse`, `is_valid` | `ParseURITemplate`, `ValidURITemplate` | `UriTemplate::parse`, `is_valid` |
@@ -151,11 +149,11 @@ is `TOO_LONG`, where a port gives one.
 | Expand a template and read it as a reference | `expand(variables, IriReferenceParser)`, an `Iri` | `expandUriTemplate(template, variables, parser)`, the parser's value | | | not yet written |
 | A refusal of a text: its reason, its index | `UriTemplateSyntaxException`: `reason()`, `index()` | `UriTemplateSyntaxError`: `reason`, `index` | `UriTemplateSyntaxError`: `reason`, `index` | `*URITemplateParseError`: `Reason`, `Index` | `UriTemplateError::Syntax`: `reason`, `index` |
 | A refusal by an option | `UriTemplateConstraintException`: `constraint()` | `UriTemplateConstraintError`: `constraint`, `MIN_LENGTH`, `MAX_LENGTH`, `MAX_LEVEL`; the template, `template`, absent for a length | `UriTemplateConstraintError`: `constraint` | `*URITemplateConstraintError`: `Constraint` | `UriTemplateError::Constraint`: `constraint` |
-| A refusal of an expansion: its reason, the variable's index in the template | `UriTemplateExpansionException`: `reason()`, `index()` | `UriTemplateExpansionError`, a `RangeError`: `reason`, `index`, `variable` | `UriTemplateExpansionError`: `reason`, `index`, `variable` | `*ExpansionError`: `Reason`, `Index`, and no `Variable`: the index is where the variable's name stands, in bytes | `ExpansionError`: `reason`, `index`, and no `variable`: the index is where the variable's name stands in the template, in bytes |
+| A refusal of an expansion: its reason, the variable's index in the template | `UriTemplateExpansionException`: `reason()`, `index()` | `UriTemplateExpansionError`, a `RangeError`: `reason`, `index`, `variable` | `UriTemplateExpansionError`: `reason`, `index`, and no `variable`: the index is where the variable's name stands in the template, in code points | `*ExpansionError`: `Reason`, `Index`, and no `Variable`: the index is where the variable's name stands, in bytes | `ExpansionError`: `reason`, `index`, and no `variable`: the index is where the variable's name stands in the template, in bytes |
 
 ## Hosts and ports: `host-port`
 
-| Question | Java | TypeScript | Python, proposed | Go | Rust |
+| Question | Java | TypeScript | Python | Go | Rust |
 | --- | --- | --- | --- | --- | --- |
 | A host and an optional port | `HostPort(Host host, OptionalInt port)` | `HostPort`: its canonical text, a branded `string` | `HostPort`: `host`, `port`, an `int` or `None` | `HostPort`, a struct whose fields are not exported | `HostPort`, a struct whose fields are private |
 | Read a text: raising, answering nothing, whether | `HostPort.parse`, `tryParse`, `isValid` | `parseHostPort`, `tryParseHostPort`, `isValidHostPort` | `HostPort.parse`, `try_parse`, `is_valid` | `ParseHostPort`, `ValidHostPort` | `HostPort::parse`, `is_valid`, and `FromStr` |
@@ -201,29 +199,31 @@ builds its own of each. The TypeScript has no such entry point.
 
 A refusal by an option names the option, in the port's own casing, as the case format says. A
 refusal whose reason names no position has no index: `-1` in Java and in Go, an absent
-`index` in TypeScript, `None` in Rust, and, as proposed, `None` in Python.
+`index` in TypeScript, `None` in Rust, and `None` in Python.
 
-Each refusal is a `ValueError` in the Python as proposed.
+Each refusal is a `ValueError` in the Python.
 
 ## What is proposed
 
 The owner has settled that each language has a type of its own for an IP address, and that a host
-name is judged through ltr8-unicode-identifier. The rest of this section is proposed for the Python,
-the types among it; the Go's part is as it was written.
+name is judged through ltr8-unicode-identifier. The rest of this section is what the Python and the
+Go hold, the types among it.
 
 ### The types
 
 | Value | Python | Go | Rust |
 | --- | --- | --- | --- |
 | An address | `ipaddress.IPv4Address`, `IPv6Address` | `netip.Addr` | `std::net::Ipv4Addr`, `Ipv6Addr` |
-| A network | `ipaddress.IPv4Interface`, `IPv6Interface` | `netip.Prefix` | our own |
+| A network | `ipaddress.IPv4Interface`, `IPv6Interface` from a plain read, and `IPv4Network`, `IPv6Network` from a network parser | `netip.Prefix` | our own |
 | An EUI | `bytes` | `[6]byte`, `[8]byte` | `[u8; 6]`, `[u8; 8]` |
 | A host name, a mailbox, a reference, a URI Template, a host and port | our own | our own | our own |
 | A host | a union of the three | our own | our own, an enum |
 
 - **A network's value is an address with its host bits, and a length.** Python's `IPv4Network`
   refuses the host bits or drops them, so it cannot hold `10.0.0.1/8`. `IPv4Interface` holds it, and
-  its `network` is the `IPv4Network` of the same prefix. `netip.Prefix` holds it too. Rust's
+  its `network` is the `IPv4Network` of the same prefix. A plain read answers the interface. A
+  network parser holds the host bits to zero, so it answers the `IPv4Network`, and a value of either
+  type is judged by `violation`. `netip.Prefix` holds it too. Rust's
   standard library has no type for one.
 - **Go's `net.HardwareAddr` is not taken for an EUI.** It is a slice, so a caller may change it, it
   may hold any number of octets, and `==` does not compile. An array is none of these, and
@@ -290,6 +290,9 @@ with who answers it in each language. **The library** is ltr8-unicode-identifier
 ### The Python
 
 - It is imported as `ltr8.internet`. Its oldest Python is 3.12, as ltr8-unicode-identifier's is.
+  Its Unicode is the host's: 15.0 in 3.12, 15.1 in 3.13, 16.0 in 3.14 and 17.0 in 3.15.
+- The port declares that it lacks `octets`, and answers every other case: 1,539 of the 8,655 are
+  skipped.
 - A text is a `str`, and an index counts code points. No read takes `bytes`, which is a `TypeError`.
   It asks the cases of a lone surrogate, since a `str` holds one.
 - The reads of an address and of a network are functions of the module, since their types are the
@@ -298,8 +301,15 @@ with who answers it in each language. **The library** is ltr8-unicode-identifier
 - A character is judged against ASCII's, and never by `str.isdigit`, `str.isalnum`, `int` or
   `re.IGNORECASE`, which take letters and digits of other scripts. `int` takes `+80` and `8_0` as
   well. `$` matches before a line feed that ends the text, so a pattern ends in `\Z`.
-- An `IPv6Address` with a `scope_id` is refused wherever a value is taken: in a write, in an option,
-  and in `HostPort`. It is a `ValueError`, since a zone identifier is no part of any format here.
+- An `IPv6Address` with a `scope_id`, an `IPv6Network` of such an address and an `IPv6Interface`
+  with one are refused wherever a value is taken: in a write, in an option, in a parser's
+  `violation` and in `HostPort`. It is a `ValueError`, since a zone identifier is no part of any
+  format here.
+- An `IPv4Interface` or an `IPv6Interface` is an address to `ipaddress`, and no address here:
+  `address_text`, `host_text`, `HostPort` and an address parser refuse it with a `TypeError`, and
+  never drop its length.
+- A refusal of an expansion has the reason and the index, and no `variable`. The reasons, the
+  constraints and `Host` are public types.
 - A list for an option is any iterable of networks or of `str`, but a `str`, which is a `TypeError`.
   `schemes` compares ASCII letters alone, and never by `casefold`, by which `ſ` is an `s`.
 - An option is unset where it is `None`, and a 0 is set. A `bool` is no number, and a number no
@@ -351,7 +361,7 @@ with who answers it in each language. **The library** is ltr8-unicode-identifier
 
 - **The Rust is the port, and no longer a proposal**: its names were run at ltr8-internet-rust's
   pull request 1. It holds a first implementation and has released nothing. The Python and the Go
-  stay proposed.
+  hold first implementations too.
 - **A network and a name, a reference, a template and a mailbox are the library's own types.** No
   `IpNetwork` enum joins the two networks: a caller holds the family it reads.
 - **An address is `core::net`'s**, and so is nothing else: an EUI is an array of octets, and a
