@@ -48,7 +48,7 @@ those two.
 | Java       | [ltr8-internet-java](https://github.com/ltr8-io/ltr8-internet-java)             | `io.ltr8:ltr8-internet`               | nothing       | Java 21                                                                    |
 | TypeScript | [ltr8-internet-typescript](https://github.com/ltr8-io/ltr8-internet-typescript) | `@ltr8/internet`                      | nothing       | Node 24; Chrome or Edge 143, Firefox 134, Safari on macOS 15.4 or iOS 18.4 |
 | Python     | [ltr8-internet-python](https://github.com/ltr8-io/ltr8-internet-python)         | `ltr8-internet`                       | to be written | Python 3.12                                                                |
-| Go         | [ltr8-internet-go](https://github.com/ltr8-io/ltr8-internet-go)                 | `github.com/ltr8-io/ltr8-internet-go` | to be written | Go 1.26                                                                    |
+| Go         | [ltr8-internet-go](https://github.com/ltr8-io/ltr8-internet-go)                 | `ltr8.io/internet` | to be written | Go 1.26                                                                    |
 | Rust       | [ltr8-internet-rust](https://github.com/ltr8-io/ltr8-internet-rust)             | `ltr8-internet`                       | nothing       | Rust 1.85                                                                  |
 
 This table is the record of what is released, and is changed with each release. Each port's
