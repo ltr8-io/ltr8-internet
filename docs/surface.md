@@ -33,6 +33,7 @@ value by the options, why and where a text is refused answered without raising, 
 | Its octets, and an address from them | `address.getAddress()`, `InetAddress.getByAddress(octets)`, the JDK's | `ipv4AddressToBytes`, `ipv4AddressFromBytes`, and the two for IPv6 | `address.packed`, `IPv4Address(octets)`, the host's | `address.AsSlice()`, `netip.AddrFromSlice(octets)`, the host's | `address.octets()`, `Ipv4Addr::from(octets)`, the host's |
 | A refusal of a text: its reason, its index | `InternetAddressSyntaxException`: `reason()`, `index()` | `InternetAddressSyntaxError`: `reason`, `index` | `AddressSyntaxError`: `reason`, `index` | `*AddressParseError`: `Reason`, `Index` | `AddressError::Syntax`: `reason`, `index` |
 | A refusal by an option: the option | `InternetAddressConstraintException`: `constraint()` | `InternetAddressConstraintError`: `constraint` | `AddressConstraintError`: `constraint` | `*AddressConstraintError`: `Constraint` | `AddressError::Constraint`: `constraint` |
+| Every refusal of a parse | `InternetAddressParserException`, sealed and abstract, an `IllegalArgumentException`: an `InternetAddressSyntaxException` or an `InternetAddressConstraintException`, and no other; a `switch` over it needs no default | | | | |
 
 ## Networks: `cidr4`, `cidr6`, `cidr4-network`, `cidr6-network`
 
@@ -54,6 +55,7 @@ value by the options, why and where a text is refused answered without raising, 
 | Whether no bit past the prefix is set | `hostBitsAreZero()` | `networkHostBitsAreZero(n)` | `network.ip == network.network.network_address`, the host's | `network == network.Masked()`, the host's | `network.host_bits_are_zero()` |
 | A refusal of a text: its reason, its index | `CidrSyntaxException`: `reason()`, `index()` | `CidrSyntaxError`: `reason`, `index` | `NetworkSyntaxError`: `reason`, `index` | `*NetworkParseError`: `Reason`, `Index` | `NetworkError::Syntax`: `reason`, `index` |
 | A refusal by the rule or an option | `CidrConstraintException`: `constraint()` | `CidrConstraintError`: `constraint` | `NetworkConstraintError`: `constraint` | `*NetworkConstraintError`: `Constraint` | `NetworkError::Constraint`: `constraint` |
+| Every refusal of a parse | `CidrNetworkParserException`, sealed and abstract, an `IllegalArgumentException`: a `CidrSyntaxException` or a `CidrConstraintException`, and no other; a `switch` over it needs no default | | | | |
 
 ## EUIs: `eui48`, `eui64`
 
@@ -88,6 +90,7 @@ value by the options, why and where a text is refused answered without raising, 
 | Write a host | `text()` | the value itself | `host_text(host)` | `host.String()` | `Display` |
 | A refusal of a text: its reason, its index | `HostSyntaxException`: `reason()`, `index()` | `HostSyntaxError`: `reason`, `index` | `HostSyntaxError`: `reason`, `index` | `*HostParseError`: `Reason`, `Index` | `HostError::Syntax`: `reason`, `index` |
 | A refusal by an option | `HostNameConstraintException`: `constraint()` | `HostNameConstraintError`: `constraint` | `HostNameConstraintError`: `constraint` | `*HostNameConstraintError`: `Constraint` | `HostError::Constraint`: `constraint` |
+| Every refusal of a parse | `HostParserException`, sealed and abstract, an `IllegalArgumentException`: a `HostSyntaxException` or a `HostNameConstraintException`, and no other; a `switch` over it needs no default | | | | |
 
 ## Punycode and IDNA2008 over one label: `punycode`
 
@@ -121,16 +124,18 @@ is `TOO_LONG`, where a port gives one.
 | Make a parser from options | `Iri.uriParser()`, `Iri.iriParser()`: a builder of `minLength`, `maxLength`, `schemes`, `allowRelative`, `allowFragment`, and `reading(value, refusal)` | `uriParser({ minLength?, maxLength?, schemes?, allowRelative?, allowFragment? })`, `iriParser(...)` | `UriParser(max_length=..., schemes=...)`, `IriParser(...)`, each by keyword | `NewURIParser(IRIOptions{Schemes: ...})`, `NewIRIParser(...)`, and an `error` | `IriParser::uri_builder()`, `IriParser::iri_builder()` ... `.build()`, a `Result` |
 | Judge a reference by the options | `parser.violation(reference)` | `parser.violation(reference)` | `parser.violation(reference)` | `parser.Violation(reference)` | `parser.violation(&reference)` |
 | Its components; whether it has no scheme | `scheme()`, `authority()`, `path()`, `query()`, `fragment()`; `isRelative()` | `iriComponents(iri)`; `isRelativeIri(iri)` | `iri.scheme`, `iri.userinfo`, `iri.host`, `iri.host_kind`, `iri.port`, `iri.path`, `iri.query`, `iri.fragment`, each a `str` or `None` but the kind; `iri.is_relative` | `iri.Scheme()`, `iri.Query()` and the rest, each with whether it is present, `iri.Path()`; `iri.IsRelative()` | `iri.scheme()` and the rest, each an `Option<&str>`, `iri.path()`; `iri.is_relative()` |
-| A reference as the host's URI type | `toJavaUri()`, `fromJavaUri` | | | | |
+| A reference as the host's URI type | `toJavaUri()`, `fromJavaUri`; their refusals, `IriConversionException` and `JavaUriConversionException`, each extend `IllegalArgumentException` directly, outside every base | | | | |
 | A refusal of a text: its reason, its index | `IriSyntaxException`: `reason()`, `index()` | `IriSyntaxError`: `reason`, `index` | `IriSyntaxError`: `reason`, `index` | `*IRIParseError`: `Reason`, `Index` | `IriError::Syntax`: `reason`, `index` |
-| A refusal by an option | `IriConstraintException`: `constraint()` | `IriConstraintError`: `constraint` | `IriConstraintError`: `constraint` | `*IRIConstraintError`: `Constraint` | `IriError::Constraint`: `constraint` |
+| A refusal by an option | `IriConstraintException`: `constraint()`, `bound()`, the figure a length was held to, or -1 where the constraint has none | `IriConstraintError`: `constraint` | `IriConstraintError`: `constraint` | `*IRIConstraintError`: `Constraint` | `IriError::Constraint`: `constraint` |
+| Every refusal of a parse | `IriReferenceParserException`, sealed and abstract, an `IllegalArgumentException`: an `IriSyntaxException` or an `IriConstraintException`, and no other; a `switch` over it needs no default | | | | |
 | A mailbox; its local part, its domain | `Mailbox`: `localPart()`, `domain()` | `Mailbox`: `mailboxLocalPart(m)`, `mailboxDomain(m)` | `Mailbox`: `mailbox.local_part`, `mailbox.domain` | `Mailbox`: `mailbox.LocalPart()`, `mailbox.Domain()` | `Mailbox`: `mailbox.local_part()`, `mailbox.domain()` |
 | Read a mailbox: raising, answering nothing, whether | `Mailbox.parse`, `tryParse`, `isValid` | `parseMailbox`, `tryParseMailbox`, `isValidMailbox` | `Mailbox.parse`, `try_parse`, `is_valid` | `ParseMailbox`, `ValidMailbox` | `Mailbox::parse`, `is_valid` |
 | Read a range of a larger text | each read with `(text, from, to)` | | `pos` and `endpos` of every read, as the standard library's `re` takes them; an index counts from the whole text's start | a slice of the text, whose start an index counts from | a slice of the text, whose start an index counts from, or a slice of its bytes |
 | Make a parser from options | `Mailbox.parser()`: a builder of `allowDotAtomDomain`, `allowInternationalized`, and with the first `minLength`, `maxLength`, and `reading(value, refusal)` | `mailboxParser({ allowDotAtomDomain?, allowInternationalized?, minLength?, maxLength? })` | `MailboxParser(allow_dot_atom_domain=..., allow_internationalized=..., max_length=...)` | `NewMailboxParser(MailboxOptions{...})`, and an `error` | `MailboxParser::builder()` ... `.build()`, a `Result` |
 | Options no mailbox parser has | `IllegalArgumentException` from `build()` | `RangeError` | `ValueError` | an `*OptionError` of `NewMailboxParser` | `BuildError` from `build()` |
 | A refusal of a text: its reason, its index | `MailboxSyntaxException`: `reason()`, `index()` | `MailboxSyntaxError`: `reason`, `index` | `MailboxSyntaxError`: `reason`, `index` | `*MailboxParseError`: `Reason`, `Index` | `MailboxError::Syntax`: `reason`, `index` |
-| A refusal by an option, its length's alone | `MailboxConstraintException`: `constraint()`, `MIN_LENGTH`, `MAX_LENGTH` | `MailboxConstraintError`: `constraint`, the same, as strings | `MailboxConstraintError`: `constraint` | `*MailboxConstraintError`: `Constraint` | `MailboxError::Constraint`: `constraint` |
+| A refusal by an option, its length's alone | `MailboxConstraintException`: `constraint()`, `MIN_LENGTH`, `MAX_LENGTH`, `bound()`, the figure the length was held to | `MailboxConstraintError`: `constraint`, the same, as strings | `MailboxConstraintError`: `constraint` | `*MailboxConstraintError`: `Constraint` | `MailboxError::Constraint`: `constraint` |
+| Every refusal of a parse | `MailboxParserException`, sealed and abstract, an `IllegalArgumentException`: a `MailboxSyntaxException` or a `MailboxConstraintException`, and no other; a `switch` over it needs no default | | | | |
 
 ## URI Templates: `uri-template`, `uri-template-expansion`
 
@@ -149,8 +154,9 @@ is `TOO_LONG`, where a port gives one.
 | Expand a template | `expand(Function<String, Value>)`, `expand(Map<String, Value>)`, a `String`; `expand(variables, StringBuilder)` appends | `expandUriTemplate(template, variables)`, a `string` | `template.expand(variables)`, of a `Mapping` or of a function of a name | `template.Expand(func(name string) (Value, bool))`, and an `error`; `ExpandMap(map[string]Value)` | `template.expand(variables)`, of a function of a name to an `Option<Value>`, a `Result` |
 | Expand a template and read it as a reference | `expand(variables, IriReferenceParser)`, an `Iri` | `expandUriTemplate(template, variables, parser)`, the parser's value | | | not yet written |
 | A refusal of a text: its reason, its index | `UriTemplateSyntaxException`: `reason()`, `index()` | `UriTemplateSyntaxError`: `reason`, `index` | `UriTemplateSyntaxError`: `reason`, `index` | `*URITemplateParseError`: `Reason`, `Index` | `UriTemplateError::Syntax`: `reason`, `index` |
-| A refusal by an option | `UriTemplateConstraintException`: `constraint()` | `UriTemplateConstraintError`: `constraint`, `MIN_LENGTH`, `MAX_LENGTH`, `MAX_LEVEL` | `UriTemplateConstraintError`: `constraint` | `*URITemplateConstraintError`: `Constraint` | `UriTemplateError::Constraint`: `constraint` |
-| A refusal of an expansion: its reason, the variable's index in the template | `UriTemplateExpansionException`: `reason()`, `index()` | `UriTemplateExpansionError`, a `RangeError`: `reason`, `index`, and no `variable` | `UriTemplateExpansionError`: `reason`, `index`, and no `variable`: the index is where the variable's name stands in the template, in code points | `*ExpansionError`: `Reason`, `Index`, and no `Variable`: the index is where the variable's name stands, in bytes | `ExpansionError`: `reason`, `index`, and no `variable`: the index is where the variable's name stands in the template, in bytes |
+| A refusal by an option | `UriTemplateConstraintException`: `constraint()`, `bound()`, the figure the length or level was held to, or -1 where the constraint has none | `UriTemplateConstraintError`: `constraint`, `MIN_LENGTH`, `MAX_LENGTH`, `MAX_LEVEL` | `UriTemplateConstraintError`: `constraint` | `*URITemplateConstraintError`: `Constraint` | `UriTemplateError::Constraint`: `constraint` |
+| Every refusal of a parse | `UriTemplateParserException`, sealed and abstract, an `IllegalArgumentException`: a `UriTemplateSyntaxException` or a `UriTemplateConstraintException`, and no other; a `switch` over it needs no default | | | | |
+| A refusal of an expansion: its reason, the variable's index in the template | `UriTemplateExpansionException`: `reason()`, `index()`; it extends `IllegalArgumentException` directly, outside the base | `UriTemplateExpansionError`, a `RangeError`: `reason`, `index`, and no `variable` | `UriTemplateExpansionError`: `reason`, `index`, and no `variable`: the index is where the variable's name stands in the template, in code points | `*ExpansionError`: `Reason`, `Index`, and no `Variable`: the index is where the variable's name stands, in bytes | `ExpansionError`: `reason`, `index`, and no `variable`: the index is where the variable's name stands in the template, in bytes |
 
 ## Hosts and ports: `host-port`
 
@@ -168,6 +174,7 @@ is `TOO_LONG`, where a port gives one.
 | A host and port from a host and a port; its host, its port | `HostPort.of(host, port)`, `of(host)`; `host()`, `port()` | `hostPort(host, port?)`; `hostPortHost(value)`, `hostPortPort(value)` | `HostPort(host, port=None)`; `host_port.host`, `host_port.port` | `NewHostPort(host, port)`, `NewHostNoPort(host)`; `hostPort.Host()`, `hostPort.Port()`, with whether there is one | `HostPort::new(host, port)`; `.host()`, `.port()`, an `Option<u16>` |
 | A refusal of a text: its reason, its index | `HostPortSyntaxException`: `reason()`, `index()`; `getCause()`, the host's `HostSyntaxException` | `HostPortSyntaxError`: `reason`, `index?`; its `cause`, the host's `HostSyntaxError` | `HostPortSyntaxError`: `reason`, `index`; its `__cause__`, the host's `HostSyntaxError` | `*HostPortParseError`: `Reason`, `Index`; `Unwrap()`, the host's | `HostPortError::Syntax`: `reason`, `index`; the host's refusal is data of the reason, `HostPortReason::Host(HostReason)`, and the error has no `source()` |
 | A refusal by an option | `HostPortConstraintException`: `constraint()` | `HostPortConstraintError`: `constraint`, `ALLOW_IDN`, `ALLOW_NO_PORT`, `MIN_PORT`, `MAX_PORT` | `HostPortConstraintError`: `constraint` | `*HostPortConstraintError`: `Constraint` | `HostPortError::Constraint`: `constraint` |
+| Every refusal of a parse | `HostPortParserException`, sealed and abstract, an `IllegalArgumentException`: a `HostPortSyntaxException` or a `HostPortConstraintException`, and no other; a `switch` over it needs no default | | | | |
 
 `HOST_TOO_LONG` is a reason of the host and port, and the Java and the TypeScript attach the host's
 `NAME_TOO_LONG` to it as the cause. The Rust attaches none: `HostPortReason::HostTooLong` has no
@@ -206,10 +213,12 @@ In the Java every method of a refusal is required, so that one written to answer
 `of` makes one from a function for each. `Inet4AddressRefusal`, `Inet6AddressRefusal`,
 `CidrInet4NetworkRefusal`, `CidrInet6NetworkRefusal` and `HostPortRefusal` have `syntax` and
 `constraint`, and an `of` of the two. `IriRefusal` has `syntax`, `length` and `constraint`, and
-`MailboxRefusal` `syntax` and `length`, with an `of` of each. `UriTemplateRefusal` has `syntax`,
+`MailboxRefusal` `syntax` and `length`, with an `of` of each. Each `length` is `length(text, from, to,
+constraint, bound)`, handed the figure the length was held to. `UriTemplateRefusal` has `syntax`,
 `length` and `constraint`, and an `of` of the three. `HostNameRefusal` adds `constraint`
 to a `HostRefusal`, and `HostNameRefusal.of(host, constraint)` takes a `HostRefusal` and a
-function. `HostRefusal` and `MacAddressRefusal` have `syntax` alone. The functions are nested
+function. `HostRefusal` and `MacAddressRefusal` have `syntax` alone. The EUI family has no base,
+since it has one kind. The functions are nested
 as `SyntaxFunction`, `LengthFunction` and `ConstraintFunction`.
 
 A refusal by an option names the option, in the port's own casing, as the case format says. A
