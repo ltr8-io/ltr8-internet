@@ -799,6 +799,10 @@ this list onto its port's kind of refusal.
 |---|---|---|---|
 | `TOO_LONG` | `punycode` | the Punycode of a text, read or written | 256 code points |
 
+A port meets this limit in its reads of Punycode alone. A host name refuses a label past 63 octets
+as `LABEL_TOO_LONG`, the standard's bound, before any Punycode past 256 is read or written. The
+Java's reads of Punycode answer only whether, so it has no kind to give this limit.
+
 `max_length` is a constraint, which a caller raises up to its ceiling. A text over a
 `max_length` at its ceiling can be moved no further.
 
