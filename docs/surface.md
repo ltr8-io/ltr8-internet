@@ -193,9 +193,11 @@ A reference, a URI Template and a mailbox of any dot-atom domain are held to a g
 code points, by every read above: 8,192 for the first two and 1,024 for the last, unless a parser
 sets `maxLength`, to 65,536 and 8,192 at most. A text of a length refused is a refusal by the
 option, `MIN_LENGTH` or `MAX_LENGTH`, whose value is empty or absent. Every other format is bounded
-by its standard or its form, and has no such option. The Python, the Go and the Rust give the figure
-of a refused length as `bound`, and none for every other constraint, a port, a prefix and a
-template's level among them: `None` in the Python and the Rust, -1 in the Go.
+by its standard or its form, and has no such option. Every port gives the figure of a refused
+length as `bound` on the errors of these three alone, and none for their other constraints, a
+template's level among them: -1 in the Java and the Go, `None` in the Python and the Rust, absent
+in the TypeScript. An address, a network, a host name and a host and port have no length option,
+and their errors carry no `bound`.
 
 ## The caller's own functions
 
