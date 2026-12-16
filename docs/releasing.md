@@ -11,8 +11,9 @@ here.
   [`differences.md`](differences.md) lists, and a conformance run that passed between the commits
   released. The project version is that `MAJOR.MINOR`.
 - **A minor or major version is released in every port together.** It changes what a caller sees: a
-  feature, a member of a closed set, or an answer the suite asks for. A port with nothing to change
-  still releases the number.
+  feature, a member of a closed set, or an answer the suite asks for. A new kind of refusal is such
+  a change: it breaks a switch over the kinds that is checked for completeness. A port with nothing
+  to change still releases the number.
 - **A patch is one port's.** It is a fix to a defect against the suite, to the cost or to the
   build, or packaging its language alone needs that breaks no dependent, such as a Cargo feature
   that is on by default. It changes nothing of the surface and no answer the suite asks for. It is

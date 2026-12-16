@@ -771,6 +771,25 @@ they do not add.
 network of the other family than its format's, one holding a `:` for `ipv4` or `cidr4-network`,
 one holding none for `ipv6` or `cidr6-network`.
 
+## The limits
+
+A limit is a refusal that no option moves, by the owner's rule of 2026-12-16
+(ltr8-io-standards `docs/limits.md`): its receiver must store the value another way, or use
+another reader. A case refused for a limit states its refusal as any other, and a reader maps
+this list onto its port's kind of refusal.
+
+| Refusal | Reads | What it holds | Bound |
+|---|---|---|---|
+| `TOO_LONG` | `punycode` | the Punycode of a text, read or written | 256 code points |
+
+`max_length` is a constraint, which a caller raises up to its ceiling. A text over a
+`max_length` at its ceiling can be moved no further.
+
+| `max_length` of | Default | Ceiling |
+|---|---:|---:|
+| `uri-reference`, `iri-reference`, `uri-template` | 8,192 | 65,536 |
+| `mailbox`, with `allow_dot_atom_domain` | 1,024 | 8,192 |
+
 ## The choices
 
 | Choice | Made by | Cases |
