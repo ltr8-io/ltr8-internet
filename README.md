@@ -36,10 +36,9 @@ one's own. Punycode by itself is held to 256 code points, read and written, and 
 Every other text is bounded by its standard or its form, but for a port's leading zeros, which
 nothing bounds.
 
-The project is being set up. The Java, the TypeScript and the Rust each hold a first implementation,
-and nothing is released. The Python and the Go are to be written.
-[`docs/surface.md`](docs/surface.md) gives each question and its name in each language, proposed for
-those two.
+The project is being set up. The Java, the TypeScript, the Python, the Go and the Rust each hold a
+first implementation, and nothing is released. [`docs/surface.md`](docs/surface.md) gives each
+question and its name in each language.
 
 ## The ports
 
@@ -47,8 +46,8 @@ those two.
 | ---------- | ------------------------------------------------------------------------------- | ------------------------------------- | ------------- | -------------------------------------------------------------------------- |
 | Java       | [ltr8-internet-java](https://github.com/ltr8-io/ltr8-internet-java)             | `io.ltr8:ltr8-internet`               | nothing       | Java 21                                                                    |
 | TypeScript | [ltr8-internet-typescript](https://github.com/ltr8-io/ltr8-internet-typescript) | `@ltr8/internet`                      | nothing       | Node 24; Chrome or Edge 143, Firefox 134, Safari on macOS 15.4 or iOS 18.4 |
-| Python     | [ltr8-internet-python](https://github.com/ltr8-io/ltr8-internet-python)         | `ltr8-internet`                       | to be written | Python 3.12                                                                |
-| Go         | [ltr8-internet-go](https://github.com/ltr8-io/ltr8-internet-go)                 | `ltr8.io/internet` | to be written | Go 1.26                                                                    |
+| Python     | [ltr8-internet-python](https://github.com/ltr8-io/ltr8-internet-python)         | `ltr8-internet`                       | nothing       | Python 3.12                                                                |
+| Go         | [ltr8-internet-go](https://github.com/ltr8-io/ltr8-internet-go)                 | `ltr8.io/internet` | nothing       | Go 1.26                                                                    |
 | Rust       | [ltr8-internet-rust](https://github.com/ltr8-io/ltr8-internet-rust)             | `ltr8-internet`                       | nothing       | Rust 1.85                                                                  |
 
 This table is the record of what is released, and is changed with each release. Each port's
@@ -59,9 +58,10 @@ host version and judges by the 18.0 of ltr8-unicode-identifier's tables on every
 ([`docs/differences.md`](docs/differences.md)). Every case answers alike in
 each version from the suite's floor to its ceiling
 ([`conformance/cases/README.md`](conformance/cases/README.md), The Unicode version). Java 21
-carries 15.0 and Java 25 16.0; Node 24.3 carries 16.0 and a later Node 24 17.0. A runtime older than
-its port's minimum is not supported: the library cannot know every behaviour of an earlier runtime,
-and what a port answers there is not promised.
+carries 15.0 and Java 25 16.0; Node 24.3 carries 16.0 and a later Node 24 17.0; Python 3.12 carries
+15.0, 3.13 15.1, 3.14 16.0 and 3.15 17.0; Go 1.26 carries 15.0 and Go 1.27 17.0. A runtime older
+than its port's minimum is not supported: the library cannot know every behaviour of an earlier
+runtime, and what a port answers there is not promised.
 
 ## Versions
 

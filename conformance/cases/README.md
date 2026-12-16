@@ -668,8 +668,9 @@ points, then each integer's digits.
 | `OVERFLOW` | an integer, or the code point it gives, passes 2^31 - 1 | the integer's first digit |
 | `CODE_POINT` | the code point an integer gives is beyond U+10FFFF or a surrogate | the integer's first digit |
 
-Written, a text whose Punycode has more than 256 octets is refused with `TOO_LONG`, naming no index.
-No other text is refused: within 256 code points section 6.3's delta never passes 2^31 - 1.
+Written, a text whose Punycode has more than 256 code points is refused with `TOO_LONG`, naming no
+index. No other text is refused: within 256 code points section 6.3's delta never passes
+2^31 - 1.
 
 **`uri-template`**, read from the left: a literal character, a `%` and two hexadecimal digits, or
 an expression. An expression runs from its `{` to the first `}` after it, which is found before
