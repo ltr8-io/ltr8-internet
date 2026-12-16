@@ -56,6 +56,28 @@ one call, as the Java and the TypeScript do. A caller expands to a text and read
 of its own. Whether they need it is worked out when a project uses the type:
 [ltr8-io/ltr8-internet#73](https://github.com/ltr8-io/ltr8-internet/issues/73).
 
+## Of the surface
+
+Three questions are asked of some ports and not others, or are answered in shapes that differ. No
+case of the suite asks any of them.
+
+- **A label's first character that IDNA2008 refuses, and the Bidi rule it breaks, answer in three
+  shapes.** The Java's `Idna.characterViolation` and `Idna.bidiViolation` answer an
+  `Optional<Idna.Violation>`, and the TypeScript's `idnaCharacterViolation` and `idnaBidiViolation`
+  an `IdnaViolation` or `undefined`: each a rule, an index and a message, the Bidi rule named
+  `BIDI_RULE_1` to `BIDI_RULE_6`. The Python answers the character's index in code points, or the
+  condition's number, 1 to 6, or `None`. The Go answers the character's index in bytes, or the
+  condition's number, with whether there is one. The Rust answers an `Option` of the character's
+  place in bytes, or an `Option<IdnaBidiRule>`.
+- **A mailbox parser's judgement of a mailbox differs.** The Python's `MailboxParser.violation`
+  answers `None` for every mailbox. The Go's `MailboxParser.Violation` judges the mailbox's text by
+  the parser's `MinLength` and `MaxLength`, and answers `NOT_A_VALUE` for the zero `Mailbox`: a
+  mailbox of 22 code points read by one parser is `MAX_LENGTH` to a parser of `MaxLength` 10, where
+  the Python answers `None`. The Java, the TypeScript and the Rust have no such method.
+- **Whether a name holds an internationalized label** is asked of the Java (`HostName.isIdn()`),
+  the TypeScript (`isIdnHostName`) and the Rust (`HostName::is_internationalized`), each true where
+  a label is written as an A-label or a U-label. The Python and the Go have no such entry point.
+
 ## Ones that change no answer
 
 - **A value is the host's type in Java and its canonical text in TypeScript.** The Java answers
@@ -108,6 +130,9 @@ of its own. Whether they need it is worked out when a project uses the type:
 - **A plain read of a network answers an Interface in the Python, and a network parser a Network.**
   `ipaddress.IPv4Interface` holds the host bits that a plain read keeps, and `IPv4Network` holds
   none, which a network parser asks for. A value of either is judged by the parser's `violation`.
+- **A refusal's index counts UTF-16 units in the Java and the TypeScript**, the units of their
+  strings, so a character beyond U+FFFF counts two. The cases count code points, which each reader
+  converts (`conformance/cases/README.md`, Indexes and lengths).
 - **A refusal's index counts code points in the Python**, as the cases do, and so needs no
   conversion. It is `None` where a reason names no position.
 - **The Python judges a host name by its host's Unicode**, 15.0 in 3.12 to 17.0 in 3.15, and parts

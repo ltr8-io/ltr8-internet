@@ -18,6 +18,9 @@ body:
       options:
         - Java (io.ltr8:ltr8-internet)
         - TypeScript (@ltr8/internet)
+        - Python (ltr8-internet)
+        - Go (ltr8.io/internet)
+        - Rust (ltr8-internet)
     validations:
       required: true
   - type: textarea
@@ -28,6 +31,9 @@ body:
       placeholder: |
         Java: io.ltr8:ltr8-internet 1.0.0 on Java 21
         TypeScript: @ltr8/internet 1.0.0 on Node 24
+        Python: ltr8-internet 1.0.0 on Python 3.12
+        Go: ltr8.io/internet v1.0.0 on Go 1.26
+        Rust: ltr8-internet 1.0.0 on Rust 1.85
     validations:
       required: true
   - type: textarea

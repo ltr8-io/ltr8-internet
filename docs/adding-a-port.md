@@ -16,9 +16,9 @@ is answered here for every port.
    and the port adds what it lacks as functions over it; an immutable type is preferred. Where it
    has none, the port defines its own. List also where the platform's own parsers read text that the
    RFCs refuse, or read another grammar, as `java.net.URI` reads RFC 2396: the port answers those
-   questions itself. [`surface.md`](surface.md) proposes the types for Python, Go and Rust. What it
-   says of each was run, and is to be run again at the versions the port admits. It is the port's
-   first design decision and goes in its `CLAUDE.md`.
+   questions itself. [`surface.md`](surface.md) gives the types of the Python, the Go and the Rust.
+   What it says of each was run, and is to be run again at the versions the port admits. It is the
+   port's first design decision and goes in its `CLAUDE.md`.
 3. **What judges a host name.** The port takes the properties of Unicode from its language's
    standard library and from ltr8-unicode-identifier, and has no table of its own.
    [`surface.md`](surface.md) lists what is asked and who answers it. The port is
@@ -32,8 +32,8 @@ is answered here for every port.
    a boolean.
 5. **What a text is**, and what an index counts: characters, code units or octets. Characters beyond
    ASCII may stand before a refusal in a host name, a reference, a template and a mailbox, so the
-   units part, and the port's reader converts its own to the cases'. An option's length is octets of
-   UTF-8 in every port, whatever an index counts.
+   units part, and the port's reader converts its own to the cases'. An option's length is code
+   points in every port, each maximal subpart of ill-formed UTF-8 one, whatever an index counts.
 6. **The names**, in the language's idiom, as a column of [`surface.md`](surface.md). The
    questions are fixed; a method, a function, a builder or a record is the language's choice. A port
    need not have an entry point for every row, and an empty cell says that it has none. A column
@@ -49,7 +49,8 @@ is answered here for every port.
   invariants each with the test that holds it, and its release steps. It says the port is managed
   from here. A worker on the port reads that and not this repository's.
 - runtime dependencies of the ltr8 family alone: ltr8-unicode-identifier, by which a host name is
-  judged, and nothing outside the family.
+  judged, and ltr8-unicode-units, by which a length is counted in code points, and nothing outside
+  the family.
 - a `README.md` with the siblings' sections, Issues and contributions and the Licence's copyright
   line among them, and a `CONTRIBUTING.md` that points here.
 - the `LICENSE` every ltr8 repository carries, and a `NOTICE`.

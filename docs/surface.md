@@ -6,14 +6,14 @@ says the port has no such entry point. A name a port adds or changes is added or
 the same change. Before a port's first version its names are free; after it, a rename is a major
 version.
 
-The names of the Java, the TypeScript, the Rust, the Go and the Python are those of each port's
-first implementation. The Go holds a first implementation, run at ltr8-internet-go's pull request 1,
-and the Python one, run at ltr8-internet-python's pull request 1; neither has released anything, and
-their names are free until one does. No column is a proposal. What is proposed beside the names is
-below, under What is proposed. The entry points of a format are the questions the case format names:
-a raising read, a read that answers nothing where it refuses, a read that answers whether, a read of
-octets, a read of a range of a larger text, the making of a parser from options, the judgement of a
-value by the options, why and where a text is refused answered without raising, and a write.
+The names are those of each port at `main`. No port has released anything, so every name is free
+until its port's first version. Where the ports differ in a question's answer or its shape, beside
+its name, [`differences.md`](differences.md) says so. The types each port takes from its host, and
+why, are below, under The types each port takes. The entry points of a format are the questions
+the case format names: a raising read, a read that answers nothing where it refuses, a read that
+answers whether, a read of octets, a read of a range of a larger text, the making of a parser from
+options, the judgement of a value by the options, why and where a text is refused answered without
+raising, and a write.
 
 ## Addresses: `ipv4`, `ipv6`
 
@@ -25,7 +25,7 @@ value by the options, why and where a text is refused answered without raising, 
 | Whether a text is one | `isIpv4(text)`, `isIpv6(text)` | `isValidIpv4Address(text)`, `isValidIpv6Address(text)` | `is_ipv4(text)`, `is_ipv6(text)` | `ValidIPv4(text)`, `ValidIPv6(text)` | `is_ipv4(text)`, `is_ipv6(text)` |
 | Read a range of a larger text | each read with `(text, from, to)` | | `pos` and `endpos` of every read, as the standard library's `re` takes them; an index counts from the whole text's start | a slice of the text, whose start an index counts from | a slice of the text, whose start an index counts from, or a slice of its bytes |
 | Read octets | a parser's `parse(byte[], from, to)` | | | the same reads, of `string(octets)`: a `string` holds any octets | the same reads, of octets |
-| Why and where a text is refused, without raising | a parser built with `…reading(value, refusal)` | | | the `error` of every read | the `Err` of every read |
+| Why and where a text is refused, without raising | a parser built with `…reading(value, refusal)` | `ipv4AddressRefusal(text)`, `ipv6AddressRefusal(text)`, each an `InternetAddressSyntaxRefusal` or `undefined`; a parser's `refusal(text)` | | the `error` of every read | the `Err` of every read |
 | Make a parser from options | `InternetAddress.ipv4Parser()`, `ipv6Parser()`: a builder of `within`, `excluding`, and `reading(value, refusal)` | `ipv4AddressParser({ within?, excluding? })`, `ipv6AddressParser(...)` | `IPv4AddressParser(within=..., excluding=...)`, `IPv6AddressParser(...)`, each by keyword | `NewIPv4Parser(AddressOptions{Within: ...})`, `NewIPv6Parser(...)`, and an `error` | `Ipv4AddressParser::builder()` ... `.build()`, `Ipv6AddressParser`, a `Result` |
 | What is wrong with the options | `build()` raises at the first | `ipv4AddressOptionViolations(options)`, `ipv6AddressOptionViolations(options)` | the `ValueError` raised, or a `TypeError` for a wrong type | an `*OptionError`, which names the option: `Option` | the `BuildError` of `build()` |
 | Judge an address by the options | `parser.violation(address)` | `parser.violation(address)` | `parser.violation(address)`, a string or `None` | `parser.Violation(address)`, a `Constraint` and whether there is one | `parser.violation(&address)`, an `Option<Constraint>` |
@@ -44,7 +44,7 @@ value by the options, why and where a text is refused answered without raising, 
 | Read a text, answering nothing where it refuses | `tryParse` | `tryParseIpv4Network`, `tryParseIpv6Network` | `try_parse_ipv4_network`, `try_parse_ipv6_network` | | `.ok()` of the `Result`, the language's |
 | Whether a text is one | `isWellFormed` | `isValidIpv4Network`, `isValidIpv6Network` | `is_ipv4_network`, `is_ipv6_network` | `ValidIPv4Network`, `ValidIPv6Network` | `Ipv4Network::is_valid`, `Ipv6Network::is_valid` |
 | Read a range of a larger text | each read with `(text, from, to)` | | `pos` and `endpos` of every read, as the standard library's `re` takes them; an index counts from the whole text's start | a slice of the text, whose start an index counts from | a slice of the text, whose start an index counts from, or a slice of its bytes |
-| Why and where a text is refused, without raising | a parser built with `…reading(value, refusal)` | | | the `error` of every read | the `Err` of every read |
+| Why and where a text is refused, without raising | a parser built with `…reading(value, refusal)` | `ipv4NetworkRefusal(text)`, `ipv6NetworkRefusal(text)`, each a `CidrSyntaxRefusal` or `undefined`; a parser's `refusal(text)` | | the `error` of every read | the `Err` of every read |
 | Make a parser from options, held to zero host bits | `CidrInet4Network.parser()`, `CidrInet6Network.parser()`: a builder of `minPrefix`, `maxPrefix`, `within`, `excluding`, and `reading(value, refusal)` | `ipv4NetworkParser({ minPrefix?, maxPrefix?, within?, excluding? })`, `ipv6NetworkParser(...)` | `IPv4NetworkParser(min_prefix=..., max_prefix=..., within=..., excluding=...)`, `IPv6NetworkParser(...)` | `NewIPv4NetworkParser(NetworkOptions{MinPrefix: new(8)})`, `NewIPv6NetworkParser(...)`, and an `error` | `Ipv4NetworkParser::builder()` ... `.build()`, `Ipv6NetworkParser`, a `Result` |
 | What is wrong with the options | `build()` raises at the first | `ipv4NetworkOptionViolations(options)`, `ipv6NetworkOptionViolations(options)` | the `ValueError` raised, or a `TypeError` for a wrong type | an `*OptionError`, which names the option: `Option` | the `BuildError` of `build()` |
 | Judge a network by the parser's rule and options | `parser.violation(network)` | `parser.violation(network)` | `parser.violation(network)` | `parser.Violation(network)` | `parser.violation(&network)` |
@@ -66,7 +66,7 @@ value by the options, why and where a text is refused answered without raising, 
 | Read a text, answering nothing where it refuses | `tryParseEui48`, `tryParseEui64` | `tryParseEui48`, `tryParseEui64` | `try_parse_eui48`, `try_parse_eui64` | | `.ok()` of the `Result`, the language's |
 | Whether a text is one | `isEui48`, `isEui64` | `isValidEui48`, `isValidEui64` | `is_eui48`, `is_eui64` | `ValidEUI48`, `ValidEUI64` | `is_eui48`, `is_eui64` |
 | Read a range of a larger text | each read with `(text, from, to)` | | `pos` and `endpos` of every read, as the standard library's `re` takes them; an index counts from the whole text's start | a slice of the text, whose start an index counts from | a slice of the text, whose start an index counts from, or a slice of its bytes |
-| Why and where a text is refused, without raising | a parser built with `MacAddress.eui48Parser()…reading(value, refusal)`, `eui64Parser()…` | | | the `error` of every read | the `Err` of every read |
+| Why and where a text is refused, without raising | a parser built with `MacAddress.eui48Parser()…reading(value, refusal)`, `eui64Parser()…` | `eui48Refusal(text)`, `eui64Refusal(text)`, each a `MacAddressSyntaxRefusal` or `undefined` | | the `error` of every read | the `Err` of every read |
 | Write an EUI | `writeEui48(long, byte[], int)`, `writeEui64(...)` | `eui48Text(octets)`, `eui64Text(octets)` | `eui48_text(octets)`, `eui64_text(octets)`, each a `ValueError` for another number of them | `EUI48Text(octets)`, `EUI64Text(octets)` | `eui48_text(&octets)`, `eui64_text(&octets)` |
 | A refusal of a text: its reason, its index | `MacAddressSyntaxException`: `reason()`, `index()` | `MacAddressSyntaxError`: `reason`, `index` | `EuiSyntaxError`: `reason`, `index` | `*EUISyntaxError`: `Reason`, `Index` | `EuiError::Syntax`: `reason`, `index` |
 
@@ -80,13 +80,14 @@ value by the options, why and where a text is refused answered without raising, 
 | Whether a text is one | `HostName.isValid` | `isValidHostName` | `HostName.is_valid(text)` | `ValidHostName(text)` | `HostName::is_valid(text)` |
 | Read a range of a larger text | each read with `(text, from, to)` | | `pos` and `endpos` of every read, as the standard library's `re` takes them; an index counts from the whole text's start | a slice of the text, whose start an index counts from | a slice of the text, whose start an index counts from, or a slice of its bytes |
 | Read octets | a parser's `parse(byte[], from, to)` | | | `ParseHostName(string(octets))` | `HostName::parse(octets)`, the same read |
-| Why and where a text is refused, without raising | a parser built with `…reading(value, refusal)` | | | the `error` of every read | the `Err` of every read |
+| Why and where a text is refused, without raising | a parser built with `…reading(value, refusal)` | `hostNameRefusal(text)`, a `HostSyntaxRefusal` or `undefined`; a parser's `refusal(text)` | | the `error` of every read | the `Err` of every read |
 | Make a parser from options | `HostName.parser()`: a builder of `allowIdn`, and `reading(value, refusal)` | `hostNameParser({ allowIdn? })` | `HostNameParser(allow_idn=...)` | `NewHostNameParser(HostNameOptions{AllowIDN: new(false)})` | `HostNameParser::builder()` ... `.build()` |
 | Judge a name by the options | `parser.violation(name)` | `parser.violation(name)` | `parser.violation(name)` | `parser.Violation(name)` | `parser.violation(&name)` |
 | Its text with U-labels, with A-labels | `unicode()`, `ascii()` | the value itself, `hostNameAscii(name)` | `name.unicode`, which `str(name)` is, and `name.ascii` | `name.Unicode()`, which `String()` is, and `name.ASCII()` | `name.unicode()`, which `Display` writes, and `name.ascii()` |
-| A host, a name or an address | `Host`: `HostName` or `Host.Address` | `Host`: `HostName`, `Ipv4Address` or `Ipv6Address` | `Host`: `HostName | IPv4Address | IPv6Address`, the union | `Host`, a struct: `host.Name()`, `host.Addr()`, each with whether it is one | `Host`, an enum: `Name(HostName)`, `Ipv4(Ipv4Addr)`, `Ipv6(Ipv6Addr)` |
+| Whether a label of the name is internationalized, written as an A-label or a U-label | `isIdn()` | `isIdnHostName(name)` | | | `name.is_internationalized()` |
+| A host, a name or an address | `Host`: `HostName` or `Host.Address` | `Host`: `HostName`, `Ipv4Address` or `Ipv6Address` | `Host`: `HostName \| IPv4Address \| IPv6Address`, the union | `Host`, a struct: `host.Name()`, `host.Addr()`, each with whether it is one; `HostOfName(name)`, `HostOfAddr(address)`, each with an `error` | `Host`, an enum: `Name(HostName)`, `Ipv4(Ipv4Addr)`, `Ipv6(Ipv6Addr)` |
 | Read a host: raising, answering nothing, whether | `Host.parse`, `tryParse`, `isValid` | `parseHost`, `tryParseHost`, `isValidHost` | `parse_host`, `try_parse_host`, `is_host` | `ParseHost`, `ValidHost` | `Host::parse`, `Host::is_valid` |
-| Read a range of a larger text as a host, and why and where one is refused, without raising | `Host.parser()…build()`, a `HostParser<T>`: `parse(text, from, to)` and `parse(byte[], from, to)`; with `…reading(value, refusal)`, a refusal answered without raising | | as above | as above | as above |
+| Read a range of a larger text as a host, and why and where one is refused, without raising | `Host.parser()…build()`, a `HostParser<T>`: `parse(text, from, to)` and `parse(byte[], from, to)`; with `…reading(value, refusal)`, a refusal answered without raising | `hostRefusal(text)`, a `HostSyntaxRefusal` or `undefined`; it reads no range | `pos` and `endpos` of `parse_host`, `try_parse_host` and `is_host`; no refusal without raising | a slice of the text; the `error` of every read | a slice of the text or of its bytes; the `Err` of every read |
 | Write a host | `text()` | the value itself | `host_text(host)` | `host.String()` | `Display` |
 | A refusal of a text: its reason, its index | `HostSyntaxException`: `reason()`, `index()` | `HostSyntaxError`: `reason`, `index` | `HostSyntaxError`: `reason`, `index` | `*HostSyntaxError`: `Reason`, `Index` | `HostNameParserError::Syntax` of a host name, `HostError::Syntax` of a host: `reason`, `index` |
 | A refusal by an option | `HostNameConstraintException`: `constraint()` | `HostNameConstraintError`: `constraint` | `HostNameConstraintError`: `constraint` | `*HostNameConstraintError`: `Constraint` | `HostNameParserError::Constraint`: `constraint` |
@@ -100,12 +101,12 @@ value by the options, why and where a text is refused answered without raising, 
 | Read Punycode, raising a refusal | | `parsePunycode(text)` | `decode_punycode(text)` | `DecodePunycode(text)`, and an `error` | `decode_punycode(text)`, a `Result<String, PunycodeError>` |
 | Why and where a text is no Punycode, without raising | | `punycodeRefusal(text)` | | the `error` of every read | the `Err` of every read |
 | A refusal of a text: its reason, its index | | `PunycodeSyntaxError`: `reason`, `index` | `PunycodeSyntaxError`: `reason`, `index` | `*PunycodeSyntaxError`: `Reason`, `Index` | `PunycodeError::Syntax`: `reason`, `index` |
-| A text past the limit, read or written: which, its figure, and where | | `PunycodeLimitError`, a `RangeError`: `limit`, `'TOO_LONG'`; `bound`, a `number`, 256; `index`, where the read passes it; in the data, `PunycodeLimitRefusal`; `encodePunycode` answers `undefined` past it | `PunycodeLimitError`: `limit`, `TOO_LONG`, whose type is `PunycodeLimit`; `bound`, an `int`; `index`, an `int`, or `None` of a text written | `*PunycodeLimitError`: `Limit`, `LimitTooLong`, whose text is `TOO_LONG`; `Bound`, an `int64`; `Index`, -1 of a text written | `PunycodeError::Limit`: `limit`, `PunycodeLimit::TooLong`; `bound`, an `i64`; `index`, an `Option<usize>`, `None` of a text written |
+| A text past the limit, read or written: which, its figure, and where | | `PunycodeLimitError`, a `RangeError`: `limit`, `'TOO_LONG'`; `bound`, a `number`, 256; `index`, 0 of a text read; in the data, `PunycodeLimitRefusal`; `encodePunycode` answers `undefined` past it | `PunycodeLimitError`: `limit`, `TOO_LONG`, whose type is `PunycodeLimit`; `bound`, an `int`; `index`, an `int`, or `None` of a text written | `*PunycodeLimitError`: `Limit`, `LimitTooLong`, whose text is `TOO_LONG`; `Bound`, an `int64`; `Index`, -1 of a text written | `PunycodeError::Limit`: `limit`, `PunycodeLimit::TooLong`; `bound`, an `i64`; `index`, an `Option<usize>`, `None` of a text written |
 | Every refusal of a read or a write | | `PunycodeParserError`, the type `PunycodeSyntaxError \| PunycodeLimitError`, with the guard `isPunycodeParserError(e)`; `instanceof` narrows over it, and a caller keeps a default arm | `PunycodeError`, a `ValueError`: a `PunycodeSyntaxError` or a `PunycodeLimitError`, and no other | `PunycodeError`, an interface that `*PunycodeSyntaxError` and `*PunycodeLimitError` alone implement, the target of `errors.As`; a type switch over it has a `default` | `PunycodeError`, the enum of `Syntax` and `Limit`, `#[non_exhaustive]`, so a `match` on it has an arm for the rest |
 | Write a text as Punycode, answering nothing where it refuses | `Idna.encodePunycode(text)`, an `Optional` | `encodePunycode(text)` | `encode_punycode(text)`, which raises | `EncodePunycode(text)`, and an `error` | `encode_punycode(text)`, a `Result` |
 | RFC 5892's derived property of a code point | `Idna.property(codePoint)` | `idnaProperty(codePoint)` | `idna_property(character)`, its name | `IDNAPropertyOf(r)` | `idna_property(character)`, an `IdnaProperty` |
-| The first character a label may not hold | `Idna.characterViolation(label)` | `idnaCharacterViolation(label)` | `idna_character_violation(label)` | `IDNACharacterViolation(label)` | `idna_character_violation(label)`, an `Option` of its place in bytes |
-| Whether RFC 5893's rule applies, and what it refuses | `Idna.hasRightToLeft`, `Idna.bidiViolation` | `idnaHasRightToLeft`, `idnaBidiViolation` | `idna_has_right_to_left(label)`, `idna_bidi_violation(label)` | `IDNAHasRightToLeft(label)`, `IDNABidiViolation(label)` | `idna_has_right_to_left(label)`, `idna_bidi_violation(label)`, an `Option<IdnaBidiRule>` |
+| The first character a label may not hold | `Idna.characterViolation(label)`, an `Optional<Idna.Violation>`: `rule()`, `index()`, `message()` | `idnaCharacterViolation(label)`, an `IdnaCharacterViolation` or `undefined`: `rule`, `index`, `message` | `idna_character_violation(label)`, the character's index, an `int`, or `None` | `IDNACharacterViolation(label)`, the character's index in bytes, and whether there is one | `idna_character_violation(label)`, an `Option` of its place in bytes |
+| Whether RFC 5893's rule applies, and what it refuses | `Idna.hasRightToLeft`, `Idna.bidiViolation`, an `Optional<Idna.Violation>` of rule `BIDI_RULE_1` to `BIDI_RULE_6` | `idnaHasRightToLeft`, `idnaBidiViolation`, an `IdnaViolation` of rule `'BIDI_RULE_1'` to `'BIDI_RULE_6'`, or `undefined` | `idna_has_right_to_left(label)`, `idna_bidi_violation(label)`, the condition's number, 1 to 6, or `None` | `IDNAHasRightToLeft(label)`, `IDNABidiViolation(label)`, the condition's number, 1 to 6, and whether there is one | `idna_has_right_to_left(label)`, `idna_bidi_violation(label)`, an `Option<IdnaBidiRule>` |
 | The Unicode version a host name is judged by | | `idnaUnicodeVersion()` | `unicodedata.unidata_version`, the standard library's | `unicode.Version`, the standard library's | `idna_unicode_version()` |
 
 Punycode read, and Punycode written, has 256 code points at most, and no option changes it. A longer
@@ -126,7 +127,7 @@ answer only whether, so it has no kind for it.
 | Whether a text is one | `Iri.isValid` | `isValidUri`, `isValidIri` | `is_uri`, `is_iri` | `ValidURI`, `ValidIRI` | `Iri::is_uri`, `Iri::is_iri` |
 | Read a range of a larger text | a parser's reads with `(text, from, to)` | | `pos` and `endpos` of every read, as the standard library's `re` takes them; an index counts from the whole text's start | a slice of the text, whose start an index counts from | a slice of the text, whose start an index counts from, or a slice of its bytes |
 | Read octets | a parser's `parse(byte[], from, to)` | | | the same reads, of `string(octets)` | the same reads, of octets |
-| Why and where a text is refused, without raising | a parser built with `…reading(value, refusal)` | | | the `error` of every read | the `Err` of every read |
+| Why and where a text is refused, without raising | a parser built with `…reading(value, refusal)` | `uriRefusal(text)`, `iriRefusal(text)`, each an `IriRefusal` or `undefined`; a parser's `refusal(text)` | | the `error` of every read | the `Err` of every read |
 | Make a parser from options | `Iri.uriParser()`, `Iri.iriParser()`: a builder of `minLength`, `maxLength`, `schemes`, `allowRelative`, `allowFragment`, and `reading(value, refusal)` | `uriParser({ minLength?, maxLength?, schemes?, allowRelative?, allowFragment? })`, `iriParser(...)` | `UriParser(max_length=..., schemes=...)`, `IriParser(...)`, each by keyword | `NewURIParser(IRIOptions{Schemes: ...})`, `NewIRIParser(...)`, and an `error` | `IriParser::uri_builder()`, `IriParser::iri_builder()` ... `.build()`, a `Result` |
 | Judge a reference by the options | `parser.violation(reference)` | `parser.violation(reference)` | `parser.violation(reference)` | `parser.Violation(reference)` | `parser.violation(&reference)` |
 | Its components; whether it has no scheme | `scheme()`, `authority()`, `path()`, `query()`, `fragment()`; `isRelative()` | `iriComponents(iri)`; `isRelativeIri(iri)` | `iri.scheme`, `iri.userinfo`, `iri.host`, `iri.host_kind`, `iri.port`, `iri.path`, `iri.query`, `iri.fragment`, each a `str` or `None` but the kind; `iri.is_relative` | `iri.Scheme()`, `iri.Query()` and the rest, each with whether it is present, `iri.Path()`; `iri.IsRelative()` | `iri.scheme()` and the rest, each an `Option<&str>`, `iri.path()`; `iri.is_relative()` |
@@ -137,7 +138,10 @@ answer only whether, so it has no kind for it.
 | A mailbox; its local part, its domain | `Mailbox`: `localPart()`, `domain()` | `Mailbox`: `mailboxLocalPart(m)`, `mailboxDomain(m)` | `Mailbox`: `mailbox.local_part`, `mailbox.domain` | `Mailbox`: `mailbox.LocalPart()`, `mailbox.Domain()` | `Mailbox`: `mailbox.local_part()`, `mailbox.domain()` |
 | Read a mailbox: raising, answering nothing, whether | `Mailbox.parse`, `tryParse`, `isValid` | `parseMailbox`, `tryParseMailbox`, `isValidMailbox` | `Mailbox.parse`, `try_parse`, `is_valid` | `ParseMailbox`, `ValidMailbox` | `Mailbox::parse`, `is_valid` |
 | Read a range of a larger text | each read with `(text, from, to)` | | `pos` and `endpos` of every read, as the standard library's `re` takes them; an index counts from the whole text's start | a slice of the text, whose start an index counts from | a slice of the text, whose start an index counts from, or a slice of its bytes |
+| Read octets | a parser's `parse(byte[], from, to)` | | | `ParseMailbox(string(octets))` | `Mailbox::parse(octets)`, the same read |
+| Why and where a text is refused, without raising | a parser built with `Mailbox.parser()…reading(value, refusal)` | `mailboxRefusal(text)`, a `MailboxSyntaxRefusal` or `undefined`; a parser's `refusal(text)` | | the `error` of every read | the `Err` of every read |
 | Make a parser from options | `Mailbox.parser()`: a builder of `allowDotAtomDomain`, `allowInternationalized`, and with the first `minLength`, `maxLength`, and `reading(value, refusal)` | `mailboxParser({ allowDotAtomDomain?, allowInternationalized?, minLength?, maxLength? })` | `MailboxParser(allow_dot_atom_domain=..., allow_internationalized=..., max_length=...)` | `NewMailboxParser(MailboxOptions{...})`, and an `error` | `MailboxParser::builder()` ... `.build()`, a `Result` |
+| Judge a mailbox by the options | | | `parser.violation(mailbox)`, which answers `None` for every mailbox | `parser.Violation(mailbox)`, which judges the mailbox's text by `MinLength` and `MaxLength`, and answers `NOT_A_VALUE` for the zero `Mailbox` | |
 | Options no mailbox parser has | `IllegalArgumentException` from `build()` | `RangeError` | `ValueError` | an `*OptionError` of `NewMailboxParser` | `BuildError` from `build()` |
 | A refusal of a text: its reason, its index | `MailboxSyntaxException`: `reason()`, `index()` | `MailboxSyntaxError`: `reason`, `index` | `MailboxSyntaxError`: `reason`, `index` | `*MailboxSyntaxError`: `Reason`, `Index` | `MailboxParserError::Syntax`: `reason`, `index` |
 | A refusal by an option, its length's alone | `MailboxConstraintException`: `constraint()`, `MIN_LENGTH`, `MAX_LENGTH`, `bound()`, the figure the length was held to | `MailboxConstraintError`: `constraint`, the same, as strings; `error.bound?`, a `number`: the figure a length was held to, absent for every other constraint | `MailboxConstraintError`: `constraint`, `bound`, the figure a length was held to, an `int` | `*MailboxConstraintError`: `Constraint`, `Bound`, the figure a length was held to | `MailboxParserError::Constraint`: `constraint`, `bound`, the figure a length was held to, an `Option<usize>` |
@@ -150,19 +154,22 @@ answer only whether, so it has no kind for it.
 | A URI Template | `UriTemplate`: equal by its text | `UriTemplate`: frozen plain data, `{ text, level, variables }` | `UriTemplate`, a class that does not change | `URITemplate`, a struct whose fields are not exported | `UriTemplate`, a struct whose fields are private |
 | Read a template: raising, answering nothing, whether | `UriTemplate.parse`, `tryParse`, `isValid` | `parseUriTemplate`, `tryParseUriTemplate`, `isValidUriTemplate` | `UriTemplate.parse`, `try_parse`, `is_valid` | `ParseURITemplate`, `ValidURITemplate` | `UriTemplate::parse`, `is_valid` |
 | Read a range of a larger text | each read with `(text, from, to)` | | `pos` and `endpos` of every read, as the standard library's `re` takes them; an index counts from the whole text's start | a slice of the text, whose start an index counts from | a slice of the text, whose start an index counts from, or a slice of its bytes |
-| Why and where a text is refused, without raising | | `uriTemplateRefusal(text)`, `parser.refusal(text)` | | the `error` of every read | the `Err` of every read |
+| Why and where a text is refused, without raising | a parser built with `UriTemplate.parser()…reading(value, refusal)`: `UriTemplateValue`, `UriTemplateRefusal`; it reads no octets | `uriTemplateRefusal(text)`, `parser.refusal(text)` | | the `error` of every read | the `Err` of every read |
 | Make a parser from options | `UriTemplate.parser()`: a builder of `minLength`, `maxLength`, `maxLevel`, and `reading(value, refusal)` | `uriTemplateParser({ minLength?, maxLength?, maxLevel? })`, a `UriTemplateParser`: `parse`, `tryParse`, `isValid`, `refusal`, `violation`, `options` | `UriTemplateParser(max_length=..., max_level=...)` | `NewURITemplateParser(URITemplateOptions{MaxLevel: new(2)})`, and an `error` | `UriTemplateParser::builder()` ... `.build()`, a `Result` |
-| Why and where a text is refused, without raising | a parser built with `UriTemplate.parser()…reading(value, refusal)`: `UriTemplateValue`, `UriTemplateRefusal`; it reads no octets | | | | |
 | What is wrong with the options | `build()` raises at the first | `uriTemplateOptionViolations(options)` | the `ValueError` raised | an `*OptionError` of `NewURITemplateParser` | the `BuildError` of `build()` |
 | Judge a template by the options | `parser.violation(template)` | `parser.violation(template)` | `parser.violation(template)` | `parser.Violation(template)` | `parser.violation(&template)` |
 | Its level; its variables' names in order of first use | `level()`; `variables()` | `level`; `variables` | `template.level`; `template.variables`, a tuple | `template.Level()`; `template.Variables()`, a new `[]string` | `template.level()`; `template.variables()`, an iterator of `&str`, which knows its length |
 | A variable's value: a string, a list, a map in its order | `UriTemplate.Value.of(String)`, `of(List<String>)`, `of(SequencedMap<String, String>)` | `UriTemplateValue`: a `string`, a `readonly string[]`, a `ReadonlyMap<string, string \| undefined>`; the variables, `UriTemplateVariables`: a `Map`, an object's own properties, or `(name) => value` | a `str`; a `list` or a `tuple` of `str`; a `Mapping` of `str` in its order | `Value`, of `StringValue(s)`, `ListValue(s...)`, `PairsValue(pairs...)`: a Go `map` has no order | `Value`, an enum of owned values: `String(String)`, `List(Vec<String>)`, `Map(Vec<(String, String)>)` |
 | Expand a template | `expand(Function<String, Value>)`, `expand(Map<String, Value>)`, a `String`; `expand(variables, StringBuilder)` appends | `expandUriTemplate(template, variables)`, a `string` | `template.expand(variables)`, of a `Mapping` or of a function of a name | `template.Expand(func(name string) (Value, bool))`, and an `error`; `ExpandMap(map[string]Value)` | `template.expand(variables)`, of a function of a name to an `Option<Value>`, a `Result` |
-| Expand a template and read it as a reference | `expand(variables, IriReferenceParser)`, an `Iri` | `expandUriTemplate(template, variables, parser)`, the parser's value | | | not yet written: [#73](https://github.com/ltr8-io/ltr8-internet/issues/73) |
+| Expand a template and read it as a reference | `expand(variables, IriReferenceParser)`, an `Iri` | `expandUriTemplate(template, variables, parser)`, the parser's value | | | |
 | A refusal of a text: its reason, its index | `UriTemplateSyntaxException`: `reason()`, `index()` | `UriTemplateSyntaxError`: `reason`, `index` | `UriTemplateSyntaxError`: `reason`, `index` | `*URITemplateSyntaxError`: `Reason`, `Index` | `UriTemplateParserError::Syntax`: `reason`, `index` |
 | A refusal by an option | `UriTemplateConstraintException`: `constraint()`, `bound()`, the figure the length was held to, or -1 for every other constraint, the level included | `UriTemplateConstraintError`: `constraint`, `MIN_LENGTH`, `MAX_LENGTH`, `MAX_LEVEL`; `error.bound?`, a `number`: the figure a length was held to, absent for every other constraint | `UriTemplateConstraintError`: `constraint`, `bound`, the figure a length was held to, an `int` | `*URITemplateConstraintError`: `Constraint`, `Bound`, the figure a length was held to | `UriTemplateParserError::Constraint`: `constraint`, `bound`, the figure a length was held to, an `Option<usize>` |
 | Every refusal of a parse | `UriTemplateParserException`, sealed and abstract, an `IllegalArgumentException`: a `UriTemplateSyntaxException` or a `UriTemplateConstraintException`, and no other; a `switch` over it needs no default | `UriTemplateParserError`, the type `UriTemplateSyntaxError \| UriTemplateConstraintError`, and `isUriTemplateParserError(e)`, a guard that stands for catching the base: `instanceof` narrows over the union, and a later minor version may add a kind, so a caller keeps a default arm | `UriTemplateParserError`, a `ValueError`: a `UriTemplateSyntaxError` or a `UriTemplateConstraintError`, and no other; an expansion's error is none of them | `URITemplateParserError`, an interface that `*URITemplateSyntaxError` and `*URITemplateConstraintError` alone implement, the target of `errors.As`; a type switch over it has a `default` | `UriTemplateParserError`, the enum of `Syntax` and `Constraint`, `#[non_exhaustive]`, so a `match` on it has an arm for the rest |
-| A refusal of an expansion: its reason, the variable's index in the template | `UriTemplateExpansionException`: `reason()`, `index()`; it extends `IllegalArgumentException` directly, outside the base | `UriTemplateExpansionError`, a `RangeError`: `reason`, `index`, and no `variable`; it stays outside every union | `UriTemplateExpansionError`: `reason`, `index`, and no `variable`: the index is where the variable's name stands in the template, in code points | `*ExpansionError`: `Reason`, `Index`, and no `Variable`: the index is where the variable's name stands, in bytes | `ExpansionError`: `reason`, `index`, and no `variable`: the index is where the variable's name stands in the template, in bytes |
+| A refusal of an expansion: its reason, the variable's index in the template | `UriTemplateExpansionException`: `reason()`, `index()`; it extends `IllegalArgumentException` directly, outside the base | `UriTemplateExpansionError`, a `RangeError`: `reason`, `index`, and no `variable`; it stays outside every union | `UriTemplateExpansionError`: `reason`, `index`, and no `variable`: the index is where the variable's name stands in the template, in code points | `*ExpansionError`: `Reason`, `Index`, and no `Variable`: the index is where the variable's name stands, in bytes | `ExpansionError::Refused`: `reason`, `index`, and no `variable`: the index is where the variable's name stands in the template, in bytes; the enum is `#[non_exhaustive]` |
+
+The Python, the Go and the Rust do not expand a template and read the result as a reference in one
+call: a caller expands to a text and reads it with a parser
+([#73](https://github.com/ltr8-io/ltr8-internet/issues/73)).
 
 ## Hosts and ports: `host-port`
 
@@ -238,11 +245,11 @@ refusal whose reason names no position has no index: `-1` in Java and in Go, an 
 
 Each refusal is a `ValueError` in the Python.
 
-## What is proposed
+## The types each port takes
 
 The owner has settled that each language has a type of its own for an IP address, and that a host
-name is judged through ltr8-unicode-identifier. The rest of this section is what the Python and the
-Go hold, the types among it.
+name is judged through ltr8-unicode-identifier. This section is what the Python, the Go and the Rust
+take from their hosts, and why.
 
 ### The types
 
@@ -293,7 +300,7 @@ itself, and takes from the host the types and what is right for all.
 
 ltr8-internet carries no table of Unicode of its own. What a host name's verdict reads is below,
 with who answers it in each language. **The library** is ltr8-unicode-identifier, whose
-`docs/surface.md` has the name that each question is proposed under. It is written first.
+`docs/surface.md` names each question.
 
 | What is asked | For | Python | Go | Rust |
 | --- | --- | --- | --- | --- |
@@ -394,9 +401,6 @@ with who answers it in each language. **The library** is ltr8-unicode-identifier
 
 ### The Rust
 
-- **The Rust is the port, and no longer a proposal**: its names were run at ltr8-internet-rust's
-  pull request 1. It holds a first implementation and has released nothing. The Python and the Go
-  hold first implementations too.
 - **A network and a name, a reference, a template and a mailbox are the library's own types.** No
   `IpNetwork` enum joins the two networks: a caller holds the family it reads.
 - **An address is `core::net`'s**, and so is nothing else: an EUI is an array of octets, and a
@@ -405,9 +409,9 @@ with who answers it in each language. **The library** is ltr8-unicode-identifier
 - **A template's expansion is asked of a function** from a variable's name to `Option<Value>`, and
   a value is owned. A list or a map that is empty is a variable that is not defined, as RFC 6570
   section 2.3 has it.
-- **`idna_property` and `idna_unicode_version` are public**, the version being the library's,
-  Unicode 18.0 at the commit the port pins. The port has no public entry for a label's character or
-  its Bidi rule: they are judged inside the read.
+- **`idna_property`, `idna_unicode_version`, `idna_character_violation`, `idna_has_right_to_left`
+  and `idna_bidi_violation` are public**, the version being ltr8-unicode-identifier's, Unicode 18.0
+  at the commit the port pins.
 - **A bad octet is a character of no code point.** Each maximal subpart of ill-formed UTF-8
   (Unicode section 3.9) is one character, of the value `0xD800` plus its first octet, so no property
   holds it, and a refusal puts it where it stands.

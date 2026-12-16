@@ -55,9 +55,9 @@ Each port by its own Releasing section, on the owner's word for that version of 
 | ---------- | ------------- | ----------------------------------------------- |
 | Java       | Maven Central | `ltr8-internet-java/CLAUDE.md`, Releasing       |
 | TypeScript | npm           | `ltr8-internet-typescript/CLAUDE.md`, Releasing |
-| Python     | PyPI          | to be written                                   |
-| Go         | none: its tag | to be written                                   |
-| Rust       | crates.io     | `ltr8-internet-rust/CLAUDE.md`, Releasing, whose steps are not written yet |
+| Python     | PyPI          | `ltr8-internet-python/CLAUDE.md`, Releasing     |
+| Go         | none: its tag | `ltr8-internet-go/CLAUDE.md`, Releasing         |
+| Rust       | crates.io     | `ltr8-internet-rust/CLAUDE.md`, Releasing       |
 
 ## After
 

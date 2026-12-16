@@ -16,21 +16,21 @@ this repository for changes and updates the website from them, so what is on `ma
 website's source. The manager does not edit the website: what the website should say is written
 here.
 
-The project is being set up. The first implementations of the Java, the TypeScript and the Rust are
-merged in their repositories, and nothing is released. The conformance suite's stated cases are
-written, in `conformance/cases/`, and each port's own test asks them. The comparison of ports is not
-written. The Python and the Go are to be written: each repository holds a licence and a stub of its
-README. `docs/surface.md` gives each question and its name in each port, and what is proposed for
-those two.
+The project is being set up. The Java, the TypeScript, the Python, the Go and the Rust each hold a
+first implementation, assessed and merged in its repository, and nothing is released. The
+conformance suite's stated cases are written, in `conformance/cases/`, and each port's own test asks
+them. The comparison of ports is not written.
 
 Each question the library answers, and its name in each port, is in `docs/surface.md`. A new
 question is a proposal, and an issue here.
 
-The library depends on ltr8-unicode-identifier (`io.ltr8:ltr8-unicode-identifier`,
-`@ltr8/unicode-identifier`) for what a host name's verdict reads of Unicode.
-[`docs/surface.md`](docs/surface.md) lists what the Python, the Go and the Rust ask of it. The Rust
-holds it, as a git dependency at a commit until the library is released; the Python and the Go are
-written after it.
+The library depends on ltr8-unicode-identifier for what a host name's verdict reads of Unicode, and
+on ltr8-unicode-units for the length of a text in code points. Every port names ltr8-unicode-units
+by its released 1.0. The Java names ltr8-unicode-identifier by its released 1.0.0 and the TypeScript
+by its released 1.0.1. The Python, the Go and the Rust name it by a commit, since none of those
+three ports of it is released: a git reference in the Python, a pseudo-version in the Go and a git
+`rev` in the Rust. Each moves to a released version before its own release.
+[`docs/surface.md`](docs/surface.md) lists what the Python, the Go and the Rust ask of it.
 
 ## The ports
 
