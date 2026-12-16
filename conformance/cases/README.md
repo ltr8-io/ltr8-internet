@@ -519,8 +519,8 @@ from the left and refused at the first character that cannot continue an address
 |---|---|---|
 | `UNEXPECTED_CHARACTER` | a character that cannot stand there | that character |
 | `UNEXPECTED_END` | the text ends where more is needed | the text's length |
-| `LEADING_ZERO` | a dec-octet beginning `0` and going on | the digit after the `0` |
-| `OCTET_ABOVE_255` | a dec-octet past 255 | the digit taking it past |
+| `LEADING_ZERO` | a dec-octet beginning `0` and going on | the digit after the `0`, or in an IPv6 address the `.` after the first dec-octet of a dotted quad |
+| `OCTET_ABOVE_255` | a dec-octet past 255 | the digit taking it past, or in an IPv6 address the `.` after the first dec-octet of a dotted quad |
 | `OCTET_COUNT` | a `.` after the fourth dec-octet | that `.` |
 | `GROUP_TOO_LONG` | a fifth hexadecimal digit in a group | that digit |
 | `GROUP_COUNT` | a group, a `::` or a dotted quad with no room left for it | the `:` that follows a full address, or the first character of a group that follows one, or the `.` of a dotted quad |
