@@ -223,9 +223,10 @@ In the Java every method of a refusal is required, so that one written to answer
 `of` makes one from a function for each. `Inet4AddressRefusal`, `Inet6AddressRefusal`,
 `CidrInet4NetworkRefusal`, `CidrInet6NetworkRefusal` and `HostPortRefusal` have `syntax` and
 `constraint`, and an `of` of the two. `IriRefusal` has `syntax`, `length` and `constraint`, and
-`MailboxRefusal` `syntax` and `length`, with an `of` of each. Each `length` is `length(text, from, to,
-constraint, bound)`, handed the figure the length was held to. `UriTemplateRefusal` has `syntax`,
-`length` and `constraint`, and an `of` of the three. `HostNameRefusal` adds `constraint`
+`MailboxRefusal` `syntax` and `length`, with an `of` of each. Each `length` is
+`length(text, from, to, constraint, bound)`, handed the figure the length was held to.
+`UriTemplateRefusal` has `syntax`, `length` and `constraint`, and an `of` of the three.
+`HostNameRefusal` adds `constraint`
 to a `HostRefusal`, and `HostNameRefusal.of(host, constraint)` takes a `HostRefusal` and a
 function. `HostRefusal` and `MacAddressRefusal` have `syntax` alone. The EUI family has no base,
 since it has one kind. The functions are nested
