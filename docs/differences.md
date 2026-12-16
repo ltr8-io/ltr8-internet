@@ -51,16 +51,10 @@ The capabilities each port declares it lacks, which its reader of the conformanc
 
 ## Not yet written
 
-The Rust is without three questions of [`surface.md`](surface.md), which no stated case asks:
-[ltr8-io/ltr8-internet#40](https://github.com/ltr8-io/ltr8-internet/issues/40).
-
-- The first character of a label that IDNA2008 does not permit, as `idna_character_violation`.
-- Whether RFC 5893's Bidi rule applies to a label, and what it refuses: `idna_has_right_to_left`
-  and `idna_bidi_violation`.
-- Expanding a URI Template and reading the result as a reference.
-
-The Rust judges a label's characters and its Bidi rule inside the read of a host name, and a
-caller who expands a template reads the `String` it answers with a reference parser of its own.
+The Python, the Go and the Rust do not expand a URI Template and read the result as a reference in
+one call, as the Java and the TypeScript do. A caller expands to a text and reads it with a parser
+of its own. Whether they need it is worked out when a project uses the type:
+[ltr8-io/ltr8-internet#73](https://github.com/ltr8-io/ltr8-internet/issues/73).
 
 ## Ones that change no answer
 
