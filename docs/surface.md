@@ -100,8 +100,8 @@ value by the options, why and where a text is refused answered without raising, 
 | Read Punycode, raising a refusal | | `parsePunycode(text)` | `decode_punycode(text)` | `DecodePunycode(text)`, and an `error` | `decode_punycode(text)`, a `Result<String, PunycodeError>` |
 | Why and where a text is no Punycode, without raising | | `punycodeRefusal(text)` | | the `error` of every read | the `Err` of every read |
 | A refusal of a text: its reason, its index | | `PunycodeSyntaxError`: `reason`, `index` | `PunycodeSyntaxError`: `reason`, `index` | `*PunycodeSyntaxError`: `Reason`, `Index` | `PunycodeError::Syntax`: `reason`, `index` |
-| A text past the limit, read or written: which, its figure, and where | | none: the TypeScript has no limit kind | `PunycodeLimitError`: `limit`, `TOO_LONG`, whose type is `PunycodeLimit`; `bound`, an `int`; `index`, an `int`, or `None` of a text written | `*PunycodeLimitError`: `Limit`, `LimitTooLong`, whose text is `TOO_LONG`; `Bound`, an `int64`; `Index`, -1 of a text written | `PunycodeError::Limit`: `limit`, `PunycodeLimit::TooLong`; `bound`, an `i64`; `index`, an `Option<usize>`, `None` of a text written |
-| Every refusal of a read or a write | | none: `PunycodeSyntaxError` alone, so no union | `PunycodeError`, a `ValueError`: a `PunycodeSyntaxError` or a `PunycodeLimitError`, and no other | `PunycodeError`, an interface that `*PunycodeSyntaxError` and `*PunycodeLimitError` alone implement, the target of `errors.As`; a type switch over it has a `default` | `PunycodeError`, the enum of `Syntax` and `Limit`, `#[non_exhaustive]`, so a `match` on it has an arm for the rest |
+| A text past the limit, read or written: which, its figure, and where | | `PunycodeLimitError`, a `RangeError`: `limit`, `'TOO_LONG'`; `bound`, a `number`, 256; `index`, where the read passes it; in the data, `PunycodeLimitRefusal`; `encodePunycode` answers `undefined` past it | `PunycodeLimitError`: `limit`, `TOO_LONG`, whose type is `PunycodeLimit`; `bound`, an `int`; `index`, an `int`, or `None` of a text written | `*PunycodeLimitError`: `Limit`, `LimitTooLong`, whose text is `TOO_LONG`; `Bound`, an `int64`; `Index`, -1 of a text written | `PunycodeError::Limit`: `limit`, `PunycodeLimit::TooLong`; `bound`, an `i64`; `index`, an `Option<usize>`, `None` of a text written |
+| Every refusal of a read or a write | | `PunycodeParserError`, the type `PunycodeSyntaxError \| PunycodeLimitError`, with the guard `isPunycodeParserError(e)`; `instanceof` narrows over it, and a caller keeps a default arm | `PunycodeError`, a `ValueError`: a `PunycodeSyntaxError` or a `PunycodeLimitError`, and no other | `PunycodeError`, an interface that `*PunycodeSyntaxError` and `*PunycodeLimitError` alone implement, the target of `errors.As`; a type switch over it has a `default` | `PunycodeError`, the enum of `Syntax` and `Limit`, `#[non_exhaustive]`, so a `match` on it has an arm for the rest |
 | Write a text as Punycode, answering nothing where it refuses | `Idna.encodePunycode(text)`, an `Optional` | `encodePunycode(text)` | `encode_punycode(text)`, which raises | `EncodePunycode(text)`, and an `error` | `encode_punycode(text)`, a `Result` |
 | RFC 5892's derived property of a code point | `Idna.property(codePoint)` | `idnaProperty(codePoint)` | `idna_property(character)`, its name | `IDNAPropertyOf(r)` | `idna_property(character)`, an `IdnaProperty` |
 | The first character a label may not hold | `Idna.characterViolation(label)` | `idnaCharacterViolation(label)` | `idna_character_violation(label)` | `IDNACharacterViolation(label)` | not yet written: a character of a label is judged inside the read |
@@ -111,8 +111,10 @@ value by the options, why and where a text is refused answered without raising, 
 Punycode read, and Punycode written, has 256 code points at most, and no option changes it. A longer
 text is refused before it is read, and a text whose Punycode would be longer is not written. The
 reason is `TOO_LONG`, where a port gives one. It is a limit (ltr8-io-standards `docs/limits.md`):
-the Python, the Go and the Rust refuse it as a limit, with the figure, 256, and with no index where
-the text is written, so `TOO_LONG` is no reason of their syntax error.
+the TypeScript, the Python, the Go and the Rust refuse a read as a limit, with the figure, 256, so
+`TOO_LONG` is no reason of their syntax error. The Python, the Go and the Rust refuse a write as
+one too, with no index; the TypeScript's `encodePunycode` answers `undefined`. The Java's reads
+answer only whether, so it has no kind for it.
 
 ## References and mailboxes: `uri-reference`, `iri-reference`, `mailbox`
 
