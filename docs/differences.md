@@ -95,11 +95,6 @@ of its own. Whether they need it is worked out when a project uses the type:
 - **The Go clamps `min_prefix` and `max_prefix` of the suite to its `int`.** The suite states
   9007199254740991, which no 32-bit `int` holds; a prefix is at most 128, so the clamp changes no
   answer.
-- **The halves of a network are of its block in the Go and the Rust**: the host bits of the network
-  are masked, so that `10.1.2.3/8` has the halves `10.0.0.0/9` and `10.128.0.0/9`, the lower first.
-  The Java and the TypeScript keep the host bits until ltr8-io/ltr8-internet#48 is closed, and where
-  a network has host bits set, in 407 of the 908 networks that were compared, they answer the same
-  network twice. No case states it.
 - **A Go `netip.Prefix` and `netip.Addr` hold either family**, so a parser of IPv4 may be given an
   option of IPv6: it is refused as an option that admits nothing, the 14 cases of
   `other_family_network`.
