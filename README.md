@@ -36,19 +36,18 @@ one's own. Punycode by itself is held to 256 code points, read and written, and 
 Every other text is bounded by its standard or its form, but for a port's leading zeros, which
 nothing bounds.
 
-The project is being set up. The Java, the TypeScript, the Python, the Go and the Rust each hold a
-first implementation, and nothing is released. [`docs/surface.md`](docs/surface.md) gives each
-question and its name in each language.
+Every port has released 1.0.0, and the Java and the TypeScript have released 1.0.1.
+[`docs/surface.md`](docs/surface.md) gives each question and its name in each language.
 
 ## The ports
 
-| Port       | Repository                                                                      | Package                               | Released      | Minimum runtime                                                            |
-| ---------- | ------------------------------------------------------------------------------- | ------------------------------------- | ------------- | -------------------------------------------------------------------------- |
-| Java       | [ltr8-internet-java](https://github.com/ltr8-io/ltr8-internet-java)             | `io.ltr8:ltr8-internet`               | nothing       | Java 21                                                                    |
-| TypeScript | [ltr8-internet-typescript](https://github.com/ltr8-io/ltr8-internet-typescript) | `@ltr8/internet`                      | nothing       | Node 24; Chrome or Edge 143, Firefox 134, Safari on macOS 15.4 or iOS 18.4 |
-| Python     | [ltr8-internet-python](https://github.com/ltr8-io/ltr8-internet-python)         | `ltr8-internet`                       | nothing       | Python 3.12                                                                |
-| Go         | [ltr8-internet-go](https://github.com/ltr8-io/ltr8-internet-go)                 | `ltr8.io/internet` | nothing       | Go 1.26                                                                    |
-| Rust       | [ltr8-internet-rust](https://github.com/ltr8-io/ltr8-internet-rust)             | `ltr8-internet`                       | nothing       | Rust 1.85                                                                  |
+| Port       | Repository                                                                      | Package                                                                                | Released | Minimum runtime                                                        |
+| ---------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------- |
+| Java       | [ltr8-internet-java](https://github.com/ltr8-io/ltr8-internet-java)             | [`io.ltr8:ltr8-internet`](https://central.sonatype.com/artifact/io.ltr8/ltr8-internet) | 1.0.1    | Java 21                                                                |
+| TypeScript | [ltr8-internet-typescript](https://github.com/ltr8-io/ltr8-internet-typescript) | [`@ltr8/internet`](https://www.npmjs.com/package/@ltr8/internet)                       | 1.0.1    | Node 24; Chrome or Edge 110, Firefox 110, Safari on macOS 14 or iOS 17 |
+| Python     | [ltr8-internet-python](https://github.com/ltr8-io/ltr8-internet-python)         | [`ltr8-internet`](https://pypi.org/project/ltr8-internet/)                             | 1.0.0    | Python 3.12                                                            |
+| Go         | [ltr8-internet-go](https://github.com/ltr8-io/ltr8-internet-go)                 | [`ltr8.io/internet`](https://pkg.go.dev/ltr8.io/internet)                              | 1.0.0    | Go 1.26                                                                |
+| Rust       | [ltr8-internet-rust](https://github.com/ltr8-io/ltr8-internet-rust)             | [`ltr8-internet`](https://crates.io/crates/ltr8-internet)                              | 1.0.0    | Rust 1.85                                                              |
 
 This table is the record of what is released, and is changed with each release. Each port's
 README says how to install and use it.
@@ -75,9 +74,10 @@ prerelease is a port's own, spelled as its ecosystem spells one, and claims no a
 other ports. A new port joins at the current `MAJOR.MINOR`, with a patch of its own: normally 0, and
 higher where its registry already holds that number. It does so once it passes the suite. The
 conformance suite at `MAJOR.MINOR` is this repository at the tag `vMAJOR.MINOR.0`, and a patch moves
-no tag here. The table below records what each port has released.
+no tag here. The table above records what each port has released.
 
-No project version is released. The first is 1.0.0.
+The first project version is 1.0.0, and every port has released it; the Java and the TypeScript have
+since released a patch, 1.0.1. This repository is tagged `v1.0.0` at `778b06d`.
 
 ## Conformance
 

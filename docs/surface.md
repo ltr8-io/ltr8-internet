@@ -6,14 +6,14 @@ says the port has no such entry point. A name a port adds or changes is added or
 the same change. Before a port's first version its names are free; after it, a rename is a major
 version.
 
-The names are those of each port at `main`. No port has released anything, so every name is free
-until its port's first version. Where the ports differ in a question's answer or its shape, beside
-its name, [`differences.md`](differences.md) says so. The types each port takes from its host, and
-why, are below, under The types each port takes. The entry points of a format are the questions
-the case format names: a raising read, a read that answers nothing where it refuses, a read that
-answers whether, a read of octets, a read of a range of a larger text, the making of a parser from
-options, the judgement of a value by the options, why and where a text is refused answered without
-raising, and a write.
+The names are those of each port at `main`. Every port has released 1.0.0, so a rename of a name
+that a port released is a major version. Where the ports differ in a question's answer or its shape,
+beside its name, [`differences.md`](differences.md) says so. The types each port takes from its
+host, and why, are below, under The types each port takes. The entry points of a format are the
+questions the case format names: a raising read, a read that answers nothing where it refuses, a
+read that answers whether, a read of octets, a read of a range of a larger text, the making of a
+parser from options, the judgement of a value by the options, why and where a text is refused
+answered without raising, and a write.
 
 ## Addresses: `ipv4`, `ipv6`
 
