@@ -16,20 +16,16 @@ this repository for changes and updates the website from them, so what is on `ma
 website's source. The manager does not edit the website: what the website should say is written
 here.
 
-The project is being set up. The Java, the TypeScript, the Python, the Go and the Rust each hold a
-first implementation, assessed and merged in its repository, and nothing is released. The
-conformance suite's stated cases are written, in `conformance/cases/`, and each port's own test asks
-them. The comparison of ports is not written.
+Every port has released 1.0.0, on 2026-12-17, and the Java and the TypeScript 1.0.1 the same day.
+The conformance suite's stated cases are written, in `conformance/cases/`, and each port's own test
+asks them. The comparison of ports is not written.
 
 Each question the library answers, and its name in each port, is in `docs/surface.md`. A new
 question is a proposal, and an issue here.
 
 The library depends on ltr8-unicode-identifier for what a host name's verdict reads of Unicode, and
-on ltr8-unicode-units for the length of a text in code points. Every port names ltr8-unicode-units
-by its released 1.0. The Java names ltr8-unicode-identifier by its released 1.0.0 and the TypeScript
-by its released 1.0.1. The Python, the Go and the Rust name it by a commit, since none of those
-three ports of it is released: a git reference in the Python, a pseudo-version in the Go and a git
-`rev` in the Rust. Each moves to a released version before its own release.
+on ltr8-unicode-units for the length of a text in code points. Every port names both by a released
+version: ltr8-unicode-units at 1.0 and ltr8-unicode-identifier at 1.1.
 [`docs/surface.md`](docs/surface.md) lists what the Python, the Go and the Rust ask of it.
 
 ## The ports
@@ -185,8 +181,8 @@ issue that names ports ends `Refs #N`.
   ecosystem: `-SNAPSHOT` in Maven, `1.0.0-rc.0` on npm.
 - A new port joins at the current `MAJOR.MINOR`, with a patch of its own: normally 0, and higher
   where its registry already holds that number. It does so once it passes the suite.
-- Where things stand is `README.md`'s table: no project version is released, and the first is
-  1.0.0.
+- Where things stand is `README.md`'s table: the first project version, 1.0.0, is released in every
+  port, and this repository is tagged `v1.0.0`.
 
 ## Contributions
 
