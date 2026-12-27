@@ -2,11 +2,12 @@
 independently of it.
 
 The scan judges a label by IDNA2008 as RFC 5891 section 5.4 asks: RFC 5892's derived property,
-computed here by section 3's algorithm over Python's ``unicodedata``, with the few properties that
-module lacks (Default_Ignorable_Code_Point, Hangul_Syllable_Type, Script and Joining_Type) given
-for the code points the suite uses; RFC 5892 Appendix A's contextual rules; and RFC 5893's Bidi
-rule. ``write_cases.py`` asks only of characters whose answer is the same in every Unicode version
-from 6.0 to 16.0, and names the version where an answer turns on one (an unassigned code point).
+computed here by section 3's algorithm over Python's ``unicodedata``, with the properties that
+module lacks: Default_Ignorable_Code_Point and Hangul_Syllable_Type below, and Script and
+Joining_Type from ``ucd.py``'s tables, read of a code point only where ``unicodedata`` assigns it;
+RFC 5892 Appendix A's contextual rules; and RFC 5893's Bidi rule. ``write_cases.py`` asks only of
+characters whose answer is the same in every Unicode version from the README's floor to its
+ceiling, and names the version where an answer turns on one (an unassigned code point).
 
 The independent reading is Python's Punycode codec, ``encodings.punycode``, for the conversion
 between a U-label and an A-label, and RFC 1123's LDH syntax as a regular expression, for a name of
@@ -15,10 +16,21 @@ ASCII labels. IDNA2008's own verdict over a character beyond ASCII has no second
 
 from __future__ import annotations
 
+import bisect
 import re
 import unicodedata
 
 import addresses
+import ucd
+
+HOST_UNICODE = tuple(map(int, unicodedata.unidata_version.split(".")[:2]))
+UCD_UNICODE = tuple(map(int, ucd.VERSION.split(".")[:2]))
+if HOST_UNICODE > UCD_UNICODE:
+    raise SystemExit(
+        f"names.py: Python's unicodedata is Unicode {unicodedata.unidata_version}, newer than the"
+        f" {ucd.VERSION} of ucd.py's Script and Joining_Type: write them again from that version's"
+        " UCD with ucd.py --write"
+    )
 
 # RFC 5892 section 2.6.
 EXCEPTIONS = {
@@ -37,14 +49,9 @@ DEFAULT_IGNORABLE = [(0x00AD, 0x00AD), (0x034F, 0x034F), (0x061C, 0x061C), (0x11
 # RFC 5892 section 2.4's blocks, and section 2.9's conjoining jamo (Hangul_Syllable_Type L, V, T).
 IGNORABLE_BLOCKS = [(0x20D0, 0x20FF), (0x1D100, 0x1D1FF), (0x1D200, 0x1D24F)]
 OLD_HANGUL_JAMO = [(0x1100, 0x11FF), (0xA960, 0xA97C), (0xD7B0, 0xD7C6), (0xD7CB, 0xD7FB)]
-# Script and Joining_Type for the code points the suite's contextual cases use.
-SCRIPTS = {"Greek": [(0x0370, 0x0373), (0x0376, 0x0377), (0x037B, 0x037D), (0x0386, 0x0386),
-                     (0x0388, 0x03E1), (0x03F0, 0x03FF), (0x1F00, 0x1FFE)],
-           "Hebrew": [(0x0591, 0x05F4)], "Hiragana": [(0x3041, 0x3096)],
-           "Katakana": [(0x30A1, 0x30FA)], "Han": [(0x4E00, 0x9FFF)]}  # fmt: skip
-JOINING = {0x0628: "D", 0x062A: "D", 0x0644: "D", 0x0645: "D", 0x0627: "R", 0x062F: "R",
-           0x0648: "R", 0x064B: "T", 0x064E: "T", 0x0650: "T", 0x0621: "U", 0x0061: "U",
-           0x1820: "D", 0xA872: "L"}  # fmt: skip
+# Script and Joining_Type, ``ucd.py``'s, as runs sorted by their first code point.
+SCRIPT_RUNS = sorted((lo, hi, name) for name, runs in ucd.SCRIPTS.items() for lo, hi in runs)
+JOINING_RUNS = sorted((lo, hi, kind) for kind, runs in ucd.JOINING.items() for lo, hi in runs)
 LDH_LABEL = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
 
 
@@ -52,8 +59,31 @@ def within(cp: int, ranges) -> bool:
     return any(lo <= cp <= hi for lo, hi in ranges)
 
 
+def is_assigned(cp: int) -> bool:
+    return unicodedata.category(chr(cp)) != "Cn"
+
+
+def run_of(runs: list[tuple[int, int, str]], cp: int) -> str | None:
+    at = bisect.bisect_right(runs, (cp, 0x110000, "")) - 1
+    return runs[at][2] if at >= 0 and runs[at][0] <= cp <= runs[at][1] else None
+
+
 def script(cp: int) -> str | None:
-    return next((name for name, ranges in SCRIPTS.items() if within(cp, ranges)), None)
+    """The code point's Script, where it is one of RFC 5892 Appendix A's five and the host's
+    ``unicodedata`` assigns it; otherwise None."""
+    return run_of(SCRIPT_RUNS, cp) if is_assigned(cp) else None
+
+
+def joining_type(cp: int) -> str:
+    """The code point's Joining_Type: ``ArabicShaping.txt``'s where it lists it, otherwise T for a
+    nonspacing or enclosing mark or a format character and U for any other, as that file's header
+    says; U where the host's ``unicodedata`` does not assign it."""
+    if not is_assigned(cp):
+        return "U"
+    found = run_of(JOINING_RUNS, cp)
+    if found is not None:
+        return found
+    return "T" if unicodedata.category(chr(cp)) in ("Mn", "Me", "Cf") else "U"
 
 
 def is_noncharacter(cp: int) -> bool:
@@ -101,14 +131,14 @@ def context_holds(label: list[int], i: int) -> bool:
         if cp == 0x200D:
             return False
         j = i - 1
-        while j >= 0 and JOINING.get(label[j], "U") == "T":
+        while j >= 0 and joining_type(label[j]) == "T":
             j -= 1
-        if j < 0 or JOINING.get(label[j], "U") not in ("L", "D"):
+        if j < 0 or joining_type(label[j]) not in ("L", "D"):
             return False
         j = i + 1
-        while j < len(label) and JOINING.get(label[j], "U") == "T":
+        while j < len(label) and joining_type(label[j]) == "T":
             j += 1
-        return j < len(label) and JOINING.get(label[j], "U") in ("R", "D")
+        return j < len(label) and joining_type(label[j]) in ("R", "D")
     if cp == 0x00B7:
         return before == 0x6C and after == 0x6C
     if cp == 0x0375:
@@ -174,7 +204,9 @@ def punycode_decode(rest: str) -> list[int] | None:
         return None
     try:
         decoded = rest.encode("ascii").decode("punycode")
-    except UnicodeError:
+    except (UnicodeError, OverflowError):
+        # The codec raises OverflowError where a digit run's integer passes what a C ssize_t holds,
+        # far past maxint: the label is no A-label, as where any integer passes maxint.
         return None
     cps = [ord(c) for c in decoded]
     return None if any(0xD800 <= c <= 0xDFFF for c in cps) else cps
@@ -343,7 +375,7 @@ def independent_host_name(t: list[int]) -> dict | None:
                     return None
                 try:
                     u = lower[4:].encode("ascii").decode("punycode")
-                except UnicodeError:
+                except (UnicodeError, OverflowError):
                     return None
                 if u.isascii() or u.encode("punycode").decode("ascii") != lower[4:]:
                     return None

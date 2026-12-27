@@ -522,5 +522,14 @@
 {"id": "host-name-idna.lead-counted.48", "format": "host-name", "input": "$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$\ud8c0\udc00\ud9bf\udffd.example", "refused": {"reason": "CHARACTER_NOT_PERMITTED", "index": 0}},
 {"id": "host-name-idna.lead-counted.49", "format": "host-name", "input": "$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$\ud9c0\udc00\udabf\udffd.example", "refused": {"reason": "CHARACTER_NOT_PERMITTED", "index": 0}},
 {"id": "host-name-idna.lead-counted.50", "format": "host-name", "input": "$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$\udac0\udc00\udbbf\udffd.example", "refused": {"reason": "CHARACTER_NOT_PERMITTED", "index": 0}},
-{"id": "host-name-idna.lead-counted.51", "format": "host-name", "input": "$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$\udbc0\udc00\udbff\udffd.example", "refused": {"reason": "CHARACTER_NOT_PERMITTED", "index": 0}}
+{"id": "host-name-idna.lead-counted.51", "format": "host-name", "input": "$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$\udbc0\udc00\udbff\udffd.example", "refused": {"reason": "CHARACTER_NOT_PERMITTED", "index": 0}},
+{"id": "host-name-idna.context-properties.1", "format": "host-name", "input": "\u3007\u30fb.example", "accepted": {"ascii": "xn--w6j31a.example", "unicode": "\u3007\u30fb.example"}, "written": "\u3007\u30fb.example"},
+{"id": "host-name-idna.context-properties.2", "format": "host-name", "input": "\u309d\u30fb.example", "accepted": {"ascii": "xn--6bk9j.example", "unicode": "\u309d\u30fb.example"}, "written": "\u309d\u30fb.example"},
+{"id": "host-name-idna.context-properties.3", "format": "host-name", "input": "\u30fd\u30fb.example", "accepted": {"ascii": "xn--vekd.example", "unicode": "\u30fd\u30fb.example"}, "written": "\u30fd\u30fb.example"},
+{"id": "host-name-idna.context-properties.4", "format": "host-name", "input": "\u30fb\u3400.example", "accepted": {"ascii": "xn--vek73g.example", "unicode": "\u30fb\u3400.example"}, "written": "\u30fb\u3400.example"},
+{"id": "host-name-idna.context-properties.5", "format": "host-name", "input": "\u0375\u1d26.example", "accepted": {"ascii": "xn--wva862k.example", "unicode": "\u0375\u1d26.example"}, "written": "\u0375\u1d26.example"},
+{"id": "host-name-idna.context-properties.6", "format": "host-name", "input": "\u0375\u0375.example", "refused": {"reason": "CHARACTER_NOT_PERMITTED", "index": 1}},
+{"id": "host-name-idna.context-properties.7", "format": "host-name", "input": "\u0647\u200c\u0627.example", "accepted": {"ascii": "xn--mgb7d545h.example", "unicode": "\u0647\u200c\u0627.example"}, "written": "\u0647\u200c\u0627.example"},
+{"id": "host-name-idna.a-label-overflow.1", "format": "host-name", "input": "xn--99999999999999999999999999a.example", "refused": {"reason": "NOT_AN_A_LABEL", "index": 0}},
+{"id": "host-name-idna.a-label-overflow.2", "format": "host-name", "input": "a.xn--a-99999999999999999999999999a", "refused": {"reason": "NOT_AN_A_LABEL", "index": 2}}
 ]}

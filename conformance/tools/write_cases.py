@@ -1326,6 +1326,16 @@ def host_name_idna(w: Writer) -> None:
         w.read(cases, f, "lead", "host-name", name + ".a_b")
     for pair in lead_pairs(is_ucschar_or_iprivate):
         w.read(cases, f, "lead-counted", "host-name", "$" * 57 + pair + ".example")
+    # The contextual rules over Unicode's Script and Joining_Type, of code points whose properties
+    # the scan's tables once lacked: U+3007, U+309D, U+30FD and U+3400 beside U+30FB, U+0375 before
+    # U+1D26 and before itself, and U+200C between U+0647 and U+0627. Each is assigned, of the
+    # same Script and Joining_Type, from Unicode 6.0 to 18.0.
+    for text in ["\u3007\u30fb", "\u309d\u30fb", "\u30fd\u30fb", "\u30fb\u3400", "\u0375\u1d26", "\u0375\u0375",
+                 "\u0647\u200c\u0627"]:  # fmt: skip
+        w.read(cases, f, "context-properties", "host-name", text + ".example")
+    # An A-label whose integer passes what Python's codec holds, far past maxint.
+    for text in ["xn--" + "9" * 26 + "a.example", "a.xn--a-" + "9" * 26 + "a"]:
+        w.read(cases, f, "a-label-overflow", "host-name", text)
 
 
 # RFC 3492 section 7.1's samples, the Punycode as the RFC writes it.
@@ -1387,7 +1397,7 @@ def punycode(w: Writer) -> None:
                  "a-b-", "bcher-kva", "BCHER-KVA", "bcher-kva-", "xn--bcher-kva", "ls8h", "wca", "4dbrk0ce",
                  "\u00e9-a", "a\u00e9-a", "a-\u00e9", "a-a\U0001f600", "a b-a", "a-a b", "a-.", "a-_", "a-!",
                  "zz", "zzz", "9", "99", "a-99", "aaaaaaaa", "99999999999999", "zzzzzzzzzzzzzzzzzz",
-                 "a-zzzzzzzzzzzzzzzz", "99999999"]:  # fmt: skip
+                 "a-zzzzzzzzzzzzzzzz", "99999999", "9" * 26 + "a"]:  # fmt: skip
         w.read(cases, f, "text", "punycode", text)
     for cps in [[], [0x61], [0x80], [0xE9], [0x10FFFF], [0x1F600], [0x61, 0x10FFFF], [0xFFFD, 0x10000],
                 [0x2D], [0x2D, 0xE9], [0x41, 0xE9, 0x42]]:  # fmt: skip
@@ -1419,8 +1429,8 @@ def punycode(w: Writer) -> None:
 
 # The cases resting on the library's choices for Punycode: its integers held to 2^31 - 1, and a
 # surrogate decoded refused.
-PUNYCODE_CHOICES = ["punycode.text.39", "punycode.text.42", "punycode.code-point.2",
-                    "punycode.code-point.4", "punycode.edge.2"]  # fmt: skip
+PUNYCODE_CHOICES = ["punycode.text.39", "punycode.text.42", "punycode.text.43",
+                    "punycode.code-point.2", "punycode.code-point.4", "punycode.edge.2"]  # fmt: skip
 
 
 def choice_host_name(w: Writer) -> None:

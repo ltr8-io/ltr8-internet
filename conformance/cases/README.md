@@ -1090,7 +1090,7 @@ Java's reads of Punycode answer only whether, so it has no kind to give this lim
 
 | Choice | Made by | Cases |
 |---|---|---|
-| Punycode's integers held to 2^31 - 1, the maxint RFC 3492 section 6.4 leaves to the implementation | the library | `punycode.text.39`, `punycode.text.42`, `punycode.edge.2` |
+| Punycode's integers held to 2^31 - 1, the maxint RFC 3492 section 6.4 leaves to the implementation | the library | `punycode.text.39`, `punycode.text.42`, `punycode.text.43`, `punycode.edge.2` |
 | Punycode held to 256 code points, read and written, where RFC 3492 holds it to none | the library | `punycode.length.2`, `punycode.length.4`, `punycode.length.6`, `punycode.length.18`, `punycode.length.19`, `punycode.length.20`, `punycode.length.value.2`, `punycode.length.value.4`, `punycode.length.value.6`, `punycode.length.value.8`, `punycode.length.value.10`, `punycode.length.value.11`, `punycode.length.value.12`, `punycode.length.value.13` |
 | A surrogate decoded from Punycode refused, where RFC 3492 decodes any code point | the library | `punycode.code-point.2`, `punycode.code-point.4` |
 | A prefix of a defined list or map refused, where RFC 6570 section 2.4.1 says only that a prefix is not applicable to one | the owner's ruling | `uri-template-expansion.prefix-of-composite.1`, `uri-template-expansion.prefix-of-composite.2`, `uri-template-expansion.prefix-of-composite.3`, `uri-template-expansion.prefix-of-composite.4`, `uri-template-expansion.prefix-of-composite.5`, `uri-template-expansion.prefix-of-composite.6`, `uri-template-expansion.prefix-of-composite.7`, `uri-template-expansion.prefix-of-composite.8`, `uri-template-expansion.prefix-of-composite.9`, `uri-template-expansion.prefix-of-composite.10`, `uri-template-expansion.prefix-of-composite.11`, `uri-template-expansion.prefix-of-composite.12`, `uri-template-expansion.prefix-of-composite.13`, `uri-template-expansion.prefix-of-composite.14`, `uri-template-expansion.prefix-of-composite.15`, `uri-template-expansion.prefix-of-composite.16`, `uri-template-expansion.prefix-of-composite.17`, `uri-template-expansion.prefix-of-composite.18`, `uritemplate-test.negative.expansion.1`, `uritemplate-test.negative.expansion.2` |
@@ -1117,7 +1117,7 @@ Java's reads of Punycode answer only whether, so it has no kind to give this lim
 | [`octets`](octets.json) | 1,493 | Octets that are no UTF-8, in each format but `punycode` and `uri-template`: each maximal subpart of an ill-formed sequence refused where a lone surrogate would be, the index counting octets, in each place of a text and at its end, beside whole characters and other faults, in labels about the greatest they may be, and each leading octet of UTF-8 before the octets just outside those that may follow it | RFC 3629 section 4 for what is a character; this README, The formats |
 | [`host-port`](host-port.json) | 188 | Each form of a host with a port, an empty one and none, leading zeros, a name's length, each fault, the delimiters first, and a name of each leading octet of UTF-8 | RFC 3986 sections 3.2.2 and 3.2.3; this README |
 | [`host-port-options`](host-port-options.json) | 186 | `allow_idn`, `allow_no_port`, `min_port` and `max_port`, alone and together, and refused | this README |
-| [`host-name-idna`](host-name-idna.json) | 524 | U-labels and A-labels, each check of RFC 5891 section 5.4 and the order of them, RFC 5892's properties and contexts, the Bidi rule, a label's length, and each leading octet of UTF-8 | RFC 5891, RFC 5892, RFC 5893, RFC 3492 |
+| [`host-name-idna`](host-name-idna.json) | 533 | U-labels and A-labels, each check of RFC 5891 section 5.4 and the order of them, RFC 5892's properties and contexts, the Bidi rule, a label's length, and each leading octet of UTF-8 | RFC 5891, RFC 5892, RFC 5893, RFC 3492 |
 | [`host-name-ldh`](host-name-ldh.json) | 160 | Names of ASCII labels: every character, a label's and a name's length | RFC 1123 section 2.1, RFC 1035 section 2.3.4 |
 | [`ipv4`](ipv4.json) | 208 | Each dec-octet's bounds and leading zeros in each place, octet counts, characters | RFC 3986 section 3.2.2 |
 | [`ipv6`](ipv6.json) | 223 | RFC 4291's and RFC 5952's spellings, groups and `::` in every place, embedded IPv4, characters | RFC 4291 section 2.2; RFC 5952 section 4 for the text written |
@@ -1126,7 +1126,7 @@ Java's reads of Punycode answer only whether, so it has no kind to give this lim
 | [`mailbox`](mailbox.json) | 160 | Mailboxes: each character on each side, empty atoms and sides, lengths, the domain as a host name | RFC 5321 sections 4.1.2 and 4.5.3.1, RFC 5322 section 3.2.3, by the owner's ruling |
 | [`mailbox-options`](mailbox-options.json) | 304 | `allow_dot_atom_domain` and `allow_internationalized`, alone and together, and a mailbox of each leading octet of UTF-8 | RFC 5322 section 3.4.1; RFC 6531 section 3.3 and RFC 6532 section 3.1, by the owner's ruling |
 | [`module-tables`](module-tables.json) | 53 | Texts first stated by one port's own tests, kept as cases; no port is the reference, and each answer is derived here as every other case's | as each case's format |
-| [`punycode`](punycode.json) | 188 | RFC 3492's samples read and written, the delimiter, digits and integers in each place, code points out of range, the overflow of section 6.4, lengths of 256 code points, 257 and thousands on each side, and a text of each leading octet of UTF-8 | RFC 3492 sections 5, 6 and 7.1; The choices |
+| [`punycode`](punycode.json) | 189 | RFC 3492's samples read and written, the delimiter, digits and integers in each place, code points out of range, the overflow of section 6.4, lengths of 256 code points, 257 and thousands on each side, and a text of each leading octet of UTF-8 | RFC 3492 sections 5, 6 and 7.1; The choices |
 | [`reference-options`](reference-options.json) | 163 | `schemes`, `allow_relative`, `allow_fragment`, alone, together and empty | this README |
 | [`reference-structure`](reference-structure.json) | 216 | References of every shape and each fault of structure | RFC 3986 sections 3 and 4 |
 | [`rfc3492`](rfc3492.json) | 44 | RFC 3492's sample strings as A-labels and U-labels | RFC 3492 section 7.1; IDNA2008 |
@@ -1140,7 +1140,7 @@ Java's reads of Punycode answer only whether, so it has no kind to give this lim
 | [`uri-template-options`](uri-template-options.json) | 92 | `max_level` at each level, after the grammar, and refused | RFC 6570 section 1.2; this README |
 | [`uritemplate-test`](uritemplate-test.json) | 145 | uritemplate-test's extended and negative cases, converted | uritemplate-test, below; RFC 6570; The choices |
 | [`writing-options`](writing-options.json) | 300 | Addresses written under `within` and `excluding`, and networks under the rule `zero_host_bits`, `min_prefix`, `max_prefix`, `within` and `excluding`: at each network's edges and either side, at every member of a list, between them and out of order, a network named twice, together and in the order judged | this README, A write and The options |
-| Total | 8,962 | | |
+| Total | 8,972 | | |
 
 Every verdict and every value in the suite is computed twice, by `../tools/write_cases.py`'s
 scans, written from this README, and by an independent reading that shares no code with them:
@@ -1189,9 +1189,10 @@ refused. Two templates uritemplate-test expands, `'{var}'` and `'{count}'`, are 
 the `'`: section 2.1's `literals` exclude `%x27`.
 
 IDNA2008's verdict on a character beyond ASCII has one derivation here, not two: RFC 5892
-section 3's algorithm over Python's `unicodedata`, with the properties that module lacks
-(Default_Ignorable_Code_Point, Hangul_Syllable_Type, Script, Joining_Type) given for the code
-points the suite asks of.
+section 3's algorithm over Python's `unicodedata`, with the properties that module lacks:
+Default_Ignorable_Code_Point and Hangul_Syllable_Type given for the code points the suite asks of,
+and Script, of the five scripts RFC 5892 Appendix A names, and Joining_Type, every code point's,
+from Unicode's own data (The Unicode version).
 
 ## The Unicode version
 
@@ -1203,9 +1204,16 @@ assigned between them, and the library moves with each version of Unicode.
 
 A property no host gives, as Bidi_Class in JavaScript, is read from a table, the port's own or
 ltr8-unicode-identifier's, and a character the host does not assign is unassigned whatever the table
-holds. A host whose NFC is of an older version than its properties is read as having no character
-whose normalization it does not know. Each port states the oldest version it supports, and refuses
-to judge on a host older.
+holds. The checker's Script and Joining_Type, which Python's `unicodedata` lacks, are so read:
+`../tools/ucd.py` holds them as tables of Unicode 18.0.0, from the UCD's `Scripts.txt` and
+`ArabicShaping.txt`, and `names.py` reads them of a code point only where `unicodedata` assigns it.
+No tool reads another checkout as it runs. `ucd.py --verify DIR` holds the tables to the two files
+in DIR, and exits 1 where they differ or a file is absent; `ucd.py --write DIR` writes them again
+from a newer version's files, and `names.py` refuses to run on a Python whose Unicode is newer than
+the tables'. Of every code point that Unicode 15.1 assigns, the five scripts and the Joining_Type
+are the same in 15.1 and in 18.0. A host whose NFC is of an older version than its properties is
+read as having no character whose normalization it does not know. Each port states the oldest
+version it supports, and refuses to judge on a host older.
 
 | Bound | Unicode version |
 |---|---|
@@ -1244,6 +1252,8 @@ python3 conformance/tools/write_cases.py --check
 python3 conformance/tools/check.py              # the contract, the formats, this table, the writer
 python3 conformance/tools/check.py --cases DIR  # another directory, without the writer
 python3 conformance/tools/uritemplate_test.py --verify DIR  # the transcription, against a checkout
+python3 conformance/tools/ucd.py --verify DIR  # Script and Joining_Type, against the UCD's files
+(cd conformance/tools && python3 -m unittest)  # the tools' own tests
 python3 conformance/tools/ltr8cases.py plant --kind answer --out DIR  # a copy with wrong answers
 python3 conformance/tools/ltr8cases.py plant --kind layout --out DIR  # a copy with breaches
 ruff check conformance/tools           # the lint, by tools/ruff.toml; it needs ruff
@@ -1253,6 +1263,8 @@ ruff format --check conformance/tools  # the layout, by the same
 `ltr8cases.py` and `ruff.toml` are ltr8-io-standards' shared code, copied byte for byte; they are
 changed there and synced. `write_cases.py` writes the families; `addresses.py`, `names.py`,
 `punycode.py`, `references.py`, `templates.py` and `hostports.py` hold each format's scan and
-independent reading, and `uritemplate_test.py` the source of two families. A new case goes
+independent reading, `uritemplate_test.py` the source of two families, `ucd.py` the two properties
+of Unicode that `unicodedata` lacks, and `test_names.py` the tools' tests of what no case holds
+them to. A new case goes
 at the end of its group in `write_cases.py`, so that no id moves; a new family is a new file here,
 written by the tool, with its row in the table above.
