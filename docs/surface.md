@@ -34,7 +34,7 @@ and where a text is refused answered without raising, and a write.
 | What is wrong with the options | `build()` raises at the first | `ipv4AddressOptionViolations(options)`, `ipv6AddressOptionViolations(options)` | the `ValueError` raised, or a `TypeError` for a wrong type | an `*OptionError`, which names the option: `Option` | the `BuildError` of `build()` |
 | Judge an address by the options | none: a format's `isWritable(address)` answers whether its write, which the options judge, succeeds | `parser.violation(address)` | `parser.violation(address)`, a string or `None` | `parser.Violation(address)`, a `Constraint` and whether there is one | `parser.violation(&address)`, an `Option<Constraint>` |
 | Write an address | `InternetAddress.text(address)`, which takes no option | the value itself | `address_text(address)` | `AddrText(address)`, and an `error` | `address.to_string()`, the host's |
-| Its octets, and an address from them | `address.getAddress()`, `InetAddress.getByAddress(octets)`, the JDK's | `ipv4AddressToBytes`, `ipv4AddressFromBytes`, and the two for IPv6 | `address.packed`, `IPv4Address(octets)`, the host's | `address.AsSlice()`, `netip.AddrFromSlice(octets)`, the host's | `address.octets()`, `Ipv4Addr::from(octets)`, the host's |
+| Its octets, and an address from them | `address.getAddress()`, the JDK's; of IPv4 `InetAddress.getByAddress(octets)`, and of IPv6 `Inet6Address.getByAddress(null, octets, -1)` or `InternetAddress.inet6Address(high, low)`, since the JDK's `getByAddress(octets)` answers an `Inet4Address` for an IPv4-mapped address | `ipv4AddressToBytes`, `ipv4AddressFromBytes`, and the two for IPv6 | `address.packed`, `IPv4Address(octets)`, the host's | `address.AsSlice()`, `netip.AddrFromSlice(octets)`, the host's | `address.octets()`, `Ipv4Addr::from(octets)`, the host's |
 | A refusal of a text: its reason, its index | `InternetAddressSyntaxException`: `reason()`, `index()` | `InternetAddressSyntaxError`: `reason`, `index` | `AddressSyntaxError`: `reason`, `index` | `*AddressSyntaxError`: `Reason`, `Index` | `AddressParserError::Syntax`: `reason`, `index` |
 | A refusal by an option: the option | `InternetAddressConstraintException`: `constraint()` | `InternetAddressConstraintError`: `constraint` | `AddressConstraintError`: `constraint` | `*AddressConstraintError`: `Constraint` | `AddressParserError::Constraint`: `constraint` |
 | Every refusal of a parse | `InternetAddressParserException`, sealed and abstract, an `IllegalArgumentException`: an `InternetAddressSyntaxException` or an `InternetAddressConstraintException`, and no other; a `switch` over it needs no default | `InternetAddressParserError`, the type `InternetAddressSyntaxError \| InternetAddressConstraintError`, and `isInternetAddressParserError(e)`, a guard that stands for catching the base: `instanceof` narrows over the union, and a later minor version may add a kind, so a caller keeps a default arm | `AddressParserError`, a `ValueError`: an `AddressSyntaxError` or an `AddressConstraintError`, and no other; an `InternetError`, as each family's base is | `AddressParserError`, an interface that `*AddressSyntaxError` and `*AddressConstraintError` alone implement, the target of `errors.As`; a type switch over it has a `default` | `AddressParserError`, the enum of `Syntax` and `Constraint`, `#[non_exhaustive]`, so a `match` on it has an arm for the rest |
@@ -54,7 +54,7 @@ and where a text is refused answered without raising, and a write.
 | Make a parser from options, held to zero host bits | `Ipv4NetworkFormat.builder()`, `Ipv6NetworkFormat.builder()`: `minPrefix`, `maxPrefix`, `within`, `excluding`, `readRefusal`, `writeRefusal`, then `build()`; `STANDARD`, of none; each reads octets with `(byte[], from, to)` | `ipv4NetworkParser({ minPrefix?, maxPrefix?, within?, excluding? })`, `ipv6NetworkParser(...)` | `IPv4NetworkParser(min_prefix=..., max_prefix=..., within=..., excluding=...)`, `IPv6NetworkParser(...)` | `NewIPv4NetworkParser(NetworkOptions{MinPrefix: new(8)})`, `NewIPv6NetworkParser(...)`, and an `error` | `Ipv4NetworkParser::builder()` ... `.build()`, `Ipv6NetworkParser`, a `Result` |
 | What is wrong with the options | `build()` raises at the first | `ipv4NetworkOptionViolations(options)`, `ipv6NetworkOptionViolations(options)` | the `ValueError` raised, or a `TypeError` for a wrong type | an `*OptionError`, which names the option: `Option` | the `BuildError` of `build()` |
 | Judge a network by the parser's rule and options | none: a format's `isWritable(network)` answers whether its write, which the rule and the options judge, succeeds | `parser.violation(network)` | `parser.violation(network)` | `parser.Violation(network)` | `parser.violation(&network)` |
-| Write a network | `CidrInet4Network.writeText(address, length, sink)` and `(…, byte[], offset)`, `CidrInet6Network.writeText(high, low, length, byte[], offset)`, which take no option and keep the host bits; the value's own `text()` | the value itself | `network_text(network)` | `NetworkText(network)`, and an `error` | `Display`, `network.to_string()` |
+| Write a network, its host bits kept: the plain write of `cidr4` and `cidr6` alone, since `cidr4-network` and `cidr6-network` have none | `CidrInet4Network.writeText(address, length, sink)` and `(…, byte[], offset)`, `CidrInet6Network.writeText(high, low, length, byte[], offset)`, which take no option; the value's own `text()` | the value itself | `network_text(network)` | `NetworkText(network)`, and an `error` | `Display`, `network.to_string()` |
 | A network from a prefix and a length | `new CidrInet4Network(prefix, length)`, `CidrNetwork.of(prefix, length)` | `ipv4Network(prefix, length)`, `ipv6Network(prefix, length)` | `IPv4Interface((octets, length))`, the host's | `netip.PrefixFrom(address, length)`, the host's | `Ipv4Network::new(address, length)`, a `Result` |
 | Its prefix, length, family's width | `prefix()`, `prefixLength()`, `familyBits()` | `networkPrefix(n)`, `networkPrefixLength(n)`, `networkFamilyBits(n)` | `network.ip`, `network.network.prefixlen`, `network.max_prefixlen`, the host's | `network.Addr()`, `network.Bits()`, `network.Addr().BitLen()`, the host's | `network.address()`, `network.prefix_length()`, `Ipv4Network::BITS` |
 | Whether it holds an address or a network; whether two overlap; its halves, of the network's block with no host bit | `contains`, `overlaps`, `halves()` | `networkContains`, `networkOverlaps`, `networkHalves` | `in`, `overlaps`, `subnets()` of `network.network`, the host's | `network.Contains(address)`, `network.Overlaps(other)`, the host's; `NetworkContains(outer, inner)` and `NetworkHalves(p)`, which answers `(lower, upper, ok)`, the halves of the network's block with no host bit, the lower first, and is `ok` false at the full width | `contains`, `contains_network`, `overlaps`, `halves()` |
@@ -118,14 +118,20 @@ and where a text is refused answered without raising, and a write.
 | The Unicode version a host name is judged by | | `idnaUnicodeVersion()` | `unicodedata.unidata_version`, the standard library's | `unicode.Version`, the standard library's | `idna_unicode_version()` |
 
 Punycode read, and Punycode written, has 256 code points at most, and no option changes it. A longer
-text is refused before it is read, and a text whose Punycode would be longer is not written. The
-reason is `TOO_LONG`, where a port gives one, and of a write it is a writer's reason
-(`conformance/cases/README.md`, The writer's reasons). It is a limit (ltr8-io-standards
-`docs/limits.md`): the TypeScript, the Python, the Go and the Rust refuse a read as a limit, with
-the figure, 256, so `TOO_LONG` is no reason of their syntax error. The Python, the Go and the Rust
-refuse a write as one too, with no index; the TypeScript's `encodePunycode` answers `undefined`. The
-Java's reads answer only whether, and its write `Idna.encodePunycode` answers an empty `Optional`,
-so it has no kind for it.
+text is refused before it is read, and a text whose Punycode would be longer is not written. In the
+suite the refusal is the reason `TOO_LONG`: of a read, a reason of the format, and of a write, a
+writer's reason (`conformance/cases/README.md`, The writer's reasons). In a port it is a limit, a
+kind of refusal of its own beside syntax and a constraint (ltr8-io-standards `docs/limits.md`),
+whose limit a reader compares with the case's reason: the TypeScript, the Python, the Go and the
+Rust refuse a read with their limit error, with the figure, 256, so `TOO_LONG` is no reason of their
+syntax error. The Python, the Go and the Rust refuse a write with the same limit error, with no
+index; the TypeScript's `encodePunycode` answers `undefined`. The Java's reads answer only whether,
+and its write `Idna.encodePunycode` answers an empty `Optional`, so it has no kind for it.
+
+A text holding a lone surrogate is refused written too, with the writer's reason `CODE_POINT`, after
+the length, since every read refuses the code point its Punycode decodes to; this is the manager's
+reading, on which the owner has not ruled. No port refuses it with that reason yet
+([`differences.md`](differences.md), Ones that change an answer).
 
 ## References and mailboxes: `uri-reference`, `iri-reference`, `mailbox`
 
@@ -209,7 +215,11 @@ host.
 A write the suite asks is a format's, of the port's parser made with the case's options, refused as
 the read of the text it would write is refused, and of a case with no option the port's plain
 write too (`conformance/cases/README.md`, A write). A value's own text, as the Java's
-`CidrInet4Network.text()` and `toString()`, is no write the suite asks.
+`CidrInet4Network.text()` and `toString()`, is no write the suite asks. A network's plain writes,
+the Java's `CidrInet4Network.writeText` and `CidrInet6Network.writeText`, the Python's
+`network_text`, the Go's `NetworkText` and the Rust's `Display`, keep the host bits, and are the
+plain writes of `cidr4` and `cidr6` alone: `cidr4-network` and `cidr6-network` have none, and their
+write is the format's, which refuses host bits for `zero_host_bits`.
 
 Of the ports, the Java alone writes under options, through its formats, on its `main` and in no
 release. Its write of an address, a network and an EUI is refused for a constraint as the read of
@@ -361,7 +371,7 @@ with who answers it in each language. **The library** is ltr8-unicode-identifier
 
 - It is imported as `ltr8.internet`. Its oldest Python is 3.12, as ltr8-unicode-identifier's is.
   Its Unicode is the host's: 15.0 in 3.12, 15.1 in 3.13, 16.0 in 3.14 and 17.0 in 3.15.
-- The port declares that it lacks `octets`, and answers every other case: 1,541 of the 8,662 are
+- The port declares that it lacks `octets`, and answers every other case: 1,541 of the 8,988 are
   skipped.
 - A text is a `str`, and an index counts code points. No read takes `bytes`, which is a `TypeError`.
   It asks the cases of a lone surrogate, since a `str` holds one.

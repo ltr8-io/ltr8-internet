@@ -519,8 +519,8 @@ A value's octets are lower-case base16. Every accepted case of a format that wri
 `written`, the write of the value read under the case's options. `ipv4`, `ipv6`, `cidr4`, `cidr6`,
 `cidr4-network`, `cidr6-network`, `eui48`, `eui64` and `punycode` also write a case's `value`, and
 `uri-template-expansion` writes a `value` alone. No case of `mailbox`, `uri-reference`,
-`iri-reference` or `uri-template` holds `written` or a `value`: this README states no write of
-their values (A write).
+`iri-reference` or `uri-template` holds `written` or a `value`: their writes are asked by the rules
+of the contract alone, the write of a text and the write again (A write).
 
 - **Addresses.** A `dec-octet` is `0` to `255` with no leading zero; nothing else is read: no
   short form, no octal or hexadecimal, no zone identifier, no character beyond ASCII. An IPv6
@@ -650,7 +650,8 @@ with the refusal the read would give. A writer's reason is judged first (The wri
 - **`eui48` and `eui64`** take no option, and write every value of 6 or 8 octets in RFC 9542 section
   1.1's form.
 - **`punycode`** takes no option, and is refused for `TOO_LONG` where the Punycode would have more
-  than 256 code points (The length of a text, The writer's reasons).
+  than 256 code points, and then for `CODE_POINT` where the text holds a lone surrogate (The
+  length of a text, The writer's reasons).
 - **`uri-template-expansion`** takes no option, and is refused for its two reasons (The writer's
   reasons).
 
@@ -660,21 +661,27 @@ and `ipv6-written`, `choice-ipv6-mixed`, `cidr-written`, `eui-written`, `punycod
 expansions those under none.
 
 No `value` case is of `host-name`, `host`, `host-port`, `mailbox`, `uri-reference`,
-`iri-reference` or `uri-template`. Their writes are asked through the rules of the contract: of
-`host-name`, `host` and `host-port`, the write of each accepted case's value read, under the case's
-options, which `written` states; of every format, the write of a text of each `input`, and the
-write again of the value of a text refused for a constraint on it. A reference and a URI Template
+`iri-reference` or `uri-template`, and `check.py` has no write of its own of them. Their writes are
+asked through the rules of the contract: of `host-name`, `host` and `host-port`, the write of each
+accepted case's value read, under the case's options, which `written` states; of every format, the
+write of a text of each `input`, and the write again, under the case's options, of the value of a
+text refused for a constraint on it. Of the three host formats these are writes under options
+already. A reference and a URI Template
 are written as their text, so the text written again of one refused for `schemes`,
 `allow_relative`, `allow_fragment` or `max_level` is the text read, within its default length;
 `write_cases.py` holds that no such text breaks a length held by its default (the contract's A
 value written again past a default length).
 
-A write the suite asks is one of a format's: of the port's parser made with the case's options,
-and, of a case that holds none, of the port's plain writes too, which take no option and write the
-text this README gives. A value's own text, as a host's `toString` of an address or a value's
-`text()`, is no write the suite asks: it takes no parser and no option, its spelling may be the
-host's, and no `value` case is asked of it, though a reader may use it to compare a value read.
-This is the manager's reading, as ltr8-jsonpointer's README states it of a pointer's own text.
+A write the suite asks is one of a format's: of the port's parser made with the case's options, and,
+of a case that holds none, of the port's plain writes too, which take no option and write the text
+this README gives. A network's plain writes, which keep its host bits, are those of `cidr4` and
+`cidr6` alone: `cidr4-network` and `cidr6-network` have none, and a case of them with no option is
+asked of the write of the parser made with none, which refuses a value with host bits for
+`zero_host_bits`. The hub's [`docs/surface.md`](../../docs/surface.md) names each port's. A value's
+own text, as a host's `toString` of an address or a value's `text()`, is no write the suite asks: it
+takes no parser and no option, its spelling may be the host's, and no `value` case is asked of it,
+though a reader may use it to compare a value read. This is the manager's reading, as
+ltr8-jsonpointer's README states it of a pointer's own text.
 
 ## The writer's reasons
 
@@ -684,6 +691,7 @@ names no index:
 | Reason | Of | What is wrong |
 |---|---|---|
 | `TOO_LONG` | `punycode` | a text whose Punycode would have more than 256 code points, the library's limit |
+| `CODE_POINT` | `punycode` | a text holding a lone surrogate, whose Punycode every read refuses, by the manager's reading |
 | `PREFIX_OF_COMPOSITE` | `uri-template-expansion` | a prefix modifier on a defined list or map, by the owner's ruling (The formats) |
 | `NOT_UNICODE` | `uri-template-expansion` | a lone surrogate in what is expanded, which no UTF-8 encodes |
 
@@ -692,7 +700,10 @@ A port gives each with its refusal for a value it cannot write, which
 written, and of an expansion under A refusal of an expansion. `TOO_LONG` is a reason of a read too,
 of a text of more than 256 code points, and the same fault, Punycode past the library's limit: a
 read gives it with the port's limit refusal (The limits), and a write with its refusal for a value
-it cannot write. `PREFIX_OF_COMPOSITE` and `NOT_UNICODE` are a writer's alone, since
+it cannot write. `CODE_POINT` is a reason of a read too, of a surrogate decoded, and the write
+refuses the text the read would refuse the Punycode of: a write gives no text its own read refuses.
+That is the manager's reading of the contract's rule of a write; the owner has not ruled on it.
+`PREFIX_OF_COMPOSITE` and `NOT_UNICODE` are a writer's alone, since
 `uri-template-expansion` reads nothing. A port whose value cannot hold what one of these refuses
 lacks that reason's capability (The capabilities).
 
@@ -930,9 +941,11 @@ points, then each integer's digits.
 | `OVERFLOW` | an integer, or the code point it gives, passes 2^31 - 1 | the integer's first digit |
 | `CODE_POINT` | the code point an integer gives is beyond U+10FFFF or a surrogate | the integer's first digit |
 
-Written, a text whose Punycode has more than 256 code points is refused with `TOO_LONG`, naming no
-index. No other text is refused: within 256 code points section 6.3's delta never passes
-2^31 - 1.
+Written, a text whose Punycode has more than 256 code points is refused with `TOO_LONG`, and then a
+text holding a lone surrogate with `CODE_POINT`, each naming no index: in the order the read of the
+Punycode would refuse it, its length first. A lone surrogate has Punycode, but the read refuses the
+code point it decodes to, and a write gives no text its own read refuses (The writer's reasons). No
+other text is refused: within 256 code points section 6.3's delta never passes 2^31 - 1.
 
 **`uri-template`**, read from the left: a literal character, a `%` and two hexadecimal digits, or
 an expression. An expression runs from its `{` to the first `}` after it, which is found before
@@ -1035,20 +1048,22 @@ Options are the library's own surface, which no RFC speaks of; their answers are
 
 | Capability | Cases | A port lacks it where |
 |---|---:|---|
-| `lone_surrogates` | 116 | its string cannot hold a lone surrogate, or is octets |
+| `lone_surrogates` | 120 | its string cannot hold a lone surrogate, or is octets |
 | `octets` | 1,541 | it has no read that takes octets |
 | `NOT_UNICODE` | 5 | its string cannot hold a lone surrogate for the expansion to refuse, or is octets |
-| `TOO_LONG` | 8 | its value cannot hold a text the writer refuses for it |
+| `TOO_LONG` | 9 | its value cannot hold a text the writer refuses for it |
+| `CODE_POINT` | 3 | its string cannot hold a lone surrogate, or is octets |
 | `PREFIX_OF_COMPOSITE` | 20 | its variables cannot hold a list or map under a prefix |
 | `other_family_network` | 14 | its types make a network of the other family unwritable in an option |
-| `write_options` | 266 | its write takes no options |
-| `write_reasons` | 187 | its write's refusal carries no reason or constraint as data |
+| `write_options` | 283 | its write takes no options |
+| `write_reasons` | 200 | its write's refusal carries no reason or constraint as data |
 | `count` | 167 | its refusal for a length carries no count |
 
 The cases of `NOT_UNICODE` fall within those of `lone_surrogates`: each holds a lone surrogate in a
-variable of its expansion. A port that lacks both skips 116 cases for the two, not 121, and with
-`other_family_network` 130, not 135. The counts of the table are each capability's own, so that
-they do not add.
+variable of its expansion. So do those of `CODE_POINT`, each a value holding one, and one of
+`TOO_LONG`'s, a value of 257 code points holding one. A port that lacks `lone_surrogates`,
+`NOT_UNICODE` and `CODE_POINT` skips 120 cases for them, not 128, and with `other_family_network`
+134, not 142. The counts of the table are each capability's own, so that they do not add.
 
 `other_family_network` is this hub's own: it marks a case whose `within` or `excluding` names a
 network of the other family than its format's, one holding a `:` for `ipv4` or `cidr4-network`,
@@ -1090,7 +1105,7 @@ Java's reads of Punycode answer only whether, so it has no kind to give this lim
 
 | Choice | Made by | Cases |
 |---|---|---|
-| Punycode's integers held to 2^31 - 1, the maxint RFC 3492 section 6.4 leaves to the implementation | the library | `punycode.text.39`, `punycode.text.42`, `punycode.edge.2` |
+| Punycode's integers held to 2^31 - 1, the maxint RFC 3492 section 6.4 leaves to the implementation | the library | `punycode.text.39`, `punycode.text.42`, `punycode.text.43`, `punycode.edge.2` |
 | Punycode held to 256 code points, read and written, where RFC 3492 holds it to none | the library | `punycode.length.2`, `punycode.length.4`, `punycode.length.6`, `punycode.length.18`, `punycode.length.19`, `punycode.length.20`, `punycode.length.value.2`, `punycode.length.value.4`, `punycode.length.value.6`, `punycode.length.value.8`, `punycode.length.value.10`, `punycode.length.value.11`, `punycode.length.value.12`, `punycode.length.value.13` |
 | A surrogate decoded from Punycode refused, where RFC 3492 decodes any code point | the library | `punycode.code-point.2`, `punycode.code-point.4` |
 | A prefix of a defined list or map refused, where RFC 6570 section 2.4.1 says only that a prefix is not applicable to one | the owner's ruling | `uri-template-expansion.prefix-of-composite.1`, `uri-template-expansion.prefix-of-composite.2`, `uri-template-expansion.prefix-of-composite.3`, `uri-template-expansion.prefix-of-composite.4`, `uri-template-expansion.prefix-of-composite.5`, `uri-template-expansion.prefix-of-composite.6`, `uri-template-expansion.prefix-of-composite.7`, `uri-template-expansion.prefix-of-composite.8`, `uri-template-expansion.prefix-of-composite.9`, `uri-template-expansion.prefix-of-composite.10`, `uri-template-expansion.prefix-of-composite.11`, `uri-template-expansion.prefix-of-composite.12`, `uri-template-expansion.prefix-of-composite.13`, `uri-template-expansion.prefix-of-composite.14`, `uri-template-expansion.prefix-of-composite.15`, `uri-template-expansion.prefix-of-composite.16`, `uri-template-expansion.prefix-of-composite.17`, `uri-template-expansion.prefix-of-composite.18`, `uritemplate-test.negative.expansion.1`, `uritemplate-test.negative.expansion.2` |
@@ -1126,7 +1141,7 @@ Java's reads of Punycode answer only whether, so it has no kind to give this lim
 | [`mailbox`](mailbox.json) | 160 | Mailboxes: each character on each side, empty atoms and sides, lengths, the domain as a host name | RFC 5321 sections 4.1.2 and 4.5.3.1, RFC 5322 section 3.2.3, by the owner's ruling |
 | [`mailbox-options`](mailbox-options.json) | 304 | `allow_dot_atom_domain` and `allow_internationalized`, alone and together, and a mailbox of each leading octet of UTF-8 | RFC 5322 section 3.4.1; RFC 6531 section 3.3 and RFC 6532 section 3.1, by the owner's ruling |
 | [`module-tables`](module-tables.json) | 53 | Texts first stated by one port's own tests, kept as cases; no port is the reference, and each answer is derived here as every other case's | as each case's format |
-| [`punycode`](punycode.json) | 188 | RFC 3492's samples read and written, the delimiter, digits and integers in each place, code points out of range, the overflow of section 6.4, lengths of 256 code points, 257 and thousands on each side, and a text of each leading octet of UTF-8 | RFC 3492 sections 5, 6 and 7.1; The choices |
+| [`punycode`](punycode.json) | 197 | RFC 3492's samples read and written, the delimiter, digits and integers in each place, code points out of range, the overflow of section 6.4, lengths of 256 code points, 257 and thousands on each side, a text of each leading octet of UTF-8, a lone surrogate refused written, and two texts that hold the damp to 700 | RFC 3492 sections 5, 6 and 7.1; The choices |
 | [`reference-options`](reference-options.json) | 163 | `schemes`, `allow_relative`, `allow_fragment`, alone, together and empty | this README |
 | [`reference-structure`](reference-structure.json) | 216 | References of every shape and each fault of structure | RFC 3986 sections 3 and 4 |
 | [`rfc3492`](rfc3492.json) | 44 | RFC 3492's sample strings as A-labels and U-labels | RFC 3492 section 7.1; IDNA2008 |
@@ -1139,8 +1154,8 @@ Java's reads of Punycode answer only whether, so it has no kind to give this lim
 | [`uri-template-expansion`](uri-template-expansion.json) | 428 | Each operator over each kind of value, exploded and not, prefixes, percent-encoding, undefined variables, a lone surrogate either side of a prefix's cut, each leading octet of UTF-8, and refusals | RFC 6570 sections 2.3, 2.4 and 3.2; The choices |
 | [`uri-template-options`](uri-template-options.json) | 92 | `max_level` at each level, after the grammar, and refused | RFC 6570 section 1.2; this README |
 | [`uritemplate-test`](uritemplate-test.json) | 145 | uritemplate-test's extended and negative cases, converted | uritemplate-test, below; RFC 6570; The choices |
-| [`writing-options`](writing-options.json) | 300 | Addresses written under `within` and `excluding`, and networks under the rule `zero_host_bits`, `min_prefix`, `max_prefix`, `within` and `excluding`: at each network's edges and either side, at every member of a list, between them and out of order, a network named twice, together and in the order judged | this README, A write and The options |
-| Total | 8,962 | | |
+| [`writing-options`](writing-options.json) | 317 | Addresses written under `within` and `excluding`, and networks under the rule `zero_host_bits`, `min_prefix`, `max_prefix`, `within` and `excluding`: at each network's edges and either side, at every member of a list, between them and out of order, a network named twice or with host bits, together and in the order judged | this README, A write and The options |
+| Total | 8,988 | | |
 
 Every verdict and every value in the suite is computed twice, by `../tools/write_cases.py`'s
 scans, written from this README, and by an independent reading that shares no code with them:
@@ -1162,14 +1177,16 @@ octets, as the characters Python's decoder gives them. A `value` is written by `
 rule of a write: its text, read back by the format's scan and its independent reading, which must
 both give the value, and judged by the case's options as that read judges it. The value of every
 text refused for a constraint on it is written again under the case's options, and must be refused
-for the same constraint, or the writer stops. Every `value` case of an address, a network, an EUI
-and Punycode is judged a second time by `check.py`'s own means of a write, which shares no code
-with the writer: an address's text by RFC 5952 section 4 over its groups, a network's bits held to
-the rule and the options by masks, an EUI's octets in their pairs, and Punycode by Python's codec.
-By the same means `check.py` holds each such format's accepted `written`, the write of the value
-read under the case's options, and the write again of the value of each text refused for a
-constraint on it. An expansion has no second means of a write in `check.py`: the scan's and the
-independent expansion, and the source's answer, are its three.
+for the same constraint, or the writer stops: of an address and a network by the write of its value
+under the options, and of a host name, a host and port, a reference and a URI Template by the read
+of the text it is written again as, which must give the value back, judged by the options. Every
+`value` case of an address, a network, an EUI and Punycode is judged a second time by `check.py`'s
+own means of a write, which shares no code with the writer: an address's text by RFC 5952 section 4
+over its groups, a network's bits held to the rule and the options by masks, an EUI's octets in
+their pairs, and Punycode by Python's codec. By the same means `check.py` holds each such format's
+accepted `written`, the write of the value read under the case's options, and the write again of the
+value of each text refused for a constraint on it. An expansion has no second means of a write in
+`check.py`: the scan's and the independent expansion, and the source's answer, are its three.
 
 The families `rfc6570` and `uritemplate-test` are converted from
 [uritemplate-test](https://github.com/uri-templates/uritemplate-test), Copyright 2011- The
@@ -1244,8 +1261,10 @@ python3 conformance/tools/write_cases.py --check
 python3 conformance/tools/check.py              # the contract, the formats, this table, the writer
 python3 conformance/tools/check.py --cases DIR  # another directory, without the writer
 python3 conformance/tools/uritemplate_test.py --verify DIR  # the transcription, against a checkout
+(cd conformance/tools && python3 -m unittest)  # the tools' own tests
 python3 conformance/tools/ltr8cases.py plant --kind answer --out DIR  # a copy with wrong answers
 python3 conformance/tools/ltr8cases.py plant --kind layout --out DIR  # a copy with breaches
+python3 conformance/tools/ltr8cases.py plant --kind write --out DIR   # a copy with wrong writes
 ruff check conformance/tools           # the lint, by tools/ruff.toml; it needs ruff
 ruff format --check conformance/tools  # the layout, by the same
 ```
@@ -1253,6 +1272,7 @@ ruff format --check conformance/tools  # the layout, by the same
 `ltr8cases.py` and `ruff.toml` are ltr8-io-standards' shared code, copied byte for byte; they are
 changed there and synced. `write_cases.py` writes the families; `addresses.py`, `names.py`,
 `punycode.py`, `references.py`, `templates.py` and `hostports.py` hold each format's scan and
-independent reading, and `uritemplate_test.py` the source of two families. A new case goes
+independent reading, `uritemplate_test.py` the source of two families, and `test_punycode.py`
+the tools' tests of what no case holds them to. A new case goes
 at the end of its group in `write_cases.py`, so that no id moves; a new family is a new file here,
 written by the tool, with its row in the table above.

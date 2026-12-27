@@ -287,7 +287,13 @@ def write_under(fmt: str, value, options: dict) -> tuple | None:
     if fmt == "punycode":
         assert not options, options
         text = written(fmt, value)
-        return ("reason", "TOO_LONG") if text is None else ("written", text)
+        if text is None:
+            return ("reason", "TOO_LONG")
+        # A lone surrogate has Punycode, which every read refuses for CODE_POINT, after its length:
+        # a write gives no text its own read refuses, by the manager's reading.
+        if any(0xD800 <= c <= 0xDFFF for c in value):
+            return ("reason", "CODE_POINT")
+        return ("written", text)
     if fmt not in WRITES_UNDER:
         return None
     text = written(reads, value)
@@ -312,6 +318,18 @@ def hold_rewrite(fmt: str, text, options: dict, value, broken: str) -> None:
     again = written(reads, value)
     if again is None and fmt in WRITTEN_AS_TEXT:
         again = text
+    if fmt not in WRITES_UNDER:
+        # A format whose write under options this file does not make: the text written again
+        # reads back to the value, which the options refuse for the same constraint.
+        back = None if again is None else scan(reads, lc.code_points(again), options)
+        if back is None or back[0] != "accepted" or back[1] != value:
+            raise SystemExit(
+                f"{fmt} {text!r}: refused for {broken}, and written again as {again!r}, {back}"
+            )
+        if constraint(fmt, options, back[1]) != broken:
+            raise SystemExit(
+                f"{fmt} {text!r}: refused for {broken}, and its value written again is not"
+            )
     limit = limits(reads, options)
     held = limit and "max_length" not in options
     if again is not None and held and len(lc.code_points(again)) > limit[0]:
@@ -1387,10 +1405,15 @@ def punycode(w: Writer) -> None:
                  "a-b-", "bcher-kva", "BCHER-KVA", "bcher-kva-", "xn--bcher-kva", "ls8h", "wca", "4dbrk0ce",
                  "\u00e9-a", "a\u00e9-a", "a-\u00e9", "a-a\U0001f600", "a b-a", "a-a b", "a-.", "a-_", "a-!",
                  "zz", "zzz", "9", "99", "a-99", "aaaaaaaa", "99999999999999", "zzzzzzzzzzzzzzzzzz",
-                 "a-zzzzzzzzzzzzzzzz", "99999999"]:  # fmt: skip
+                 "a-zzzzzzzzzzzzzzzz", "99999999", "9" * 26 + "a"]:  # fmt: skip
         w.read(cases, f, "text", "punycode", text)
     for cps in [[], [0x61], [0x80], [0xE9], [0x10FFFF], [0x1F600], [0x61, 0x10FFFF], [0xFFFD, 0x10000],
-                [0x2D], [0x2D, 0xE9], [0x41, 0xE9, 0x42]]:  # fmt: skip
+                [0x2D], [0x2D, 0xE9], [0x41, 0xE9, 0x42],
+                # Two pairs whose bias a damp of 699 or 701 in place of 700 would write otherwise.
+                [0x4A61, 0xA163], [0x9A78, 0x526D],
+                # A lone surrogate, whose Punycode every read refuses; and one past the length too,
+                # refused for the length first, as the read of its Punycode is.
+                [0xD800], [0x61, 0xDFFF], [0x61, 0xD800, 0x62], [0x61] * 256 + [0xD800]]:  # fmt: skip
         w.write_value(cases, f, "value", "punycode", cps)
     beyond = pc.encode([0x110000], None)
     surrogate = pc.encode([0xD800], None)
@@ -1415,12 +1438,15 @@ def punycode(w: Writer) -> None:
     # Each octet that begins a character of UTF-8, in a text written.
     for pair in lead_pairs():
         w.read(cases, f, "lead", "punycode", pc.encode(lc.code_points(f"a{pair}"), None))
+    # The two pairs of the damp, read.
+    for text in ["npp243s", "ier496o"]:
+        w.read(cases, f, "damp", "punycode", text)
 
 
 # The cases resting on the library's choices for Punycode: its integers held to 2^31 - 1, and a
 # surrogate decoded refused.
-PUNYCODE_CHOICES = ["punycode.text.39", "punycode.text.42", "punycode.code-point.2",
-                    "punycode.code-point.4", "punycode.edge.2"]  # fmt: skip
+PUNYCODE_CHOICES = ["punycode.text.39", "punycode.text.42", "punycode.text.43",
+                    "punycode.code-point.2", "punycode.code-point.4", "punycode.edge.2"]  # fmt: skip
 
 
 def choice_host_name(w: Writer) -> None:
@@ -2135,6 +2161,8 @@ ADDRESS_WRITES = {
         ({"within": ["10.1.2.0/8"]}, ["9.255.255.255", "10.0.0.0", "10.255.255.255", "11.0.0.0"]),
         ({"excluding": []}, ["10.0.0.1"]),
         ({"within": ["10.0.0.0/8"], "excluding": []}, ["10.0.0.1", "11.0.0.0"]),
+        ({"excluding": ["192.0.2.0/24", "10.0.0.0/8"]}, ["10.0.0.0", "11.0.0.0", "192.0.2.255", "192.0.3.0"]),
+        ({"excluding": ["10.1.2.0/8"]}, ["9.255.255.255", "10.0.0.0", "10.255.255.255", "11.0.0.0"]),
     ],
     "ipv6": [
         ({"within": ["2001:db8::/32"]},
@@ -2165,6 +2193,10 @@ ADDRESS_WRITES = {
         ({"within": ["2001:db8::1/32"]}, ["2001:db8::", "2001:db9::"]),
         ({"excluding": []}, ["2001:db8::1"]),
         ({"within": ["2001:db8::/32"], "excluding": []}, ["2001:db8::1", "::1"]),
+        ({"within": ["::1/128"]}, ["::", "::1", "::2"]),
+        ({"excluding": ["fe80::/10", "2001:db8::/32"]}, ["2001:db8::", "2001:db9::", "febf:ffff:ffff:ffff:ffff:ffff:ffff:ffff",
+                                                        "fec0::"]),
+        ({"excluding": ["2001:db8::1/32"]}, ["2001:db8::", "2001:db9::"]),
     ],
 }  # fmt: skip
 
