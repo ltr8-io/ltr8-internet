@@ -248,6 +248,72 @@ def builds(fmt: str, options: dict) -> bool:
     return True
 
 
+def counted(text, octets: bytes | None = None) -> int:
+    """The code points of a text a length refuses, counted twice: as code points, and as the UTF-16
+    units of the text less its pairs, or for octets as the characters Python's decoder gives, one
+    U+FFFD for each maximal subpart of an ill-formed sequence."""
+    n = len(lc.code_points(text))
+    if octets is not None:
+        other = len(octets.decode("utf-8", "replace"))
+    else:
+        s = "".join(map(chr, lc.code_points(text)))
+        other = len(s.encode("utf-16-le", "surrogatepass")) // 2 - sum(ord(c) > 0xFFFF for c in s)
+    if n != other:
+        raise SystemExit(f"{text!r}: counted {n} code points, and {other}")
+    return n
+
+
+# The formats whose write of a value the suite states under options, by the rule of a write: the
+# text the value is written as, read back by the format's scan and its independent reading, which
+# must both give the value, and judged by the options as that read judges it. A network parser's
+# format writes its network's text. A reference and a URI Template are written as their text, the
+# text a case's value was read from (The formats).
+WRITES_UNDER = {"ipv4", "ipv6", "cidr4", "cidr6", "cidr4-network", "cidr6-network", "eui48", "eui64"}
+WRITTEN_AS_TEXT = {"uri-reference", "iri-reference", "uri-template"}
+
+
+def write_under(fmt: str, value, options: dict) -> tuple | None:
+    """What the format made with ``options`` writes for ``value``: ``("written", text)``,
+    ``("reason", name)`` for a writer's reason, judged first, or ``("constraint", name, None)``.
+    None for a format whose write under options the suite does not state."""
+    reads = NETWORK_PARSERS.get(fmt, fmt)
+    if fmt == "punycode":
+        assert not options, options
+        text = written(fmt, value)
+        return ("reason", "TOO_LONG") if text is None else ("written", text)
+    if fmt not in WRITES_UNDER:
+        return None
+    text = written(reads, value)
+    t = lc.code_points(text)
+    back, other = scan(reads, t, options), independent(reads, t, options)
+    if back[0] != "accepted" or back[1] != value or other != value:
+        raise SystemExit(f"{fmt} {value!r}: written {text!r}, which reads back {back}, {other!r}")
+    broken = constraint(fmt, options, back[1])
+    return ("constraint", broken, None) if broken else ("written", text)
+
+
+def hold_rewrite(fmt: str, text, options: dict, value, broken: str) -> None:
+    """A text read and refused for a constraint on its value: the value, written again under all
+    the case's options, is refused for the same constraint (the contract's Refused, with a
+    constraint); and no text it is written again as breaks a length held by its default, which the
+    case does not set (A value written again past a default length), or the writer stops."""
+    reads = NETWORK_PARSERS.get(fmt, fmt)
+    if fmt in WRITES_UNDER:
+        got = write_under(fmt, value, options)
+        if got != ("constraint", broken, None):
+            raise SystemExit(f"{fmt} {text!r}: refused for {broken}, and written again {got}")
+    again = written(reads, value)
+    if again is None and fmt in WRITTEN_AS_TEXT:
+        again = text
+    limit = limits(reads, options)
+    if again is not None and limit and "max_length" not in options:
+        if len(lc.code_points(again)) > limit[0]:
+            raise SystemExit(
+                f"{fmt} {text!r}: refused for {broken}, and written again past the default"
+                f" max_length, {len(lc.code_points(again))} code points"
+            )
+
+
 def subparts(octets: bytes) -> tuple[str, list[int]]:
     """The text ``octets`` are read as, each maximal subpart a lone surrogate, and the octet each
     character begins at, then their end. Python's decoder hands its error handler one maximal
@@ -330,7 +396,7 @@ class Writer:
         if length and family != "choice-length-limit":
             raise SystemExit(f"{fmt} {text!r}: of a length refused, in a family not of it")
         if length:
-            case["refused"] = {"constraint": length}
+            case["refused"] = {"constraint": length, "count": counted(text, octets)}
         elif value is None:
             case["refused"] = {"reason": answer[1]}
             if answer[2] is not None:
@@ -339,10 +405,17 @@ class Writer:
             broken = constraint(fmt, options or {}, value)
             if broken:
                 case["refused"] = {"constraint": broken}
+                hold_rewrite(fmt, text, options or {}, value, broken)
             else:
                 case["accepted"] = as_json(reads, value)
                 if written(reads, value) is not None:
                     case["written"] = lc.text(written(reads, value))
+                    held = write_under(fmt, value, options or {})
+                    if held is not None and held != ("written", written(reads, value)):
+                        raise SystemExit(
+                            f"{fmt} {text!r}: read under {options}, its value written answers"
+                            f" {held}"
+                        )
         k = key(fmt, text, options)
         if k in DISPUTED:
             self.used.add(k)
@@ -365,14 +438,26 @@ class Writer:
         case["octets"] = octets.hex()
         cases.append(case)
 
-    def write_value(self, cases, family: str, group: str, fmt: str, value) -> None:
-        text = written(fmt, value)
-        case = {"id": self.next_id(family, group), "format": fmt, "value": as_json(fmt, value)}
-        if text is None:
-            assert fmt == "punycode", (fmt, value)
-            case["refused"] = {"reason": "TOO_LONG"}
+    def write_value(self, cases, family: str, group: str, fmt: str, value, options=None) -> None:
+        """A value written under ``options``, or under none, by the rule of a write: a writer's
+        reason first, then the read of the text it would write, which must give the value back,
+        judged by the options as that read judges it."""
+        case = {"id": self.next_id(family, group), "format": fmt}
+        if options:
+            assert builds(NETWORK_PARSERS.get(fmt, fmt), options), (fmt, options)
+            case["options"] = options
+        case["value"] = as_json(NETWORK_PARSERS.get(fmt, fmt), value)
+        answer = write_under(fmt, value, options or {})
+        if answer is None:
+            raise SystemExit(f"{fmt}: no rule of a write of {value!r} under {options}")
+        if answer[0] == "written":
+            case["written"] = lc.text(answer[1])
+        elif answer[0] == "reason":
+            case["refused"] = {"reason": answer[1]}
         else:
-            case["written"] = text
+            case["refused"] = {"constraint": answer[1]}
+            if answer[2] is not None:
+                case["refused"]["count"] = answer[2]
         cases.append(case)
 
     def refuse_options(self, cases, family: str, group: str, fmt: str, options: dict) -> None:
