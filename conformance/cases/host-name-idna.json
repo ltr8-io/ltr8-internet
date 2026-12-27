@@ -530,6 +530,7 @@
 {"id": "host-name-idna.context-properties.5", "format": "host-name", "input": "\u0375\u1d26.example", "accepted": {"ascii": "xn--wva862k.example", "unicode": "\u0375\u1d26.example"}, "written": "\u0375\u1d26.example"},
 {"id": "host-name-idna.context-properties.6", "format": "host-name", "input": "\u0375\u0375.example", "refused": {"reason": "CHARACTER_NOT_PERMITTED", "index": 1}},
 {"id": "host-name-idna.context-properties.7", "format": "host-name", "input": "\u0647\u200c\u0627.example", "accepted": {"ascii": "xn--mgb7d545h.example", "unicode": "\u0647\u200c\u0627.example"}, "written": "\u0647\u200c\u0627.example"},
+{"id": "host-name-idna.context-properties.8", "format": "host-name", "input": "\u30fb\u30fb2\u0000\u3007=1z.example", "refused": {"reason": "CHARACTER_NOT_PERMITTED", "index": 3}},
 {"id": "host-name-idna.a-label-overflow.1", "format": "host-name", "input": "xn--99999999999999999999999999a.example", "refused": {"reason": "NOT_AN_A_LABEL", "index": 0}},
 {"id": "host-name-idna.a-label-overflow.2", "format": "host-name", "input": "a.xn--a-99999999999999999999999999a", "refused": {"reason": "NOT_AN_A_LABEL", "index": 2}}
 ]}

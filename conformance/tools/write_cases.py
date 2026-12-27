@@ -1347,9 +1347,10 @@ def host_name_idna(w: Writer) -> None:
     # The contextual rules over Unicode's Script and Joining_Type, of code points whose properties
     # the scan's tables once lacked: U+3007, U+309D, U+30FD and U+3400 beside U+30FB, U+0375 before
     # U+1D26 and before itself, and U+200C between U+0647 and U+0627. Each is assigned, of the
-    # same Script and Joining_Type, from Unicode 6.0 to 18.0.
+    # same Script and Joining_Type, from Unicode 6.0 to 18.0. Last, the text on which the hub and
+    # the Python parted from the Rust and the Java: two U+30FB, held by a later U+3007, and a NUL.
     for text in ["\u3007\u30fb", "\u309d\u30fb", "\u30fd\u30fb", "\u30fb\u3400", "\u0375\u1d26", "\u0375\u0375",
-                 "\u0647\u200c\u0627"]:  # fmt: skip
+                 "\u0647\u200c\u0627", "\u30fb\u30fb2\x00\u3007=1z"]:  # fmt: skip
         w.read(cases, f, "context-properties", "host-name", text + ".example")
     # An A-label whose integer passes what Python's codec holds, far past maxint.
     for text in ["xn--" + "9" * 26 + "a.example", "a.xn--a-" + "9" * 26 + "a"]:
