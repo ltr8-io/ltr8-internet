@@ -689,12 +689,12 @@ names no index:
 
 A port gives each with its refusal for a value it cannot write, which
 [`docs/surface.md`](../../docs/surface.md) names: of Punycode under A text past the limit, read or
-written, and of an expansion under A refusal of an expansion. `TOO_LONG` is a reason of a read too, of a text
-of more than 256 code points, and the same fault, Punycode past the library's limit: a read gives
-it with the port's limit refusal (The limits), and a write with its refusal for a value it cannot
-write. `PREFIX_OF_COMPOSITE` and `NOT_UNICODE` are a writer's alone, since `uri-template-expansion`
-reads nothing. A port whose value cannot hold what one of these refuses lacks that reason's
-capability (The capabilities).
+written, and of an expansion under A refusal of an expansion. `TOO_LONG` is a reason of a read too,
+of a text of more than 256 code points, and the same fault, Punycode past the library's limit: a
+read gives it with the port's limit refusal (The limits), and a write with its refusal for a value
+it cannot write. `PREFIX_OF_COMPOSITE` and `NOT_UNICODE` are a writer's alone, since
+`uri-template-expansion` reads nothing. A port whose value cannot hold what one of these refuses
+lacks that reason's capability (The capabilities).
 
 A reason a port's write gives only for a host value that no value of this README's shape can state
 is no writer's reason of the suite and has no row (A writer's reason, in the contract above). A
@@ -726,10 +726,10 @@ is an integer.
 
 The length is the text's code points (Indexes and lengths), as the text is written: a `%C3%A9`
 counts six and an `é` one. A refusal for either holds the `count` of those code points, of the text
-read, or of the text a write would have written. A read of a range holds the range's length. A port bounds what it reads
-of a text to judge it: a limit of n code points is answered from at most 4n octets of UTF-8, or 2n
-UTF-16 units. The empty text is a
-reference and a URI Template, so their `max_length` may be 0; no mailbox is empty.
+read, or of the text a write would have written. A read of a range holds the range's length. A
+port bounds what it reads of a text to judge it: a limit of n code points is answered from at most
+4n octets of UTF-8, or 2n UTF-16 units. The empty text is a reference and a URI Template, so their
+`max_length` may be 0; no mailbox is empty.
 
 A text of a length they refuse is refused for that, whatever else is wrong with it, naming the
 option and no index. The refusal is a constraint on the text: there is no value to judge or to hand
