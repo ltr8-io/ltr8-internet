@@ -45,11 +45,18 @@ class Script(unittest.TestCase):
                 assert names.script(cp) is None
 
     def test_a_code_point_the_host_does_not_assign_has_none(self) -> None:
-        # Han in ucd.py's tables, of blocks a host may not yet assign: read only where it does.
-        for cp in [0x2EBF0, 0x31350, 0x323AF]:
-            assigned = unicodedata.category(chr(cp)) != "Cn"
-            with self.subTest(cp=f"U+{cp:04X}", assigned=assigned):
-                assert names.script(cp) == ("Han" if assigned else None)
+        # The tables are of a newer Unicode than the host may be: what they hold of a code point
+        # the host leaves unassigned is not read. On Unicode 15.1, CJK Extension J is such.
+        unassigned = [
+            cp
+            for runs in ucd.SCRIPTS.values()
+            for lo, hi in runs
+            for cp in range(lo, hi + 1)
+            if unicodedata.category(chr(cp)) == "Cn"
+        ]
+        if names.HOST_UNICODE < (17, 0):
+            assert 0x323B0 in unassigned
+        assert all(names.script(cp) is None for cp in unassigned)
 
 
 class JoiningType(unittest.TestCase):
@@ -70,6 +77,16 @@ class JoiningType(unittest.TestCase):
         ]:
             with self.subTest(cp=f"U+{cp:04X}"):
                 assert names.joining_type(cp) == kind
+
+    def test_a_code_point_the_host_does_not_assign_is_non_joining(self) -> None:
+        unassigned = [
+            cp
+            for runs in ucd.JOINING.values()
+            for lo, hi in runs
+            for cp in range(lo, hi + 1)
+            if unicodedata.category(chr(cp)) == "Cn"
+        ]
+        assert all(names.joining_type(cp) == "U" for cp in unassigned)
 
 
 class Contexts(unittest.TestCase):

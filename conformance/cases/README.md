@@ -515,12 +515,12 @@ reference quotes it itself, and masks what it must.
 | `uri-template-expansion` | nothing: a template and its variables are a `value` | RFC 6570 section 3 | `{"template", "variables"}` | the expansion |
 | `host-port` | a host and an optional port | RFC 3986 sections 3.2.2 and 3.2.3's `host [":" port]`, the host as `host` reads it | `{"host", "port"}` | below |
 
-A value's octets are lower-case base16. Every accepted case of a format that writes holds
-`written`, the write of the value read under the case's options. `ipv4`, `ipv6`, `cidr4`, `cidr6`,
-`cidr4-network`, `cidr6-network`, `eui48`, `eui64` and `punycode` also write a case's `value`, and
-`uri-template-expansion` writes a `value` alone. No case of `mailbox`, `uri-reference`,
-`iri-reference` or `uri-template` holds `written` or a `value`: this README states no write of
-their values (A write).
+A value's octets are lower-case base16. Every accepted case of a format that writes holds `written`,
+the write of the value read under the case's options. `ipv4`, `ipv6`, `cidr4`, `cidr6`,
+`cidr4-network`, `cidr6-network`, `eui48`, `eui64`, `host-name`, `host-port` and `punycode` also
+write a case's `value`, and `uri-template-expansion` writes a `value` alone. No case of `mailbox`,
+`uri-reference`, `iri-reference` or `uri-template` holds `written` or a `value`: this README states
+no write of their values (A write).
 
 - **Addresses.** A `dec-octet` is `0` to `255` with no leading zero; nothing else is read: no
   short form, no octal or hexadecimal, no zone identifier, no character beyond ASCII. An IPv6
@@ -651,6 +651,14 @@ with the refusal the read would give. A writer's reason is judged first (The wri
   1.1's form.
 - **`punycode`** takes no option, and is refused for `TOO_LONG` where the Punycode would have more
   than 256 code points (The length of a text, The writer's reasons).
+- **`host-name`** writes `unicode`, the name in lower case with each internationalized label as
+  its U-label, whatever the spelling read, and is refused for `allow_idn` where it is false and a
+  label is internationalized, as the read of that text is.
+- **`host`** takes no option, and writes a name's `unicode` or an address's text, without
+  brackets.
+- **`host-port`** writes the host's text, an IPv6 address in brackets, then `:` and the port where
+  there is one, and is refused as its read is: for `allow_idn` first, then `allow_no_port`,
+  `min_port` and `max_port`. A port bound admits a value with no port.
 - **`uri-template-expansion`** takes no option, and is refused for its two reasons (The writer's
   reasons).
 
@@ -659,15 +667,19 @@ and none is a spelling out of bounds. The `writing-options` family holds the wri
 and `ipv6-written`, `choice-ipv6-mixed`, `cidr-written`, `eui-written`, `punycode` and the
 expansions those under none.
 
-No `value` case is of `host-name`, `host`, `host-port`, `mailbox`, `uri-reference`,
-`iri-reference` or `uri-template`. Their writes are asked through the rules of the contract: of
-`host-name`, `host` and `host-port`, the write of each accepted case's value read, under the case's
-options, which `written` states; of every format, the write of a text of each `input`, and the
-write again of the value of a text refused for a constraint on it. A reference and a URI Template
-are written as their text, so the text written again of one refused for `schemes`,
+A value of `host-name`, `host` and `host-port` is written as a text of its own, not as the text
+read, so each accepted case of them holds `written`, the write of its value under the case's
+options. A `value` case of them holds options: with none, the value's write is the `written` of
+the case that reads its text, which a `value` case would restate. `host` takes no option, so no
+`value` case is of it.
+
+No `value` case is of `mailbox`, `uri-reference`, `iri-reference` or `uri-template`. Their writes
+are asked through the rules of the contract: of every format, the write of a text of each `input`,
+and the write again of the value of a text refused for a constraint on it. A reference and a URI
+Template are written as their text, so the text written again of one refused for `schemes`,
 `allow_relative`, `allow_fragment` or `max_level` is the text read, within its default length;
-`write_cases.py` holds that no such text breaks a length held by its default (the contract's A
-value written again past a default length).
+`write_cases.py` holds that no such text breaks a length held by its default (the contract's A value
+written again past a default length).
 
 A write the suite asks is one of a format's: of the port's parser made with the case's options,
 and, of a case that holds none, of the port's plain writes too, which take no option and write the
@@ -699,11 +711,11 @@ lacks that reason's capability (The capabilities).
 A reason a port's write gives only for a host value that no value of this README's shape can state
 is no writer's reason of the suite and has no row (A writer's reason, in the contract above). A
 value of `ipv6` is 16 octets and holds no scope; one of `eui48` or `eui64` holds 6 or 8 octets, the
-format's width; a network's prefix length is 0 to the family's width; and a host and port's port 0
-to 65535. So a scoped address, an EUI of another width, and a prefix length or a port outside those
-given by parts, each of which the Java's write refuses with a reason of its own, are not rows: the
-hub's [`docs/differences.md`](../../docs/differences.md) names each, and the port's own tests hold
-it.
+format's width; a network's prefix length is 0 to the family's width; a host's IPv6 address holds no
+scope either; and a host and port's port is 0 to 65535. So a scoped address, an EUI of another
+width, and a prefix length or a port outside those given by parts, each of which the Java's write
+refuses with a reason of its own, are not rows: the hub's
+[`docs/differences.md`](../../docs/differences.md) names each, and the port's own tests hold it.
 
 ## The writer's options
 
@@ -1041,8 +1053,8 @@ Options are the library's own surface, which no RFC speaks of; their answers are
 | `TOO_LONG` | 8 | its value cannot hold a text the writer refuses for it |
 | `PREFIX_OF_COMPOSITE` | 20 | its variables cannot hold a list or map under a prefix |
 | `other_family_network` | 14 | its types make a network of the other family unwritable in an option |
-| `write_options` | 266 | its write takes no options |
-| `write_reasons` | 187 | its write's refusal carries no reason or constraint as data |
+| `write_options` | 341 | its write takes no options |
+| `write_reasons` | 224 | its write's refusal carries no reason or constraint as data |
 | `count` | 167 | its refusal for a length carries no count |
 
 The cases of `NOT_UNICODE` fall within those of `lone_surrogates`: each holds a lone surrogate in a
@@ -1139,8 +1151,8 @@ Java's reads of Punycode answer only whether, so it has no kind to give this lim
 | [`uri-template-expansion`](uri-template-expansion.json) | 428 | Each operator over each kind of value, exploded and not, prefixes, percent-encoding, undefined variables, a lone surrogate either side of a prefix's cut, each leading octet of UTF-8, and refusals | RFC 6570 sections 2.3, 2.4 and 3.2; The choices |
 | [`uri-template-options`](uri-template-options.json) | 92 | `max_level` at each level, after the grammar, and refused | RFC 6570 section 1.2; this README |
 | [`uritemplate-test`](uritemplate-test.json) | 145 | uritemplate-test's extended and negative cases, converted | uritemplate-test, below; RFC 6570; The choices |
-| [`writing-options`](writing-options.json) | 300 | Addresses written under `within` and `excluding`, and networks under the rule `zero_host_bits`, `min_prefix`, `max_prefix`, `within` and `excluding`: at each network's edges and either side, at every member of a list, between them and out of order, a network named twice, together and in the order judged | this README, A write and The options |
-| Total | 8,972 | | |
+| [`writing-options`](writing-options.json) | 375 | Addresses written under `within` and `excluding`, and networks under the rule `zero_host_bits`, `min_prefix`, `max_prefix`, `within` and `excluding`: at each network's edges and either side, at every member of a list, between them and out of order, a network named twice, together and in the order judged; host names under `allow_idn`; hosts and ports under `allow_idn`, `allow_no_port`, `min_port` and `max_port`, each bound at it and either side, every host kind, and `allow_idn` judged before each other option | this README, A write and The options |
+| Total | 9,047 | | |
 
 Every verdict and every value in the suite is computed twice, by `../tools/write_cases.py`'s
 scans, written from this README, and by an independent reading that shares no code with them:

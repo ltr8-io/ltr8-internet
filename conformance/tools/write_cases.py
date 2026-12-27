@@ -275,7 +275,7 @@ def counted(text, octets: bytes | None = None) -> int:
 # format writes its network's text. A reference and a URI Template are written as their text, the
 # text a case's value was read from (The formats).
 WRITES_UNDER = {"ipv4", "ipv6", "cidr4", "cidr6", "cidr4-network", "cidr6-network", "eui48",
-                "eui64"}  # fmt: skip
+                "eui64", "host-name", "host", "host-port"}  # fmt: skip
 WRITTEN_AS_TEXT = {"uri-reference", "iri-reference", "uri-template"}
 
 
@@ -2258,6 +2258,51 @@ NETWORK_WRITES = {
 }  # fmt: skip
 
 
+# Host names and hosts and ports written under each option, by the texts their values are read
+# from: allow_idn true and false over names of ASCII, of an A-label and of a U-label, in any label;
+# allow_no_port true and false over a host with a port and with none, port 0 among them; each port
+# bound at it, one inside and one past, alone and as a pair, a bound of 0 and of 65535; every host
+# kind; and allow_idn with each other option, the one order a value shows: no value breaks both
+# allow_no_port and a bound, and none both bounds of a pair that builds.
+HOST_WRITES = {
+    "host-name": [
+        ({"allow_idn": True}, ["example.com", "xn--bcher-kva.example", "a.b\u00fccher"]),
+        ({"allow_idn": False}, ["example.com", "a", "a-b.c-d", "xn--bcher-kva.example", "a.b\u00fccher",
+                                "\u4f8b\u3048.\u30c6\u30b9\u30c8", "b\u00fccher.a.b"]),
+    ],
+    "host-port": [
+        ({"allow_idn": True}, ["b\u00fccher.example:80", "b\u00fccher.example"]),
+        ({"allow_idn": False}, ["b\u00fccher.example:80", "b\u00fccher.example", "a.xn--bcher-kva:1",
+                                "example.com:80", "example.com", "192.0.2.1:80", "[2001:db8::1]:443"]),
+        ({"allow_no_port": True}, ["example.com", "[2001:db8::1]"]),
+        ({"allow_no_port": False}, ["example.com", "example.com:0", "example.com:80", "192.0.2.1",
+                                    "[2001:db8::1]", "[2001:db8::1]:0", "b\u00fccher.example"]),
+        ({"min_port": 1024}, ["example.com:1023", "example.com:1024", "example.com:1025",
+                              "example.com:65535", "example.com:0", "example.com"]),
+        ({"max_port": 1023}, ["example.com:1022", "example.com:1023", "example.com:1024",
+                              "example.com:0", "example.com:65535", "example.com"]),
+        ({"min_port": 80, "max_port": 80}, ["example.com:79", "example.com:80", "example.com:81",
+                                            "example.com"]),
+        ({"min_port": 0}, ["example.com:0"]),
+        ({"max_port": 65535}, ["example.com:65535"]),
+        ({"min_port": 65535}, ["example.com:65534", "example.com:65535"]),
+        ({"max_port": 0}, ["example.com:0", "example.com:1"]),
+        ({"min_port": 0, "max_port": 65535}, ["example.com:0", "example.com:65535"]),
+        ({"min_port": 1024, "max_port": 8080}, ["example.com:80", "example.com:1024", "example.com:8080",
+                                                "example.com:9000", "192.0.2.1:1023", "192.0.2.1:8081",
+                                                "[2001:db8::1]:1023", "[::ffff:192.0.2.1]:8080"]),
+        ({"allow_idn": False, "allow_no_port": False}, ["b\u00fccher.example", "example.com",
+                                                        "b\u00fccher.example:80"]),
+        ({"allow_idn": False, "min_port": 1024}, ["b\u00fccher.example:80", "example.com:80",
+                                                  "b\u00fccher.example"]),
+        ({"allow_no_port": False, "max_port": 1023}, ["example.com", "example.com:1024", "example.com:1023"]),
+        ({"allow_idn": False, "allow_no_port": False, "min_port": 1024, "max_port": 8080},
+         ["b\u00fccher.example", "example.com", "example.com:80", "example.com:9000", "example.com:8080",
+          "b\u00fccher.example:9000"]),
+    ],
+}  # fmt: skip
+
+
 def writing_options(w: Writer) -> None:
     f = "writing-options"
     cases = w.family(
@@ -2265,7 +2310,9 @@ def writing_options(w: Writer) -> None:
         "Values written under their format's options: addresses under within and excluding, and"
         " networks under the rule of zero host bits, min_prefix, max_prefix, within and excluding,"
         " each at its edges and either side, at every member of a list and between them, together"
-        " and in the order judged.",
+        " and in the order judged; host names under allow_idn; and hosts and ports under allow_idn,"
+        " allow_no_port, min_port and max_port, each bound at it and either side, and allow_idn judged"
+        " first.",
     )
     for fmt, rows in ADDRESS_WRITES.items():
         for options, texts in rows:
@@ -2275,6 +2322,12 @@ def writing_options(w: Writer) -> None:
         for options, texts in rows:
             for text in texts:
                 w.write_value(cases, f, fmt, fmt, ad.network(text), options)
+    for fmt, rows in HOST_WRITES.items():
+        for options, texts in rows:
+            for text in texts:
+                read = scan(fmt, lc.code_points(text), {})
+                assert read[0] == "accepted", (fmt, text, read)
+                w.write_value(cases, f, fmt, fmt, read[1], options)
 
 
 def choice_length_limit(w: Writer) -> None:
