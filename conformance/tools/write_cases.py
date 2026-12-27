@@ -12,6 +12,12 @@ and RFC 3987 section 2.2's ABNF and Appendix B's split; a mailbox by its ABNF; a
 disagreement stops the writer, since one of them is wrong. The text an address is written as is
 Python's ``ipaddress``'s.
 
+A value is written by the rule of a write, ``write_under``: a writer's reason first, then its text,
+read back by the scan and the independent reading, which must both give the value, judged by the
+options as that read judges it. Every accepted case's ``written`` is that write under its options,
+and the value of every text refused for a constraint on it is written again and refused for the
+same constraint, or the writer stops.
+
 A case on which the Java module answers otherwise, and the RFC does not settle it for the module,
 is written to ``../disputed/`` rather than the suite, with the sentence ``DISPUTED`` gives it.
 
@@ -268,7 +274,8 @@ def counted(text, octets: bytes | None = None) -> int:
 # must both give the value, and judged by the options as that read judges it. A network parser's
 # format writes its network's text. A reference and a URI Template are written as their text, the
 # text a case's value was read from (The formats).
-WRITES_UNDER = {"ipv4", "ipv6", "cidr4", "cidr6", "cidr4-network", "cidr6-network", "eui48", "eui64"}
+WRITES_UNDER = {"ipv4", "ipv6", "cidr4", "cidr6", "cidr4-network", "cidr6-network", "eui48",
+                "eui64"}  # fmt: skip
 WRITTEN_AS_TEXT = {"uri-reference", "iri-reference", "uri-template"}
 
 
@@ -306,12 +313,12 @@ def hold_rewrite(fmt: str, text, options: dict, value, broken: str) -> None:
     if again is None and fmt in WRITTEN_AS_TEXT:
         again = text
     limit = limits(reads, options)
-    if again is not None and limit and "max_length" not in options:
-        if len(lc.code_points(again)) > limit[0]:
-            raise SystemExit(
-                f"{fmt} {text!r}: refused for {broken}, and written again past the default"
-                f" max_length, {len(lc.code_points(again))} code points"
-            )
+    held = limit and "max_length" not in options
+    if again is not None and held and len(lc.code_points(again)) > limit[0]:
+        raise SystemExit(
+            f"{fmt} {text!r}: refused for {broken}, and written again past the default"
+            f" max_length, {len(lc.code_points(again))} code points"
+        )
 
 
 def subparts(octets: bytes) -> tuple[str, list[int]]:
@@ -579,7 +586,7 @@ def families() -> tuple[list[lc.Family], list[lc.Family]]:
                  uri_characters, iri_characters, reference_structure, reference_options,
                  module_tables, sampled, rfc6570, uritemplate_test_family, uri_template, uri_template_options,
                  uri_template_expansion, host_port, choice_host_port, host_port_options,
-                 choice_length_limit, host_patterns, octets]:  # fmt: skip
+                 choice_length_limit, host_patterns, octets, writing_options]:  # fmt: skip
         make(w)
     unused = set(DISPUTED) - w.used
     if unused:
@@ -2094,6 +2101,170 @@ def host_port_options(w: Writer) -> None:
     for opts in [{"min_port": -1}, {"min_port": 65536}, {"max_port": -1}, {"max_port": 65536},
                  {"min_port": 8080, "max_port": 1024}, {"min_port": 1, "max_port": 0}]:  # fmt: skip
         w.refuse_options(cases, f, "refused", "host-port", opts)
+
+
+# Values written under options
+
+# The options of an address's parser, each beside the addresses it is asked at: each network's
+# first and last address and the ones either side, every member of a list and the gaps between
+# them, a list out of order and one naming a network twice, the two options together where each
+# refuses and where both do, a network of host bits set, and an empty excluding.
+ADDRESS_WRITES = {
+    "ipv4": [
+        ({"within": ["10.0.0.0/8"]}, ["9.255.255.255", "10.0.0.0", "10.255.255.255", "11.0.0.0"]),
+        ({"excluding": ["10.0.0.0/8"]}, ["9.255.255.255", "10.0.0.0", "10.255.255.255", "11.0.0.0"]),
+        ({"within": ["10.0.0.0/8", "192.0.2.0/24"]},
+         ["9.255.255.255", "10.0.0.0", "10.255.255.255", "11.0.0.0", "172.16.0.1", "192.0.1.255", "192.0.2.0",
+          "192.0.2.255", "192.0.3.0"]),
+        ({"excluding": ["10.0.0.0/8", "192.0.2.0/24"]},
+         ["9.255.255.255", "10.0.0.0", "10.255.255.255", "11.0.0.0", "172.16.0.1", "192.0.1.255", "192.0.2.0",
+          "192.0.2.255", "192.0.3.0"]),
+        ({"within": ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"]},
+         ["10.0.0.0", "10.255.255.255", "11.0.0.0", "172.15.255.255", "172.16.0.0", "172.31.255.255", "172.32.0.0",
+          "192.167.255.255", "192.168.0.0", "192.168.255.255", "192.169.0.0"]),
+        ({"within": ["192.0.2.0/24", "10.0.0.0/8"]}, ["10.0.0.0", "11.0.0.0", "192.0.2.255", "192.0.3.0"]),
+        ({"within": ["10.0.0.0/8", "10.0.0.0/8"]}, ["10.0.0.0", "10.255.255.255", "11.0.0.0"]),
+        ({"excluding": ["10.0.0.0/8", "10.0.0.0/8"]}, ["10.0.0.0", "10.255.255.255", "11.0.0.0"]),
+        ({"within": ["10.0.0.0/8"], "excluding": ["10.255.0.0/16"]},
+         ["10.0.0.0", "10.254.255.255", "10.255.0.0", "10.255.255.255", "11.0.0.0"]),
+        ({"within": ["10.0.0.0/8"], "excluding": ["0.0.0.0/0"]}, ["10.0.0.1", "11.0.0.0"]),
+        ({"within": ["0.0.0.0/0"]}, ["0.0.0.0", "255.255.255.255"]),
+        ({"excluding": ["0.0.0.0/0"]}, ["0.0.0.0", "255.255.255.255"]),
+        ({"within": ["10.1.2.3/32"]}, ["10.1.2.2", "10.1.2.3", "10.1.2.4"]),
+        ({"excluding": ["10.1.2.3/32"]}, ["10.1.2.2", "10.1.2.3", "10.1.2.4"]),
+        ({"within": ["10.1.2.0/8"]}, ["9.255.255.255", "10.0.0.0", "10.255.255.255", "11.0.0.0"]),
+        ({"excluding": []}, ["10.0.0.1"]),
+        ({"within": ["10.0.0.0/8"], "excluding": []}, ["10.0.0.1", "11.0.0.0"]),
+    ],
+    "ipv6": [
+        ({"within": ["2001:db8::/32"]},
+         ["2001:db7:ffff:ffff:ffff:ffff:ffff:ffff", "2001:db8::", "2001:db8:ffff:ffff:ffff:ffff:ffff:ffff",
+          "2001:db9::"]),
+        ({"excluding": ["2001:db8::/32"]},
+         ["2001:db7:ffff:ffff:ffff:ffff:ffff:ffff", "2001:db8::", "2001:db8:ffff:ffff:ffff:ffff:ffff:ffff",
+          "2001:db9::"]),
+        ({"within": ["2001:db8::/32", "fe80::/10"]},
+         ["2001:db7:ffff:ffff:ffff:ffff:ffff:ffff", "2001:db8::", "2001:db8:ffff:ffff:ffff:ffff:ffff:ffff",
+          "2001:db9::", "::1", "fe7f:ffff:ffff:ffff:ffff:ffff:ffff:ffff", "fe80::",
+          "febf:ffff:ffff:ffff:ffff:ffff:ffff:ffff", "fec0::"]),
+        ({"excluding": ["2001:db8::/32", "fe80::/10"]},
+         ["2001:db7:ffff:ffff:ffff:ffff:ffff:ffff", "2001:db8::", "2001:db8:ffff:ffff:ffff:ffff:ffff:ffff",
+          "2001:db9::", "::1", "fe7f:ffff:ffff:ffff:ffff:ffff:ffff:ffff", "fe80::",
+          "febf:ffff:ffff:ffff:ffff:ffff:ffff:ffff", "fec0::"]),
+        ({"within": ["fe80::/10", "2001:db8::/32"]}, ["2001:db8::", "2001:db9::", "febf:ffff:ffff:ffff:ffff:ffff:ffff:ffff",
+                                                     "fec0::"]),
+        ({"within": ["2001:db8::/32", "2001:db8::/32"]}, ["2001:db8::", "2001:db9::"]),
+        ({"excluding": ["2001:db8::/32", "2001:db8::/32"]}, ["2001:db8::", "2001:db9::"]),
+        ({"within": ["2001:db8::/32"], "excluding": ["2001:db8:1::/48"]},
+         ["2001:db8::", "2001:db8:0:ffff:ffff:ffff:ffff:ffff", "2001:db8:1::", "2001:db8:1:ffff:ffff:ffff:ffff:ffff",
+          "2001:db8:2::", "2001:db9::"]),
+        ({"within": ["2001:db8::/32"], "excluding": ["::/0"]}, ["2001:db8::1", "::1"]),
+        ({"within": ["::/0"]}, ["::", "ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff"]),
+        ({"excluding": ["::1/128"]}, ["::", "::1", "::2"]),
+        ({"within": ["::ffff:0:0/96"]}, ["::fffe:ffff:ffff", "::ffff:0.0.0.0", "::ffff:255.255.255.255", "::1:0:0:0"]),
+        ({"within": ["2001:db8::1/32"]}, ["2001:db8::", "2001:db9::"]),
+        ({"excluding": []}, ["2001:db8::1"]),
+        ({"within": ["2001:db8::/32"], "excluding": []}, ["2001:db8::1", "::1"]),
+    ],
+}  # fmt: skip
+
+# The options of a network's parser, each beside the networks it is asked at, of the same kinds as
+# an address's, and the rule of zero host bits alone at the first and the last bit past a prefix.
+NETWORK_WRITES = {
+    "cidr4-network": [
+        (None, ["10.0.0.0/8", "10.0.0.1/8", "10.128.0.0/8", "10.0.0.0/7", "11.0.0.0/7", "11.0.0.0/8",
+                "192.0.2.128/25", "192.0.2.128/24", "192.0.2.1/31", "192.0.2.2/31", "192.0.2.1/32", "0.0.0.0/0",
+                "0.0.0.1/0", "128.0.0.0/0", "128.0.0.0/1", "64.0.0.0/1", "255.255.255.255/32",
+                "255.255.255.254/31", "255.255.255.255/31"]),
+        ({"min_prefix": 8}, ["10.0.0.0/7", "10.0.0.0/8", "10.0.0.0/9", "10.0.0.0/32", "0.0.0.0/0"]),
+        ({"max_prefix": 16}, ["10.0.0.0/15", "10.0.0.0/16", "10.0.0.0/17", "10.0.0.0/32", "0.0.0.0/0"]),
+        ({"min_prefix": 8, "max_prefix": 8}, ["10.0.0.0/7", "10.0.0.0/8", "10.0.0.0/9"]),
+        ({"min_prefix": 0, "max_prefix": 32}, ["0.0.0.0/0", "10.0.0.1/32"]),
+        ({"min_prefix": 32}, ["10.0.0.0/31", "10.0.0.1/32"]),
+        ({"max_prefix": 0}, ["0.0.0.0/0", "0.0.0.0/1"]),
+        ({"within": ["10.0.0.0/8"]},
+         ["10.0.0.0/8", "10.0.0.0/7", "10.0.0.0/9", "10.128.0.0/9", "10.255.255.255/32", "9.255.255.255/32",
+          "11.0.0.0/32", "11.0.0.0/8", "0.0.0.0/0"]),
+        ({"within": ["10.0.0.0/8", "192.0.2.0/24"]},
+         ["10.1.0.0/16", "192.0.2.128/25", "192.0.2.0/24", "192.0.2.0/23", "172.16.0.0/12", "192.0.3.0/24",
+          "10.0.0.0/7"]),
+        ({"within": ["192.0.2.0/24", "10.0.0.0/8"]}, ["10.1.0.0/16", "192.0.2.0/24", "172.16.0.0/12"]),
+        ({"within": ["10.0.0.0/8", "10.0.0.0/8"]}, ["10.0.0.0/8", "11.0.0.0/8"]),
+        ({"excluding": ["10.255.0.0/16"]},
+         ["10.0.0.0/8", "10.255.0.0/16", "10.255.128.0/17", "10.254.0.0/16", "10.0.0.0/9", "10.128.0.0/9",
+          "11.0.0.0/8", "0.0.0.0/0", "10.255.255.255/32", "10.254.255.255/32", "11.0.0.0/32"]),
+        ({"excluding": ["10.0.0.0/8", "192.0.2.0/24"]},
+         ["172.16.0.0/12", "192.0.2.0/25", "10.0.0.0/32", "128.0.0.0/1", "0.0.0.0/1", "11.0.0.0/8",
+          "192.0.3.0/24", "192.0.0.0/23", "192.0.0.0/22"]),
+        ({"excluding": ["10.0.0.0/8", "10.0.0.0/8"]}, ["10.0.0.0/8", "11.0.0.0/8"]),
+        ({"within": ["10.0.0.0/8", "192.0.2.0/24"], "excluding": ["10.255.0.0/16"]},
+         ["10.255.1.0/24", "192.0.2.0/24", "11.0.0.0/8", "10.0.0.0/8", "10.0.0.0/9"]),
+        ({"within": ["10.1.2.0/8"]}, ["10.0.0.0/8", "11.0.0.0/8"]),
+        ({"excluding": ["10.1.2.3/8"]}, ["10.0.0.0/32", "11.0.0.0/8"]),
+        ({"excluding": []}, ["10.0.0.0/8"]),
+        ({"within": ["10.0.0.0/8"], "excluding": []}, ["10.0.0.0/8", "192.0.2.0/24"]),
+        ({"min_prefix": 25}, ["10.0.0.1/24"]),
+        ({"min_prefix": 25, "within": ["192.0.2.0/24"]}, ["10.0.0.0/24"]),
+        ({"max_prefix": 8, "within": ["192.0.2.0/24"]}, ["10.0.0.0/24"]),
+        ({"within": ["192.0.2.0/24"], "excluding": ["10.0.0.0/24"]}, ["10.0.0.0/24"]),
+        ({"max_prefix": 8, "excluding": ["10.0.0.0/24"]}, ["10.0.0.0/24"]),
+        ({"excluding": ["10.0.0.0/8"]}, ["10.0.0.1/24"]),
+    ],
+    "cidr6-network": [
+        (None, ["2001:db8::/32", "2001:db8::1/32", "2001:db8:8000::/32", "2001:db8::/31", "2001:db9::/31",
+                "2001:db8::1/128", "::/0", "::1/0", "8000::/1", "4000::/1",
+                "ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff/128", "ffff:ffff:ffff:ffff:ffff:ffff:ffff:fffe/127",
+                "ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff/127", "::ffff:192.0.2.0/120", "::ffff:192.0.2.1/120"]),
+        ({"min_prefix": 32, "max_prefix": 48}, ["2001:db8::/31", "2001:db8::/32", "2001:db8::/48", "2001:db8::/49"]),
+        ({"min_prefix": 128}, ["2001:db8::/127", "2001:db8::1/128"]),
+        ({"max_prefix": 0}, ["::/0", "::/1"]),
+        ({"within": ["2001:db8::/32"]},
+         ["2001:db8::/32", "2001:db8::/31", "2001:db8:ffff::/48", "2001:db8:ffff:ffff:ffff:ffff:ffff:ffff/128",
+          "2001:db7:ffff:ffff:ffff:ffff:ffff:ffff/128", "2001:db9::/128", "::/0"]),
+        ({"within": ["2001:db8::/32", "fe80::/10"]},
+         ["2001:db8::/48", "fe80::/10", "fe80::/64", "febf:ffff:ffff:ffff::/64", "fec0::/10", "fe80::/9",
+          "::1/128"]),
+        ({"within": ["fe80::/10", "2001:db8::/32"]}, ["2001:db8::/48", "fe80::/64", "fec0::/10"]),
+        ({"within": ["2001:db8::/32", "2001:db8::/32"]}, ["2001:db8::/32", "2001:db9::/32"]),
+        ({"excluding": ["2001:db8:1::/48"]},
+         ["2001:db8::/32", "2001:db8:1::/64", "2001:db8:2::/48", "2001:db8::/48", "2001:db8::/47",
+          "2001:db8:1:ffff::/64", "2001:db8:0:ffff::/64", "::/0"]),
+        ({"excluding": ["2001:db8:1::/48", "fe80::/10"]},
+         ["fe80::/64", "2001:db8:2::/48", "fec0::/10", "::1/128", "2001:db8:1::/48"]),
+        ({"excluding": ["2001:db8:1::/48", "2001:db8:1::/48"]}, ["2001:db8:1::/48", "2001:db8:2::/48"]),
+        ({"within": ["2001:db8::/32"], "excluding": ["2001:db8:1::/48"]},
+         ["2001:db8:1::/64", "2001:db8:2::/48", "2001:db9::/48"]),
+        ({"within": ["::ffff:0:0/96"]}, ["::ffff:192.0.2.0/120", "::ffff:0.0.0.0/96", "::/96"]),
+        ({"within": ["2001:db8::1/32"]}, ["2001:db8::/32", "2001:db9::/32"]),
+        ({"excluding": []}, ["2001:db8::/32"]),
+        ({"within": ["2001:db8::/32"], "excluding": []}, ["2001:db8::/32", "fe80::/10"]),
+        ({"min_prefix": 99}, ["2001:db8::1/48"]),
+        ({"min_prefix": 99, "within": ["fe80::/10"]}, ["2001:db8::/48"]),
+        ({"max_prefix": 8, "within": ["fe80::/10"]}, ["2001:db8::/48"]),
+        ({"within": ["fe80::/10"], "excluding": ["2001:db8::/48"]}, ["2001:db8::/48"]),
+        ({"max_prefix": 8, "excluding": ["2001:db8::/48"]}, ["2001:db8::/48"]),
+        ({"excluding": ["2001:db8::/32"]}, ["2001:db8::1/48"]),
+    ],
+}  # fmt: skip
+
+
+def writing_options(w: Writer) -> None:
+    f = "writing-options"
+    cases = w.family(
+        f,
+        "Values written under their format's options: addresses under within and excluding, and"
+        " networks under the rule of zero host bits, min_prefix, max_prefix, within and excluding,"
+        " each at its edges and either side, at every member of a list and between them, together"
+        " and in the order judged.",
+    )
+    for fmt, rows in ADDRESS_WRITES.items():
+        for options, texts in rows:
+            for text in texts:
+                w.write_value(cases, f, fmt, fmt, ad.network(f"{text}/0")[0], options)
+    for fmt, rows in NETWORK_WRITES.items():
+        for options, texts in rows:
+            for text in texts:
+                w.write_value(cases, f, fmt, fmt, ad.network(text), options)
 
 
 def choice_length_limit(w: Writer) -> None:

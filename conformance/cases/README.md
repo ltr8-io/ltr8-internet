@@ -507,17 +507,20 @@ reference quotes it itself, and masks what it must.
 | `eui48`, `eui64` | an EUI-48 or EUI-64 address | RFC 9542 section 1.1 | its 6 or 8 octets | RFC 9542 section 1.1's text |
 | `host-name` | a host name | RFC 1123 section 2.1, IDNA2008 (RFC 5890 to 5893), RFC 3492 | `{"ascii", "unicode"}` | `unicode` |
 | `host` | a host name, a dotted quad or an IPv6 address | RFC 3987's `ihost`, with a DNS name | below | below |
-| `mailbox` | a mailbox | RFC 5321 section 4.1.2, by the owner's ruling (below) | `{"domain", "local_part"}` | nothing |
-| `uri-reference` | a URI reference | RFC 3986 Appendix A's `URI-reference` | its components | nothing |
-| `iri-reference` | an IRI reference | RFC 3987 section 2.2's `IRI-reference` | its components | nothing |
+| `mailbox` | a mailbox | RFC 5321 section 4.1.2, by the owner's ruling (below) | `{"domain", "local_part"}` | no `written` (A write) |
+| `uri-reference` | a URI reference | RFC 3986 Appendix A's `URI-reference` | its components | no `written` (A write) |
+| `iri-reference` | an IRI reference | RFC 3987 section 2.2's `IRI-reference` | its components | no `written` (A write) |
 | `punycode` | the Punycode an A-label carries after its `xn--` | RFC 3492, with IDNA's parameters (section 5) | the text it decodes to | the text's Punycode |
-| `uri-template` | a URI Template | RFC 6570 section 2's `URI-Template`, Level 4's grammar | `{"level", "variables"}` | nothing |
+| `uri-template` | a URI Template | RFC 6570 section 2's `URI-Template`, Level 4's grammar | `{"level", "variables"}` | no `written` (A write) |
 | `uri-template-expansion` | nothing: a template and its variables are a `value` | RFC 6570 section 3 | `{"template", "variables"}` | the expansion |
 | `host-port` | a host and an optional port | RFC 3986 sections 3.2.2 and 3.2.3's `host [":" port]`, the host as `host` reads it | `{"host", "port"}` | below |
 
 A value's octets are lower-case base16. Every accepted case of a format that writes holds
-`written`; `ipv4`, `ipv6`, `cidr4`, `cidr6`, `eui48`, `eui64` and `punycode` also write a case's
-`value`.
+`written`, the write of the value read under the case's options. `ipv4`, `ipv6`, `cidr4`, `cidr6`,
+`cidr4-network`, `cidr6-network`, `eui48`, `eui64` and `punycode` also write a case's `value`, and
+`uri-template-expansion` writes a `value` alone. No case of `mailbox`, `uri-reference`,
+`iri-reference` or `uri-template` holds `written` or a `value`: this README states no write of
+their values (A write).
 
 - **Addresses.** A `dec-octet` is `0` to `255` with no leading zero; nothing else is read: no
   short form, no octal or hexadecimal, no zone identifier, no character beyond ASCII. An IPv6
@@ -631,6 +634,86 @@ letters and then the octet BF are refused for that octet, 59 and then BF for `LA
 from 80 to BF counts so too where it continues no character. A name is refused for
 `NAME_TOO_LONG` after its labels, and so never where it holds such an octet.
 
+## A write
+
+A `value` case is written through every write of the parser made with its `options`, or with none
+where it holds none, by the contract's rule of a write: the text written is the one the format's
+read gives back as the same value, and the write refuses where that read would refuse the text,
+with the refusal the read would give. A writer's reason is judged first (The writer's reasons).
+
+- **`ipv4` and `ipv6`** write the text of The formats, and are refused for `within` or `excluding`
+  as the read of that text is: `within` first, then `excluding` (The options). Every value of 4 or
+  16 octets has a text.
+- **`cidr4` and `cidr6`** take no option, and write every value, its host bits as given.
+- **`cidr4-network` and `cidr6-network`** write the same text, and are refused as their read is:
+  for the rule `zero_host_bits` first, then `min_prefix`, `max_prefix`, `within` and `excluding`.
+- **`eui48` and `eui64`** take no option, and write every value of 6 or 8 octets in RFC 9542 section
+  1.1's form.
+- **`punycode`** takes no option, and is refused for `TOO_LONG` where the Punycode would have more
+  than 256 code points (The length of a text, The writer's reasons).
+- **`uri-template-expansion`** takes no option, and is refused for its two reasons (The writer's
+  reasons).
+
+No format here that a `value` case asks has a length option, so no `value` case holds a `count`
+and none is a spelling out of bounds. The `writing-options` family holds the writes under options,
+and `ipv6-written`, `choice-ipv6-mixed`, `cidr-written`, `eui-written`, `punycode` and the
+expansions those under none.
+
+No `value` case is of `host-name`, `host`, `host-port`, `mailbox`, `uri-reference`,
+`iri-reference` or `uri-template`. Their writes are asked through the rules of the contract: of
+`host-name`, `host` and `host-port`, the write of each accepted case's value read, under the case's
+options, which `written` states; of every format, the write of a text of each `input`, and the
+write again of the value of a text refused for a constraint on it. A reference and a URI Template
+are written as their text, so the text written again of one refused for `schemes`,
+`allow_relative`, `allow_fragment` or `max_level` is the text read, within its default length;
+`write_cases.py` holds that no such text breaks a length held by its default (the contract's A
+value written again past a default length).
+
+A write the suite asks is one of a format's: of the port's parser made with the case's options,
+and, of a case that holds none, of the port's plain writes too, which take no option and write the
+text this README gives. A value's own text, as a host's `toString` of an address or a value's
+`text()`, is no write the suite asks: it takes no parser and no option, its spelling may be the
+host's, and no `value` case is asked of it, though a reader may use it to compare a value read.
+This is the manager's reading, as ltr8-jsonpointer's README states it of a pointer's own text.
+
+## The writer's reasons
+
+A write refuses a value the form cannot spell, or the library cannot hold, for one of these, and
+names no index:
+
+| Reason | Of | What is wrong |
+|---|---|---|
+| `TOO_LONG` | `punycode` | a text whose Punycode would have more than 256 code points, the library's limit |
+| `PREFIX_OF_COMPOSITE` | `uri-template-expansion` | a prefix modifier on a defined list or map, by the owner's ruling (The formats) |
+| `NOT_UNICODE` | `uri-template-expansion` | a lone surrogate in what is expanded, which no UTF-8 encodes |
+
+A port gives each with its refusal for a value it cannot write, which
+[`docs/surface.md`](../../docs/surface.md) names: of Punycode under A text past the limit, read or
+written, and of an expansion under A refusal of an expansion. `TOO_LONG` is a reason of a read too, of a text
+of more than 256 code points, and the same fault, Punycode past the library's limit: a read gives
+it with the port's limit refusal (The limits), and a write with its refusal for a value it cannot
+write. `PREFIX_OF_COMPOSITE` and `NOT_UNICODE` are a writer's alone, since `uri-template-expansion`
+reads nothing. A port whose value cannot hold what one of these refuses lacks that reason's
+capability (The capabilities).
+
+A reason a port's write gives only for a host value that no value of this README's shape can state
+is no writer's reason of the suite and has no row (A writer's reason, in the contract above). A
+value of `ipv6` is 16 octets and holds no scope; one of `eui48` or `eui64` holds 6 or 8 octets, the
+format's width; a network's prefix length is 0 to the family's width; and a host and port's port 0
+to 65535. So a scoped address, an EUI of another width, and a prefix length or a port outside those
+given by parts, each of which the Java's write refuses with a reason of its own, are not rows: the
+hub's [`docs/differences.md`](../../docs/differences.md) names each, and the port's own tests hold
+it.
+
+## The writer's options
+
+No option of this library is a writer's.
+
+At version 2 of the case format this README listed no option as a writer's. A write takes every
+option of its format (The options, A write), and a `value` case holding any option marks
+`write_options` (The capabilities). A port whose write takes no options skips those cases, and
+asks the `value` cases of no option.
+
 ## The length of a text
 
 Four formats hold the length of the text they read to two options, before the text is parsed. Each
@@ -642,7 +725,8 @@ is an integer.
 | `mailbox`, with `allow_dot_atom_domain` | 0 or more | 1 to 8,192 | 1,024 |
 
 The length is the text's code points (Indexes and lengths), as the text is written: a `%C3%A9`
-counts six and an `é` one. A read of a range holds the range's length. A port bounds what it reads
+counts six and an `é` one. A refusal for either holds the `count` of those code points, of the text
+read, or of the text a write would have written. A read of a range holds the range's length. A port bounds what it reads
 of a text to judge it: a limit of n code points is answered from at most 4n octets of UTF-8, or 2n
 UTF-16 units. The empty text is a
 reference and a URI Template, so their `max_length` may be 0; no mailbox is empty.
@@ -652,8 +736,9 @@ option and no index. The refusal is a constraint on the text: there is no value 
 back.
 
 The defaults and the upper bounds are the library's own, 8,192 code points being at least the 8,000
-octets RFC 9110 section 4.1 recommends a URI be read to. A limit is on a text that is read. An expansion is written,
-and is not limited; the template it is made from is read, and is.
+octets RFC 9110 section 4.1 recommends a URI be read to. A write is held to them as the read of the
+text it would write is (the contract's rule of a write). An expansion has no read and no option,
+and no length bounds it; the template it is made from is read, and is.
 
 No other format has either option. A `mailbox` parser given one without `allow_dot_atom_domain` is
 not made. What bounds each is this:
@@ -679,8 +764,11 @@ What is counted of `punycode` is the Punycode, on both sides, and never the text
   takes time that grows with the square of the text, and so never sees more than 256 code points.
 
 It is the one length here refused with a reason, and not as a constraint: no option sets it, so
-there is none to name. A host name's labels are held to their own 63 octets, and are refused as a
-host name's are, `LABEL_TOO_LONG`.
+there is none to name, and it holds no `count`, which only a refusal for `min_length` or
+`max_length` holds: its figure is the limit's (The limits). A host name's labels are held to their
+own 63 octets, and are refused as a host name's are, `LABEL_TOO_LONG`. `LABEL_TOO_LONG`,
+`NAME_TOO_LONG`, `HOST_TOO_LONG`, `LOCAL_PART_TOO_LONG` and `DOMAIN_TOO_LONG` are reasons of a
+read, the standards' bounds, and hold no `count` either.
 
 ## The reasons
 
@@ -953,6 +1041,9 @@ Options are the library's own surface, which no RFC speaks of; their answers are
 | `TOO_LONG` | 8 | its value cannot hold a text the writer refuses for it |
 | `PREFIX_OF_COMPOSITE` | 20 | its variables cannot hold a list or map under a prefix |
 | `other_family_network` | 14 | its types make a network of the other family unwritable in an option |
+| `write_options` | 266 | its write takes no options |
+| `write_reasons` | 187 | its write's refusal carries no reason or constraint as data |
+| `count` | 167 | its refusal for a length carries no count |
 
 The cases of `NOT_UNICODE` fall within those of `lone_surrogates`: each holds a lone surrogate in a
 variable of its expansion. A port that lacks both skips 116 cases for the two, not 121, and with
@@ -961,7 +1052,15 @@ they do not add.
 
 `other_family_network` is this hub's own: it marks a case whose `within` or `excluding` names a
 network of the other family than its format's, one holding a `:` for `ipv4` or `cidr4-network`,
-one holding none for `ipv6` or `cidr6-network`.
+one holding none for `ipv6` or `cidr6-network`. Each such case refuses its options, and no `value`
+case holds one.
+
+`write_options` marks a `value` case that holds any option, since no option is a writer's (The
+writer's options). `write_reasons` and `count` are capabilities of an answer, which skip no case:
+`write_reasons` marks a `value` case that is refused, and a port that declares it holds every
+refused write to the verdict alone; `count` marks a refusal that holds `count`, each a read's of
+`choice-length-limit`, and a port that declares it compares no count. `TOO_LONG`,
+`PREFIX_OF_COMPOSITE` and `NOT_UNICODE` are the writer's reasons (The writer's reasons).
 
 ## The limits
 
@@ -974,7 +1073,8 @@ this list onto its port's kind of refusal.
 |---|---|---|---|
 | `TOO_LONG` | `punycode` | the Punycode of a text, read or written | 256 code points |
 
-A port meets this limit in its reads of Punycode alone. A host name refuses a label past 63 octets
+A port meets this limit in its reads of Punycode alone: a write past it gives `TOO_LONG` as a
+writer's reason (The writer's reasons). A host name refuses a label past 63 octets
 as `LABEL_TOO_LONG`, the standard's bound, before any Punycode past 256 is read or written. The
 Java's reads of Punycode answer only whether, so it has no kind to give this limit.
 
@@ -1039,7 +1139,8 @@ Java's reads of Punycode answer only whether, so it has no kind to give this lim
 | [`uri-template-expansion`](uri-template-expansion.json) | 428 | Each operator over each kind of value, exploded and not, prefixes, percent-encoding, undefined variables, a lone surrogate either side of a prefix's cut, each leading octet of UTF-8, and refusals | RFC 6570 sections 2.3, 2.4 and 3.2; The choices |
 | [`uri-template-options`](uri-template-options.json) | 92 | `max_level` at each level, after the grammar, and refused | RFC 6570 section 1.2; this README |
 | [`uritemplate-test`](uritemplate-test.json) | 145 | uritemplate-test's extended and negative cases, converted | uritemplate-test, below; RFC 6570; The choices |
-| Total | 8,662 | | |
+| [`writing-options`](writing-options.json) | 300 | Addresses written under `within` and `excluding`, and networks under the rule `zero_host_bits`, `min_prefix`, `max_prefix`, `within` and `excluding`: at each network's edges and either side, at every member of a list, between them and out of order, a network named twice, together and in the order judged | this README, A write and The options |
+| Total | 8,962 | | |
 
 Every verdict and every value in the suite is computed twice, by `../tools/write_cases.py`'s
 scans, written from this README, and by an independent reading that shares no code with them:
@@ -1055,6 +1156,20 @@ the two agree, but where it rests on a choice of The choices, which the codec do
 reason and the index are the scans', by the rules above; no RFC names them. The text an address
 is written as is Python's `ipaddress`'s. An expansion of RFC 6570's or uritemplate-test's is
 held, a third time, to the answer its source states.
+
+A refusal's `count` is counted twice, as code points and as UTF-16 units less the pairs, or, of
+octets, as the characters Python's decoder gives them. A `value` is written by `write_cases.py`'s
+rule of a write: its text, read back by the format's scan and its independent reading, which must
+both give the value, and judged by the case's options as that read judges it. The value of every
+text refused for a constraint on it is written again under the case's options, and must be refused
+for the same constraint, or the writer stops. Every `value` case of an address, a network, an EUI
+and Punycode is judged a second time by `check.py`'s own means of a write, which shares no code
+with the writer: an address's text by RFC 5952 section 4 over its groups, a network's bits held to
+the rule and the options by masks, an EUI's octets in their pairs, and Punycode by Python's codec.
+By the same means `check.py` holds each such format's accepted `written`, the write of the value
+read under the case's options, and the write again of the value of each text refused for a
+constraint on it. An expansion has no second means of a write in `check.py`: the scan's and the
+independent expansion, and the source's answer, are its three.
 
 The families `rfc6570` and `uritemplate-test` are converted from
 [uritemplate-test](https://github.com/uri-templates/uritemplate-test), Copyright 2011- The
