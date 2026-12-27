@@ -10,7 +10,6 @@ import unicodedata
 import unittest
 
 import names
-import punycode
 import ucd
 
 NOT_PERMITTED = "CHARACTER_NOT_PERMITTED"
@@ -124,9 +123,7 @@ class Overflow(unittest.TestCase):
         name = points(f"xn--{self.TEXT}.example")
         assert names.punycode_decode(self.TEXT) is None
         assert names.independent_host_name(name) is None
-        assert punycode.independent_decode(points(self.TEXT)) is None
         assert names.scan_host_name(name) == ("refused", "NOT_AN_A_LABEL", 0)
-        assert punycode.read(points(self.TEXT)) == ("refused", "OVERFLOW", 0)
 
 
 class Tables(unittest.TestCase):

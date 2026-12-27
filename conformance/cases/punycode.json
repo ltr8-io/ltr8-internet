@@ -91,6 +91,12 @@
 {"id": "punycode.value.9", "format": "punycode", "value": "-", "written": "--"},
 {"id": "punycode.value.10", "format": "punycode", "value": "-\u00e9", "written": "--bga"},
 {"id": "punycode.value.11", "format": "punycode", "value": "A\u00e9B", "written": "AB-bja"},
+{"id": "punycode.value.12", "format": "punycode", "value": "\u4a61\ua163", "written": "npp243s"},
+{"id": "punycode.value.13", "format": "punycode", "value": "\u9a78\u526d", "written": "ier496o"},
+{"id": "punycode.value.14", "format": "punycode", "value": [55296], "refused": {"reason": "CODE_POINT"}},
+{"id": "punycode.value.15", "format": "punycode", "value": [97, 57343], "refused": {"reason": "CODE_POINT"}},
+{"id": "punycode.value.16", "format": "punycode", "value": [97, 55296, 98], "refused": {"reason": "CODE_POINT"}},
+{"id": "punycode.value.17", "format": "punycode", "value": [97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 55296], "refused": {"reason": "TOO_LONG"}},
 {"id": "punycode.code-point.1", "format": "punycode", "input": "en32g", "refused": {"reason": "CODE_POINT", "index": 0}},
 {"id": "punycode.code-point.2", "format": "punycode", "input": "ib9b", "refused": {"reason": "CODE_POINT", "index": 0}},
 {"id": "punycode.code-point.3", "format": "punycode", "input": "a-ib9b", "accepted": "\u6c40a", "written": "a-ib9b"},
@@ -187,5 +193,7 @@
 {"id": "punycode.lead.48", "format": "punycode", "input": "a-n114bov71l", "accepted": "a\ud8c0\udc00\ud9bf\udfff", "written": "a-n114bov71l"},
 {"id": "punycode.lead.49", "format": "punycode", "input": "a-b196fo343h", "accepted": "a\ud9c0\udc00\udabf\udfff", "written": "a-b196fo343h"},
 {"id": "punycode.lead.50", "format": "punycode", "input": "a-y079jot21g", "accepted": "a\udac0\udc00\udbbf\udfff", "written": "a-y079jot21g"},
-{"id": "punycode.lead.51", "format": "punycode", "input": "a-m052ok21s", "accepted": "a\udbc0\udc00\udbff\udfff", "written": "a-m052ok21s"}
+{"id": "punycode.lead.51", "format": "punycode", "input": "a-m052ok21s", "accepted": "a\udbc0\udc00\udbff\udfff", "written": "a-m052ok21s"},
+{"id": "punycode.damp.1", "format": "punycode", "input": "npp243s", "accepted": "\u4a61\ua163", "written": "npp243s"},
+{"id": "punycode.damp.2", "format": "punycode", "input": "ier496o", "accepted": "\u9a78\u526d", "written": "ier496o"}
 ]}

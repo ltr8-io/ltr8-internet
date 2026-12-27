@@ -297,8 +297,9 @@ def eui_write(octets: int):
 
 
 def punycode_write(value, options) -> tuple:
-    """RFC 3492's Punycode of a text by Python's codec, refused past 256 code points: a text of
-    more than 256 is, before any of it is encoded."""
+    """RFC 3492's Punycode of a text by Python's codec, refused past 256 code points, as a text of
+    more than 256 is before any of it is encoded, and then for a lone surrogate, whose Punycode
+    every read refuses, as the read judges the length and then the code points."""
     if lc.text_fault(value) or options != {}:
         return NO_VALUE if lc.text_fault(value) else NO_PARSER
     points = lc.code_points(value)
@@ -308,7 +309,11 @@ def punycode_write(value, options) -> tuple:
         text = "".join(map(chr, points)).encode("punycode").decode("ascii")
     except (UnicodeError, ValueError):
         return NO_VALUE
-    return ("reason", "TOO_LONG") if len(text) > 256 else ("written", text)
+    if len(text) > 256:
+        return ("reason", "TOO_LONG")
+    if any(0xD800 <= p <= 0xDFFF for p in points):
+        return ("reason", "CODE_POINT")
+    return ("written", text)
 
 
 LDH = re.compile(r"[a-z0-9](?:[a-z0-9-]*[a-z0-9])?")
@@ -601,8 +606,8 @@ SPEC = lc.Spec(
             writes=True,
             written=True,
             reasons=dict.fromkeys(PUNYCODE, True),
-            write_reasons=frozenset({"TOO_LONG"}),
-            value=TEXT,
+            write_reasons=frozenset({"TOO_LONG", "CODE_POINT"}),
+            value=a_text,
             write=punycode_write,
         ),
         "uri-template": lc.Format(
