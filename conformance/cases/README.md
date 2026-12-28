@@ -649,9 +649,10 @@ with the refusal the read would give. A writer's reason is judged first (The wri
   for the rule `zero_host_bits` first, then `min_prefix`, `max_prefix`, `within` and `excluding`.
 - **`eui48` and `eui64`** take no option, and write every value of 6 or 8 octets in RFC 9542 section
   1.1's form.
-- **`punycode`** takes no option, and is refused for `TOO_LONG` where the Punycode would have more
-  than 256 code points, and then for `CODE_POINT` where the text holds a lone surrogate (The
-  length of a text, The writer's reasons).
+- **`punycode`** takes no option, and is refused, in the manager's order: for `TOO_LONG` where the
+  text has more than 256 code points; then for `CODE_POINT` where it holds a lone surrogate; then
+  for `TOO_LONG` where its Punycode would have more than 256 (The length of a text, The writer's
+  reasons).
 - **`host-name`** writes `unicode`, the name in lower case with each internationalized label as
   its U-label, whatever the spelling read, and is refused for `allow_idn` where it is false and a
   label is internationalized, as the read of that text is.
@@ -952,10 +953,16 @@ points, then each integer's digits.
 | `OVERFLOW` | an integer, or the code point it gives, passes 2^31 - 1 | the integer's first digit |
 | `CODE_POINT` | the code point an integer gives is beyond U+10FFFF or a surrogate | the integer's first digit |
 
-Written, a text whose Punycode has more than 256 code points is refused with `TOO_LONG`, and then a
-text holding a lone surrogate with `CODE_POINT`, each naming no index: in the order the read of the
-Punycode would refuse it, its length first. A lone surrogate has Punycode, but the read refuses the
-code point it decodes to, and a write gives no text its own read refuses (The writer's reasons). No
+Written, a text is refused in this order, each refusal naming no index: a text of more than 256
+code points with `TOO_LONG`; then a text holding a lone surrogate with `CODE_POINT`; then a text
+whose Punycode would have more than 256 code points with `TOO_LONG`. The order is the manager's: a
+writer does not encode a value it cannot write in order to measure it, and the order is the read's
+turned round, the length of what is given, then what it holds, then what is made of it. A lone
+surrogate has Punycode, but the read refuses the code point it decodes to, and a write gives no text
+its own read refuses (The writer's reasons). `punycode.value.17`, of 257 code points and a
+surrogate, is refused for the count, and `punycode.value.18`, of 101 code points and a surrogate,
+whose Punycode would have 284, for the surrogate. `punycode.length.value.2`, of 256 code points and
+none, is refused for the Punycode's length. No
 other text is refused: within 256 code points section 6.3's delta never passes 2^31 - 1.
 
 **`uri-template`**, read from the left: a literal character, a `%` and two hexadecimal digits, or
@@ -1059,22 +1066,22 @@ Options are the library's own surface, which no RFC speaks of; their answers are
 
 | Capability | Cases | A port lacks it where |
 |---|---:|---|
-| `lone_surrogates` | 120 | its string cannot hold a lone surrogate, or is octets |
+| `lone_surrogates` | 121 | its string cannot hold a lone surrogate, or is octets |
 | `octets` | 1,541 | it has no read that takes octets |
 | `NOT_UNICODE` | 5 | its string cannot hold a lone surrogate for the expansion to refuse, or is octets |
 | `TOO_LONG` | 9 | its value cannot hold a text the writer refuses for it |
-| `CODE_POINT` | 3 | its string cannot hold a lone surrogate, or is octets |
+| `CODE_POINT` | 4 | its string cannot hold a lone surrogate, or is octets |
 | `PREFIX_OF_COMPOSITE` | 20 | its variables cannot hold a list or map under a prefix |
 | `other_family_network` | 14 | its types make a network of the other family unwritable in an option |
 | `write_options` | 358 | its write takes no options |
-| `write_reasons` | 237 | its write's refusal carries no reason or constraint as data |
+| `write_reasons` | 238 | its write's refusal carries no reason or constraint as data |
 | `count` | 167 | its refusal for a length carries no count |
 
 The cases of `NOT_UNICODE` fall within those of `lone_surrogates`: each holds a lone surrogate in a
 variable of its expansion. So do those of `CODE_POINT`, each a value holding one, and one of
 `TOO_LONG`'s, a value of 257 code points holding one. A port that lacks `lone_surrogates`,
-`NOT_UNICODE` and `CODE_POINT` skips 120 cases for them, not 128, and with `other_family_network`
-134, not 142. The counts of the table are each capability's own, so that they do not add.
+`NOT_UNICODE` and `CODE_POINT` skips 121 cases for them, not 130, and with `other_family_network`
+135, not 144. The counts of the table are each capability's own, so that they do not add.
 
 `other_family_network` is this hub's own: it marks a case whose `within` or `excluding` names a
 network of the other family than its format's, one holding a `:` for `ipv4` or `cidr4-network`,
@@ -1152,7 +1159,7 @@ Java's reads of Punycode answer only whether, so it has no kind to give this lim
 | [`mailbox`](mailbox.json) | 160 | Mailboxes: each character on each side, empty atoms and sides, lengths, the domain as a host name | RFC 5321 sections 4.1.2 and 4.5.3.1, RFC 5322 section 3.2.3, by the owner's ruling |
 | [`mailbox-options`](mailbox-options.json) | 304 | `allow_dot_atom_domain` and `allow_internationalized`, alone and together, and a mailbox of each leading octet of UTF-8 | RFC 5322 section 3.4.1; RFC 6531 section 3.3 and RFC 6532 section 3.1, by the owner's ruling |
 | [`module-tables`](module-tables.json) | 53 | Texts first stated by one port's own tests, kept as cases; no port is the reference, and each answer is derived here as every other case's | as each case's format |
-| [`punycode`](punycode.json) | 197 | RFC 3492's samples read and written, the delimiter, digits and integers in each place, code points out of range, the overflow of section 6.4, lengths of 256 code points, 257 and thousands on each side, a text of each leading octet of UTF-8, a lone surrogate refused written, and two texts that hold the damp to 700 | RFC 3492 sections 5, 6 and 7.1; The choices |
+| [`punycode`](punycode.json) | 198 | RFC 3492's samples read and written, the delimiter, digits and integers in each place, code points out of range, the overflow of section 6.4, lengths of 256 code points, 257 and thousands on each side, a text of each leading octet of UTF-8, a lone surrogate refused written, and two texts that hold the damp to 700 | RFC 3492 sections 5, 6 and 7.1; The choices |
 | [`reference-options`](reference-options.json) | 163 | `schemes`, `allow_relative`, `allow_fragment`, alone, together and empty | this README |
 | [`reference-structure`](reference-structure.json) | 216 | References of every shape and each fault of structure | RFC 3986 sections 3 and 4 |
 | [`rfc3492`](rfc3492.json) | 44 | RFC 3492's sample strings as A-labels and U-labels | RFC 3492 section 7.1; IDNA2008 |
@@ -1166,7 +1173,7 @@ Java's reads of Punycode answer only whether, so it has no kind to give this lim
 | [`uri-template-options`](uri-template-options.json) | 92 | `max_level` at each level, after the grammar, and refused | RFC 6570 section 1.2; this README |
 | [`uritemplate-test`](uritemplate-test.json) | 145 | uritemplate-test's extended and negative cases, converted | uritemplate-test, below; RFC 6570; The choices |
 | [`writing-options`](writing-options.json) | 392 | Addresses written under `within` and `excluding`, and networks under the rule `zero_host_bits`, `min_prefix`, `max_prefix`, `within` and `excluding`: at each network's edges and either side, at every member of a list, between them and out of order, a network named twice or with host bits, together and in the order judged; host names under `allow_idn`; hosts and ports under `allow_idn`, `allow_no_port`, `min_port` and `max_port`, each bound at it and either side, every host kind, and `allow_idn` judged before each other option | this README, A write and The options |
-| Total | 9,073 | | |
+| Total | 9,074 | | |
 
 Every verdict and every value in the suite is computed twice, by `../tools/write_cases.py`'s
 scans, written from this README, and by an independent reading that shares no code with them:

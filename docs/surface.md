@@ -131,9 +131,11 @@ syntax error. The Python, the Go and the Rust refuse a write with the same limit
 index; the TypeScript's `encodePunycode` answers `undefined`. The Java's reads answer only whether,
 and its write `Idna.encodePunycode` answers an empty `Optional`, so it has no kind for it.
 
-A text holding a lone surrogate is refused written too, with the writer's reason `CODE_POINT`, after
-the length, since every read refuses the code point its Punycode decodes to; this is the manager's
-reading, on which the owner has not ruled. No port refuses it with that reason yet
+A text holding a lone surrogate is refused written too, with the writer's reason `CODE_POINT`, since
+every read refuses the code point its Punycode decodes to; this is the manager's reading, on which
+the owner has not ruled. A write refuses in the manager's order: a text of more than 256 code points
+for `TOO_LONG`, then a lone surrogate for `CODE_POINT`, before any of it is encoded, then a
+Punycode of more than 256 code points for `TOO_LONG`. No port refuses it with that reason yet
 ([`differences.md`](differences.md), Ones that change an answer).
 
 ## References and mailboxes: `uri-reference`, `iri-reference`, `mailbox`
@@ -377,7 +379,7 @@ with who answers it in each language. **The library** is ltr8-unicode-identifier
 
 - It is imported as `ltr8.internet`. Its oldest Python is 3.12, as ltr8-unicode-identifier's is.
   Its Unicode is the host's: 15.0 in 3.12, 15.1 in 3.13, 16.0 in 3.14 and 17.0 in 3.15.
-- The port declares that it lacks `octets`, and answers every other case: 1,541 of the 9,073 are
+- The port declares that it lacks `octets`, and answers every other case: 1,541 of the 9,074 are
   skipped.
 - A text is a `str`, and an index counts code points. No read takes `bytes`, which is a `TypeError`.
   It asks the cases of a lone surrogate, since a `str` holds one.
