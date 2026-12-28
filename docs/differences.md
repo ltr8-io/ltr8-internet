@@ -13,7 +13,7 @@ The capabilities each port declares it lacks, which its reader of the conformanc
 | --- | --- |
 | Java | none |
 | TypeScript | `octets`: every read takes a `string`, and none takes octets |
-| Python | `octets`: every read takes a `str`, and none takes octets, so 1,541 cases are skipped |
+| Python | none: every read but a URI Template's takes a `str` or its UTF-8 as octets, so the 1,541 cases of `octets` at its pin are run, and no case is skipped |
 | Rust | `lone_surrogates`, `NOT_UNICODE` and `other_family_network`: a `str` holds no lone surrogate, which the 5 cases of `NOT_UNICODE` fall within, so 130 cases are skipped; and an `Ipv4Network` option cannot hold a network of the other family |
 | Go | `lone_surrogates` and `NOT_UNICODE`: a `string` holds any octets and a JSON lone surrogate cannot reach one, so 116 cases are skipped, the 5 of `NOT_UNICODE` within them. It runs the 1,541 of `octets`, the 14 of `other_family_network` (a `netip.Prefix` holds a network of either family) and the 20 of `PREFIX_OF_COMPOSITE` |
 
@@ -35,7 +35,10 @@ declares no `write_reasons`; a caller of the package's `encodePunycode` is answe
 no reason. Its `main` writes under options through its formats as well, and its length refusals
 carry the count: its `IriConstraintError`, `MailboxConstraintError` and `UriTemplateConstraintError`
 have `bound` and `count`, each a `number`, absent on every other constraint, and its `readRefusal`'s
-`length` is handed the count.
+`length` is handed the count. The Python's `main`, not released, writes under options through its
+formats, and its length refusals carry the count: its `IriConstraintError`, `MailboxConstraintError`
+and `UriTemplateConstraintError` have `bound` and `count`, each an `int`, `None` on every other
+constraint, and its `ReadRefusal`'s `length` is handed the count.
 
 ## Ones that change an answer
 
@@ -45,10 +48,12 @@ have `bound` and `count`, each a `number`, absent on every other constraint, and
   its `main`, not released, refuses it with an empty `Optional`, where its 1.0.1 wrote U+D800 as
   `ib9b`, a change of an answer its changelog records. It judges the surrogate before it encodes,
   after a text's 256 code points, so `punycode.value.14` to `.18` agree with it on the verdict; its
-  write gives no reason. The Python's `encode_punycode` at its `main`, run, refuses it in the
-  suite's order, with a `ValueError` that names no reason: `punycode.value.17`, of 257 code points,
-  with its `PunycodeLimitError` of `TOO_LONG`, and `punycode.value.18`, of 101 code points whose
-  Punycode would have 284, with the `ValueError`, before it encodes. The TypeScript's
+  write gives no reason. The Python's `encode_punycode` at its `main`, not released, run, refuses
+  it in the suite's order, with an `InternetTextError`, a `ValueError`, whose `reason` is
+  `CODE_POINT`: `punycode.value.17`, of 257 code points, with its `PunycodeLimitError` of
+  `TOO_LONG`, and `punycode.value.18`, of 101 code points whose Punycode would have 284, with the
+  `InternetTextError`, before it encodes. Its 1.0.0 raised a `ValueError` that names no reason, and
+  its changelog records the change of the error's type and `args`. The TypeScript's
   `encodePunycode` at its `main`, not released, refuses it in the suite's order, answering
   `undefined` with no reason, where its 1.0.1 wrote U+D800 as `ib9b`, a change of an answer its
   changelog records. The Go's and the Rust's strings cannot hold one, and they lack
@@ -87,8 +92,9 @@ have `bound` and `count`, each a `number`, absent on every other constraint, and
 ## Not yet written
 
 The Python, the Go and the Rust do not expand a URI Template and read the result as a reference in
-one call, as the Java and the TypeScript do. A caller expands to a text and reads it with a parser
-of its own. Whether they need it is worked out when a project uses the type:
+one call, as the Java and the TypeScript do. A caller expands to a text and reads it, in the Python
+with an `IriFormat`, and in the Go and the Rust with a parser. Whether they need it is worked out
+when a project uses the type:
 [ltr8-io/ltr8-internet#73](https://github.com/ltr8-io/ltr8-internet/issues/73).
 
 ## Of the surface
@@ -96,19 +102,22 @@ of its own. Whether they need it is worked out when a project uses the type:
 Four questions are asked of some ports and not others, or are answered in shapes that differ. No
 case of the suite asks any of them.
 
-- **A write's refusal of a value no text spells is the Java's and the TypeScript's.** The Java's
-  formats refuse, at their `WriteRefusal`'s `unwritable`, with a reason of `InternetTextException`:
-  an IPv6 address with a scope, `SCOPED_ADDRESS`; an EUI of another width than the format's,
-  `EUI_WIDTH`; a prefix length outside 0 to the family's width, given by parts, `PREFIX_LENGTH`; and
-  a port outside -1 to 65535, `PORT`. No value of the suite's shape is one: an `ipv6` value is 16
-  octets and holds no scope, an EUI's holds the format's width, a network's prefix length is 0 to
-  the width, and a port's 0 to 65535. So none is a writer's reason of the suite
-  (`conformance/cases/README.md`, The writer's reasons), and the Java's own tests hold them. The
-  TypeScript's formats on its `main`, not released, refuse at their `writeRefusal`'s `unwritable`
-  with a reason of `InternetTextError`: `EUI_WIDTH`, `PREFIX_LENGTH` and `PORT`, a port being no
-  integer of 0 to 65535 nor `undefined`. Its value is its canonical text, which holds no scope, so
-  it has no `SCOPED_ADDRESS`, and its own tests hold the three. The Python, the Go and the Rust have
-  no write under options (`surface.md`, A write).
+- **A write's refusal of a value no text spells is the Java's, the TypeScript's and the Python's.**
+  The Java's formats refuse, at their `WriteRefusal`'s `unwritable`, with a reason of
+  `InternetTextException`: an IPv6 address with a scope, `SCOPED_ADDRESS`; an EUI of another width
+  than the format's, `EUI_WIDTH`; a prefix length outside 0 to the family's width, given by parts,
+  `PREFIX_LENGTH`; and a port outside -1 to 65535, `PORT`. No value of the suite's shape is one: an
+  `ipv6` value is 16 octets and holds no scope, an EUI's holds the format's width, a network's
+  prefix length is 0 to the width, and a port's 0 to 65535. So none is a writer's reason of the
+  suite (`conformance/cases/README.md`, The writer's reasons), and the Java's own tests hold them.
+  The TypeScript's formats on its `main`, not released, refuse at their `writeRefusal`'s
+  `unwritable` with a reason of `InternetTextError`: `EUI_WIDTH`, `PREFIX_LENGTH` and `PORT`, a port
+  being no integer of 0 to 65535 nor `undefined`. Its value is its canonical text, which holds no
+  scope, so it has no `SCOPED_ADDRESS`, and its own tests hold the three. The Python's formats on
+  its `main`, not released, refuse at their `WriteRefusal`'s `unwritable` with a reason of
+  `InternetTextError`: `SCOPED_ADDRESS`, `EUI_WIDTH` and `PREFIX_LENGTH`, and its own tests hold the
+  three. It has no `PORT`: a `HostPort` refuses a port outside 0 to 65535 when it is made. The Go
+  and the Rust have no write under options (`surface.md`, A write).
 
 - **A label's first character that IDNA2008 refuses, and the Bidi rule it breaks, answer in three
   shapes.** The Java's `Idna.characterViolation` and `Idna.bidiViolation` answer an
@@ -118,11 +127,11 @@ case of the suite asks any of them.
   condition's number, 1 to 6, or `None`. The Go answers the character's index in bytes, or the
   condition's number, with whether there is one. The Rust answers an `Option` of the character's
   place in bytes, or an `Option<IdnaBidiRule>`.
-- **A mailbox parser's judgement of a mailbox differs.** The Python's `MailboxParser.violation`
-  answers `None` for every mailbox. The Go's `MailboxParser.Violation` judges the mailbox's text by
-  the parser's `MinLength` and `MaxLength`, and answers `NOT_A_VALUE` for the zero `Mailbox`: a
-  mailbox of 22 code points read by one parser is `MAX_LENGTH` to a parser of `MaxLength` 10, where
-  the Python answers `None`. The Java, the TypeScript and the Rust have no such method.
+- **A mailbox parser's judgement of a mailbox is the Go's alone.** The Go's
+  `MailboxParser.Violation` judges the mailbox's text by the parser's `MinLength` and `MaxLength`,
+  and answers `NOT_A_VALUE` for the zero `Mailbox`: a mailbox of 22 code points read by one parser
+  is `MAX_LENGTH` to a parser of `MaxLength` 10. The Java, the TypeScript, the Python and the Rust
+  have no such method.
 - **Whether a name holds an internationalized label** is asked of the Java (`HostName.isIdn()`),
   the TypeScript (`isIdnHostName`) and the Rust (`HostName::is_internationalized`), each true where
   a label is written as an A-label or a U-label. The Python and the Go have no such entry point.
@@ -152,8 +161,9 @@ case of the suite asks any of them.
   `u8` or a `u16` holds, are no value a program can write, so the 20 cases that state one run as
   refusals of the options: the reader holds that they cannot be said.
 - **The Rust reads octets that are no UTF-8** as a character of no code point, each maximal subpart
-  of them one, refused where it stands. The Java and the Go read octets besides it, and the
-  TypeScript and the Python read none. No read goes through `from_utf8_lossy`.
+  of them one, refused where it stands. The Python reads them so too, each subpart a character that
+  no format admits, refused at its first octet. The Java and the Go read octets besides them, and
+  the TypeScript reads none. No read goes through `from_utf8_lossy`.
 - **A host and port's refusal carries the host's reason as data.** `HostPortReason::Host` holds a
   `HostReason`, and `HostTooLong` holds none, where the Java and the TypeScript attach the host's
   `NAME_TOO_LONG` as the cause.
@@ -184,9 +194,10 @@ case of the suite asks any of them.
   names, hosts, hosts and ports, mailboxes and Punycode, where a reason may name no position, and a
   plain `usize` in those of addresses, networks, EUIs, references and templates. The cases count
   code points, which the Rust's reader converts.
-- **A plain read of a network answers an Interface in the Python, and a network parser a Network.**
-  `ipaddress.IPv4Interface` holds the host bits that a plain read keeps, and `IPv4Network` holds
-  none, which a network parser asks for. A value of either is judged by the parser's `violation`.
+- **A plain read of a network answers an Interface in the Python, and a network format a Network.**
+  `ipaddress.IPv4Interface` holds the host bits that a plain read, `parse_ipv4_network`, keeps, and
+  `IPv4Network` holds none, which a network format asks for. A format writes a Network alone, and
+  `network_text` either.
 - **A position that is absent is `undefined` in the TypeScript, and -1 in the Java.** A refusal
   whose reason names no position, a host name's and a host's `NAME_TOO_LONG`, a host and port's
   `HOST_TOO_LONG`, and a mailbox's `LOCAL_PART_TOO_LONG` and `DOMAIN_TOO_LONG`, has no `index` in
@@ -198,8 +209,9 @@ case of the suite asks any of them.
 - **A refusal's index counts UTF-16 units in the Java and the TypeScript**, the units of their
   strings, so a character beyond U+FFFF counts two. The cases count code points, which each reader
   converts (`conformance/cases/README.md`, Indexes and lengths).
-- **A refusal's index counts code points in the Python**, as the cases do, and so needs no
-  conversion. It is `None` where a reason names no position.
+- **A refusal's index counts code points in the Python's read of a `str`**, as the cases do, and
+  so needs no conversion; in its read of octets it counts octets, which its reader converts. It is
+  `None` where a reason names no position.
 - **The Python judges a host name by its host's Unicode**, 15.0 in 3.12 to 17.0 in 3.15, and parts
   from another host as the first entry above says.
 - **A network, a name, a reference, a template and a mailbox are types of the library**, and an
