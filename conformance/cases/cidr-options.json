@@ -147,6 +147,8 @@
 {"id": "cidr-options.cidr4.refused.7", "format": "cidr4-network", "options": {"within": ["2001:db8::/32"]}, "refused": {"options": true}},
 {"id": "cidr-options.cidr4.refused.8", "format": "cidr4-network", "options": {"excluding": ["2001:db8::/32"]}, "refused": {"options": true}},
 {"id": "cidr-options.cidr4.refused.9", "format": "cidr4-network", "options": {"within": ["10.0.0.0/8", "2001:db8::/32"]}, "refused": {"options": true}},
+{"id": "cidr-options.cidr4.refused.10", "format": "cidr4-network", "options": {"within": ["2001:db8:1:2:3:4:5:6/128"]}, "refused": {"options": true}},
+{"id": "cidr-options.cidr4.refused.11", "format": "cidr4-network", "options": {"excluding": ["2001:db8:1:2:3:4:5:6/128"]}, "refused": {"options": true}},
 {"id": "cidr-options.cidr4.bounds.1", "format": "cidr4-network", "options": {"min_prefix": 0}, "input": "10.0.0.0/8", "accepted": {"address": "0a000000", "prefix_length": 8}, "written": "10.0.0.0/8"},
 {"id": "cidr-options.cidr4.bounds.2", "format": "cidr4-network", "options": {"max_prefix": 32}, "input": "10.0.0.0/8", "accepted": {"address": "0a000000", "prefix_length": 8}, "written": "10.0.0.0/8"},
 {"id": "cidr-options.cidr4.bounds.3", "format": "cidr4-network", "options": {"max_prefix": 32, "min_prefix": 32}, "input": "10.0.0.0/8", "refused": {"constraint": "min_prefix"}},

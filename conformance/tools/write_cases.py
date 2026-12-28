@@ -1002,6 +1002,17 @@ def choice_ipv6_mixed(w: Writer) -> None:
         w.write_value(cases, f, "value", "ipv6", bytes.fromhex(hexed))
 
 
+# An IPv6 network of no zero group holds a `:` and no `::`, as written and in its canonical text:
+# given to an IPv4 format, it is of the other family as `2001:db8::/32` is, and a family told by a
+# `::` takes it for IPv4's.
+FULL6 = "2001:db8:1:2:3:4:5:6/128"
+
+
+def written_in_full(fmt: str) -> list[dict]:
+    """The options of an IPv4 format that name an IPv6 network of no `::`, one in each list."""
+    return [{"within": [FULL6]}, {"excluding": [FULL6]}] if fmt in ("ipv4", "cidr4") else []
+
+
 def address_options(w: Writer) -> None:
     f = "address-options"
     cases = w.family(
@@ -1030,7 +1041,7 @@ def address_options(w: Writer) -> None:
     for fmt, other in [("ipv4", "2001:db8::/32"), ("ipv6", "10.0.0.0/8")]:
         mine = "10.0.0.0/8" if fmt == "ipv4" else "2001:db8::/32"
         for opts in [{"within": [other]}, {"excluding": [other]}, {"within": [mine, other]},
-                     {"within": [mine], "excluding": [other]}]:  # fmt: skip
+                     {"within": [mine], "excluding": [other]}, *written_in_full(fmt)]:  # fmt: skip
             w.refuse_options(cases, f, f"{fmt}.refused", fmt, opts)
     for fmt, mine, texts in [("ipv4", "10.0.0.0/8", ["10.0.0.1", "192.0.2.1"]), ("ipv6", "2001:db8::/32", ["2001:db8::1", "::1"])]:  # fmt: skip
         for opts in [{"within": []}, {"within": [], "excluding": [mine]}]:
@@ -1122,7 +1133,7 @@ def cidr_options(w: Writer) -> None:
     ]:
         for opts in [{"min_prefix": -1}, {"max_prefix": -1}, {"min_prefix": width + 1}, {"max_prefix": width + 1},
                      {"min_prefix": 9, "max_prefix": 8}, {"min_prefix": 9007199254740991}, {"within": [other]},
-                     {"excluding": [other]}, {"within": [mine, other]}]:  # fmt: skip
+                     {"excluding": [other]}, {"within": [mine, other]}, *written_in_full(fmt)]:  # fmt: skip
             w.refuse_options(cases, f, f"{fmt}.refused", f"{fmt}-network", opts)
         for opts in [
             {"min_prefix": 0},

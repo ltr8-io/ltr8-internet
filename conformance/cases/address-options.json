@@ -147,6 +147,8 @@
 {"id": "address-options.ipv4.refused.2", "format": "ipv4", "options": {"excluding": ["2001:db8::/32"]}, "refused": {"options": true}},
 {"id": "address-options.ipv4.refused.3", "format": "ipv4", "options": {"within": ["10.0.0.0/8", "2001:db8::/32"]}, "refused": {"options": true}},
 {"id": "address-options.ipv4.refused.4", "format": "ipv4", "options": {"excluding": ["2001:db8::/32"], "within": ["10.0.0.0/8"]}, "refused": {"options": true}},
+{"id": "address-options.ipv4.refused.5", "format": "ipv4", "options": {"within": ["2001:db8:1:2:3:4:5:6/128"]}, "refused": {"options": true}},
+{"id": "address-options.ipv4.refused.6", "format": "ipv4", "options": {"excluding": ["2001:db8:1:2:3:4:5:6/128"]}, "refused": {"options": true}},
 {"id": "address-options.ipv6.refused.1", "format": "ipv6", "options": {"within": ["10.0.0.0/8"]}, "refused": {"options": true}},
 {"id": "address-options.ipv6.refused.2", "format": "ipv6", "options": {"excluding": ["10.0.0.0/8"]}, "refused": {"options": true}},
 {"id": "address-options.ipv6.refused.3", "format": "ipv6", "options": {"within": ["2001:db8::/32", "10.0.0.0/8"]}, "refused": {"options": true}},
