@@ -17,9 +17,9 @@ class Overflow(unittest.TestCase):
     def test_the_codec_raises_it(self) -> None:
         try:
             self.TEXT.encode("ascii").decode("punycode")
-        except OverflowError:
+        except (OverflowError, UnicodeError):  # OverflowError from 3.13, UnicodeError in 3.12
             return
-        raise AssertionError("the codec no longer raises OverflowError: the catch may go")
+        raise AssertionError("the codec no longer raises for it: the catch may go")
 
     def test_each_reading_refuses_it(self) -> None:
         points = [ord(c) for c in self.TEXT]
