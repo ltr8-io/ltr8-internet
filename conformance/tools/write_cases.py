@@ -1008,11 +1008,33 @@ def choice_ipv6_mixed(w: Writer) -> None:
 FULL6 = "2001:db8:1:2:3:4:5:6/128"
 # A network of no zero group wider than one address, and of no host bits: its last group's top bit.
 WIDE6 = "2001:db8:1:2:3:4:5:8000/113"
+# An IPv6 network holding a dotted quad (RFC 4291 section 2.2) that does not start with `:`, under
+# RFC 6052's well-known prefix, and one under the IPv4-mapped prefix: each holds an `IPv4address`
+# and a `:`, and is IPv6's.
+DOTTED6 = "64:ff9b::1.2.3.0/120"
+MAPPED6 = "::ffff:10.0.0.0/104"
 
 
 def written_in_full(fmt: str) -> list[dict]:
     """The options of an IPv4 format that name an IPv6 network of no `::`, one in each list."""
     return [{"within": [FULL6]}, {"excluding": [FULL6]}] if fmt in ("ipv4", "cidr4") else []
+
+
+def dotted(fmt: str) -> list[dict]:
+    """The options of an IPv4 format that name an IPv6 network holding a dotted quad: one not
+    starting with `:` in each list, and for `ipv4` one under `::ffff:0:0/96` as well."""
+    if fmt not in ("ipv4", "cidr4"):
+        return []
+    mapped = [{"within": [MAPPED6]}] if fmt == "ipv4" else []
+    return [{"within": [DOTTED6]}, {"excluding": [DOTTED6]}, *mapped]
+
+
+def beside(fmt: str) -> dict:
+    """A network format's `within` of its own family beside an `excluding` of the other, each IPv6
+    network of no `::`."""
+    if fmt == "cidr4":
+        return {"within": ["10.0.0.0/8"], "excluding": [FULL6]}
+    return {"within": [WIDE6], "excluding": ["10.0.0.0/8"]}
 
 
 def address_options(w: Writer) -> None:
@@ -1039,6 +1061,8 @@ def address_options(w: Writer) -> None:
     for opts in [{"within": [FULL6]}, {"excluding": [FULL6]}]:
         for text in ["2001:db8:1:2:3:4:5:6", "2001:db8:1:2:3:4:5:7"]:
             w.read(cases, f, "ipv6", "ipv6", text, opts)
+    for text in ["64:ff9b::1.2.3.4", "64:ff9b::1.2.4.4"]:
+        w.read(cases, f, "ipv6", "ipv6", text, {"within": [DOTTED6]})
     for fmt, text in [("ipv4", "10.0.0.256"), ("ipv4", ""), ("ipv6", "2001:db8:::1"), ("ipv6", "fe80::1%1")]:  # fmt: skip
         net = "10.0.0.0/8" if fmt == "ipv4" else "2001:db8::/32"
         for name in ("within", "excluding"):
@@ -1046,7 +1070,7 @@ def address_options(w: Writer) -> None:
     for fmt, other in [("ipv4", "2001:db8::/32"), ("ipv6", "10.0.0.0/8")]:
         mine = "10.0.0.0/8" if fmt == "ipv4" else "2001:db8::/32"
         for opts in [{"within": [other]}, {"excluding": [other]}, {"within": [mine, other]},
-                     {"within": [mine], "excluding": [other]}, *written_in_full(fmt)]:  # fmt: skip
+                     {"within": [mine], "excluding": [other]}, *written_in_full(fmt), *dotted(fmt)]:  # fmt: skip
             w.refuse_options(cases, f, f"{fmt}.refused", fmt, opts)
     for fmt, mine, texts in [("ipv4", "10.0.0.0/8", ["10.0.0.1", "192.0.2.1"]), ("ipv6", "2001:db8::/32", ["2001:db8::1", "::1"])]:  # fmt: skip
         for opts in [{"within": []}, {"within": [], "excluding": [mine]}]:
@@ -1141,7 +1165,8 @@ def cidr_options(w: Writer) -> None:
     ]:
         for opts in [{"min_prefix": -1}, {"max_prefix": -1}, {"min_prefix": width + 1}, {"max_prefix": width + 1},
                      {"min_prefix": 9, "max_prefix": 8}, {"min_prefix": 9007199254740991}, {"within": [other]},
-                     {"excluding": [other]}, {"within": [mine, other]}, *written_in_full(fmt)]:  # fmt: skip
+                     {"excluding": [other]}, {"within": [mine, other]}, *written_in_full(fmt), *dotted(fmt),
+                     beside(fmt)]:  # fmt: skip
             w.refuse_options(cases, f, f"{fmt}.refused", f"{fmt}-network", opts)
         for opts in [
             {"min_prefix": 0},

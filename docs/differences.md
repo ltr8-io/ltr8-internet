@@ -20,7 +20,7 @@ The capabilities each port declares it lacks, which its reader of the conformanc
 The declarations are of version 2 of the case format, which every port's pin holds but the Java's:
 the suite at v1.0.0, of 8,662 cases. Version 3 adds the capabilities `write_options`,
 `write_reasons` and `count`, and `CODE_POINT`, a writer's reason, of 4 cases within
-`lone_surrogates`; and the family `writing-options`, of 392 cases, in a suite of 9,093. A port
+`lone_surrogates`; and the family `writing-options`, of 392 cases, in a suite of 9,102. A port
 declares what it lacks of them when its reader moves to version 3, with its pin, and this table then
 says so. The Java's reader on its `main`, not released, is of version 3, at a pin of the suite of
 9,078, and the Java declares it lacks none of them. Its `main` writes under options through its
@@ -170,8 +170,8 @@ case of the suite asks any of them.
   9007199254740991, which no 32-bit `int` holds; a prefix is at most 128, so the clamp changes no
   answer.
 - **A Go `netip.Prefix` and `netip.Addr` hold either family**, so a parser of IPv4 may be given an
-  option of IPv6: it is refused as an option that admits nothing, the 18 cases of
-  `other_family_network`.
+  option of IPv6: it is refused as an option that admits nothing, the 25 cases of
+  `other_family_network` at the hub's `main`, where the table's 14 are those of v1.0.0, its pin.
 - **A host and port's refusal wraps the host's in the Go.** A `*HostPortParseError` of `HOST`
   unwraps to a `*HostParseError`, and one of `HOST_TOO_LONG` to a `*HostParseError` of
   `NAME_TOO_LONG`, as the Java and the TypeScript attach it as the cause. The Rust holds it as data.
