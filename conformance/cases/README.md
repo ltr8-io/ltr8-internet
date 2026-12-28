@@ -1230,7 +1230,7 @@ Java's reads of Punycode answer only whether, so it has no kind to give this lim
 
 | Family | Cases | What it aims at | Answers from |
 |---|---:|---|---|
-| [`address-options`](address-options.json) | 166 | `within` and `excluding` at a network's edges, together, after a syntax refusal, empty, and refused | this README |
+| [`address-options`](address-options.json) | 170 | `within` and `excluding` at a network's edges, together, after a syntax refusal, empty, and refused | this README |
 | [`choice-eui-colon`](choice-eui-colon.json) | 12 | EUIs separated by `:`, and mixed separators | the library's choice; RFC 9542 section 1.1 writes `-` |
 | [`choice-host`](choice-host.json) | 12 | A bare IPv6 address as a host, and zone identifiers refused | the library's choice and the owner's ruling, beside RFC 3986 section 3.2.2 and RFC 6874 |
 | [`choice-host-port`](choice-host-port.json) | 19 | An empty host, IPvFuture literals, zone identifiers, and ports above 65535, refused | the owner's ruling, beside RFC 3986 sections 3.2.2 and 3.2.3, RFC 6874 and RFC 6335 section 6 |
@@ -1239,7 +1239,7 @@ Java's reads of Punycode answer only whether, so it has no kind to give this lim
 | [`choice-length-limit`](choice-length-limit.json) | 331 | References, URI Templates and mailboxes of any dot-atom domain at the length limit and past it, by default, set lower, set higher and to its upper bound, and below and at a least length, of the format and not, in ASCII and beyond it, and octets that are no UTF-8, of a reference and a mailbox; lengths that admit nothing; each refusal for a length with its `count` | this README, The length of a text |
 | [`choice-mailbox`](choice-mailbox.json) | 60 | Quoted local parts, comments, obsolete forms and address literals, refused in every mode | the owner's ruling, beside RFC 5321 section 4.1.2, RFC 5322 sections 3.4.1 and 4.4, RFC 6531 section 3.3 |
 | [`cidr`](cidr.json) | 159 | RFC 4632's and RFC 4291 section 2.3's networks, every prefix length, and each fault in order | RFC 4632, RFC 4291 section 2.3; this README's order |
-| [`cidr-options`](cidr-options.json) | 187 | The rule `zero_host_bits`, and `min_prefix`, `max_prefix`, `within`, `excluding`, together, empty and refused | this README |
+| [`cidr-options`](cidr-options.json) | 191 | The rule `zero_host_bits`, and `min_prefix`, `max_prefix`, `within`, `excluding`, together, empty and refused | this README |
 | [`cidr-written`](cidr-written.json) | 11 | Networks written from their value | RFC 5952 section 4; this README |
 | [`eui`](eui.json) | 225 | RFC 9542's identifiers, each character in each place, every length | RFC 9542 section 1.1 |
 | [`eui-written`](eui-written.json) | 14 | EUIs written from their octets, an octet of a zero high digit among them, and lower case read and written in upper | RFC 9542 section 1.1 |
@@ -1271,7 +1271,7 @@ Java's reads of Punycode answer only whether, so it has no kind to give this lim
 | [`uri-template-options`](uri-template-options.json) | 92 | `max_level` at each level, after the grammar, and refused | RFC 6570 section 1.2; this README |
 | [`uritemplate-test`](uritemplate-test.json) | 145 | uritemplate-test's extended and negative cases, converted | uritemplate-test, below; RFC 6570; The choices |
 | [`writing-options`](writing-options.json) | 392 | Addresses written under `within` and `excluding`, and networks under the rule `zero_host_bits`, `min_prefix`, `max_prefix`, `within` and `excluding`: at each network's edges and either side, at every member of a list, between them and out of order, a network named twice or with host bits, together and in the order judged; host names under `allow_idn`; hosts and ports under `allow_idn`, `allow_no_port`, `min_port` and `max_port`, each bound at it and either side, every host kind, and `allow_idn` judged before each other option | this README, A write and The options |
-| Total | 9,085 | | |
+| Total | 9,093 | | |
 
 Every verdict and every value in the suite is computed twice, by `../tools/write_cases.py`'s
 scans, written from this README, and by an independent reading that shares no code with them:

@@ -1004,8 +1004,10 @@ def choice_ipv6_mixed(w: Writer) -> None:
 
 # An IPv6 network of no zero group holds a `:` and no `::`, as written and in its canonical text:
 # given to an IPv4 format, it is of the other family as `2001:db8::/32` is, and a family told by a
-# `::` takes it for IPv4's.
+# `::` takes it for IPv4's. Given to an IPv6 format, it is of the family, and judges as any other.
 FULL6 = "2001:db8:1:2:3:4:5:6/128"
+# A network of no zero group wider than one address, and of no host bits: its last group's top bit.
+WIDE6 = "2001:db8:1:2:3:4:5:8000/113"
 
 
 def written_in_full(fmt: str) -> list[dict]:
@@ -1033,6 +1035,9 @@ def address_options(w: Writer) -> None:
                  {"within": ["2001:db8::/32", "fe80::/10"]}, {"within": ["2001:db8::/32"], "excluding": ["2001:db8:1::/48"]},
                  {"within": ["::/0"]}, {"excluding": ["::1/128"]}, {"within": ["::ffff:0:0/96"]}]:  # fmt: skip
         for text in v6:
+            w.read(cases, f, "ipv6", "ipv6", text, opts)
+    for opts in [{"within": [FULL6]}, {"excluding": [FULL6]}]:
+        for text in ["2001:db8:1:2:3:4:5:6", "2001:db8:1:2:3:4:5:7"]:
             w.read(cases, f, "ipv6", "ipv6", text, opts)
     for fmt, text in [("ipv4", "10.0.0.256"), ("ipv4", ""), ("ipv6", "2001:db8:::1"), ("ipv6", "fe80::1%1")]:  # fmt: skip
         net = "10.0.0.0/8" if fmt == "ipv4" else "2001:db8::/32"
@@ -1124,6 +1129,9 @@ def cidr_options(w: Writer) -> None:
     for opts in [{}, {"min_prefix": 32, "max_prefix": 48}, {"within": ["2001:db8::/32"]},
                  {"excluding": ["2001:db8:1::/48"]}, {"min_prefix": 128}]:  # fmt: skip
         for text in texts6:
+            w.read(cases, f, "v6", "cidr6-network", text, opts)
+    for opts in [{"within": [WIDE6]}, {"excluding": [WIDE6]}]:
+        for text in ["2001:db8:1:2:3:4:5:8000/120", "2001:db8:1:2:3:4:5:4/126"]:
             w.read(cases, f, "v6", "cidr6-network", text, opts)
     for fmt, text in [("cidr4", "10.0.0.0/33"), ("cidr4", "10.0.0/8"), ("cidr6", "2001:db8::/129")]:
         w.read(cases, f, "syntax-first", f"{fmt}-network", text, {"min_prefix": 0})
