@@ -1280,8 +1280,10 @@ def host_name_idna(w: Writer) -> None:
                  "xn--bcher-kva-.example", "xn--bcher--kva.example", "xn--bcher-kv.example", "xn--bcher-kvaa.example",
                  "xn--99999999999999.example", "xn--bcher-\u00e9.example", "xn--ab--c-zza.example"]:  # fmt: skip
         w.read(cases, f, "name", "host-name", text)
+    # Last, RFC 5893 rule 2 alone, an L between two R, and rule 3 alone, an ON after an R.
     for text in ["\u05d0\u05f3.example", "\u05d0\u05f4.example", "\u05f3\u05d0.example", "\u06f0\u0660.example",
-                 "\u0660\u06f0.example", "a\u06f0\u0660.example", "\u06f0\u06f1\u0660.example"]:  # fmt: skip
+                 "\u0660\u06f0.example", "a\u06f0\u0660.example", "\u06f0\u06f1\u0660.example",
+                 "\u05d0a\u05d0.example", "\u05d0\u02b9.example"]:  # fmt: skip
         w.read(cases, f, "name", "host-name", text)
     for cp in PERMITTED + NOT_PERMITTED:
         for template in ["{}.example", "a{}b.example", "example.a{}"]:
@@ -1307,7 +1309,9 @@ def host_name_idna(w: Writer) -> None:
         w.read(cases, f, "delimiter", "host-name", f"xn--{rest}.example")
     # A ZWNJ follows a Left_Joining or Dual_Joining letter and precedes a Right_Joining or
     # Dual_Joining one, transparent marks skipped (RFC 5892 appendix A.1): ALEF is R and BEH is D, so
-    # a ZWNJ before ALEF is read, and HAMZA, which joins to neither, is refused. U+A872 is L.
+    # a ZWNJ before ALEF is read, and HAMZA, which joins to neither, is refused. U+A872 is L. Last,
+    # a ZWJ between two BEH, which A.2 refuses since no virama precedes it, whatever A.1 would say,
+    # and a ZWNJ before U+A872, an L, which A.1 refuses on the right.
     for text in [
         "\u0628\u200c\u0627",
         "\u0628\u200c\u0628",
@@ -1315,6 +1319,8 @@ def host_name_idna(w: Writer) -> None:
         "\u0627\u200c\u0627",
         "\ua872\u200c\u1820",
         "\u0628\u200c\u064b\u0627",
+        "\u0628\u200d\u0628",
+        "\ua872\u200c\ua872",
     ]:
         w.read(cases, f, "context-j-right", "host-name", text + ".example")
     # RFC 5893 rules 5 and 6: a left-to-right label of a name that holds a right-to-left one ends in
@@ -1350,8 +1356,8 @@ def host_name_idna(w: Writer) -> None:
     # The contextual rules over Unicode's Script and Joining_Type, of code points whose properties
     # the scan's tables once lacked: U+3007, U+309D, U+30FD and U+3400 beside U+30FB, U+0375 before
     # U+1D26 and before itself, and U+200C between U+0647 and U+0627. Each is assigned, of the
-    # same Script and Joining_Type, from Unicode 6.0 to 18.0. Last, the text on which the hub and
-    # the Python parted from the Rust and the Java: two U+30FB, held by a later U+3007, and a NUL.
+    # same Script and Joining_Type, from Unicode 6.0 to 18.0. Last, the text on which the hub's old
+    # Script table parted from the ports: two U+30FB, held by a later U+3007, and a NUL.
     for text in ["\u3007\u30fb", "\u309d\u30fb", "\u30fd\u30fb", "\u30fb\u3400", "\u0375\u1d26", "\u0375\u0375",
                  "\u0647\u200c\u0627", "\u30fb\u30fb2\x00\u3007=1z"]:  # fmt: skip
         w.read(cases, f, "context-properties", "host-name", text + ".example")
