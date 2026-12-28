@@ -17,8 +17,8 @@ The capabilities each port declares it lacks, which its reader of the conformanc
 | Rust | `lone_surrogates`, `NOT_UNICODE` and `other_family_network`: a `str` holds no lone surrogate, which the 5 cases of `NOT_UNICODE` fall within, so 130 cases are skipped; and an `Ipv4Network` option cannot hold a network of the other family |
 | Go | `lone_surrogates` and `NOT_UNICODE`: a `string` holds any octets and a JSON lone surrogate cannot reach one, so 116 cases are skipped, the 5 of `NOT_UNICODE` within them. It runs the 1,541 of `octets`, the 14 of `other_family_network` (a `netip.Prefix` holds a network of either family) and the 20 of `PREFIX_OF_COMPOSITE` |
 
-The declarations are of version 2 of the case format, which every port's pin holds but the Java's:
-the suite at v1.0.0, of 8,662 cases. Version 3 adds the capabilities `write_options`,
+The Python's, the Rust's and the Go's declarations are of version 2 of the case format, which their
+pins hold: the suite at v1.0.0, of 8,662 cases. Version 3 adds the capabilities `write_options`,
 `write_reasons` and `count`, and `CODE_POINT`, a writer's reason, of 4 cases within
 `lone_surrogates`; and the family `writing-options`, of 392 cases, in a suite of 9,102. A port
 declares what it lacks of them when its reader moves to version 3, with its pin, and this table then
@@ -27,10 +27,15 @@ says so. The Java's reader on its `main`, not released, is of version 3, at a pi
 formats, and its library's length refusals carry the count: its `IriConstraintException`,
 `MailboxConstraintException` and `UriTemplateConstraintException` have `bound()` and `count()`, and
 its `ReadRefusal`'s `length` is handed the count. The TypeScript's reader on its `main`, not
-released, is still of version 2, at its pin. Its `main` writes under options through its formats as
-well, and its length refusals carry the count: its `IriConstraintError`, `MailboxConstraintError`
-and `UriTemplateConstraintError` have `bound` and `count`, each a `number`, absent on every other
-constraint, and its `readRefusal`'s `length` is handed the count.
+released, is of version 3, at this hub's `99f10ce`, a pin of the suite of 9,102, since
+ltr8-io/ltr8-internet-typescript#31. It declares `octets` alone, its row above, and skips the 1,541
+cases it marks. Its reader asks the writer's reason of each refused write of Punycode of
+`punycodeWriteRefusal`, a function of `src/punycode.ts` that the package does not export, so it
+declares no `write_reasons`; a caller of the package's `encodePunycode` is answered `undefined`, and
+no reason. Its `main` writes under options through its formats as well, and its length refusals
+carry the count: its `IriConstraintError`, `MailboxConstraintError` and `UriTemplateConstraintError`
+have `bound` and `count`, each a `number`, absent on every other constraint, and its `readRefusal`'s
+`length` is handed the count.
 
 ## Ones that change an answer
 
