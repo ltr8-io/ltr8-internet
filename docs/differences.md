@@ -31,12 +31,14 @@ options through its formats, and its library's length refusals carry no count: i
 - **A lone surrogate written as Punycode.** The suite refuses the write of a text holding one, with
   the writer's reason `CODE_POINT`, since its Punycode is a text every read refuses (the manager's
   reading; `conformance/cases/README.md`, The writer's reasons). The Java's `Idna.encodePunycode` at
-  its `main` writes it, U+D800 as `ib9b`, and must refuse it: `punycode.value.14`, `.15`, `.16` and
-  `.18` disagree with it until it does, a change of an answer its runner's move to version 3 makes
-  and its changelog records. The Python's `encode_punycode` at its `main`, run, refuses it in the
-  suite's order, with a `ValueError` that names no reason: `punycode.value.17`, of 257 code points,
-  with its `PunycodeLimitError` of `TOO_LONG`, and `punycode.value.18`, of 101 code points whose
-  Punycode would have 284, with the `ValueError`, before it encodes. The TypeScript's
+  its `main` writes it, U+D800 as `ib9b`, and must refuse it: `punycode.value.14`, `.15` and `.16`
+  disagree with it until it does, a change of an answer its runner's move to version 3 makes and its
+  changelog records. `punycode.value.18` agrees on the verdict: the Java answers an empty `Optional`
+  for it, refused for its Punycode's length, and its write gives no reason; it must refuse it for
+  the surrogate, before it encodes. The Python's `encode_punycode` at its `main`, run, refuses it in
+  the suite's order, with a `ValueError` that names no reason: `punycode.value.17`, of 257 code
+  points, with its `PunycodeLimitError` of `TOO_LONG`, and `punycode.value.18`, of 101 code points
+  whose Punycode would have 284, with the `ValueError`, before it encodes. The TypeScript's
   `encodePunycode` writes it, as the Java's does. The Go's and the Rust's strings cannot hold one,
   and they lack `lone_surrogates`.
 
