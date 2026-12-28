@@ -1288,6 +1288,11 @@ def host_name_idna(w: Writer) -> None:
     for cp in PERMITTED + NOT_PERMITTED:
         for template in ["{}.example", "a{}b.example", "example.a{}"]:
             w.read(cases, f, f"u{cp:04x}", "host-name", template.format(chr(cp)))
+        # A middle dot after an `l` at a label's end, of the first label and of the last: RFC 5892
+        # appendix A.3 asks for an `l` on both sides, and there is none after it.
+        if cp == 0x00B7:
+            for text in ["l\u00b7.example", "example.l\u00b7"]:
+                w.read(cases, f, "u00b7", "host-name", text)
         if names.derived_property(cp) == "PVALID":
             label = names.punycode_encode([cp, 0x61])
             w.read(cases, f, f"u{cp:04x}.a-label", "host-name", f"xn--{label}.example")
@@ -1425,7 +1430,9 @@ def punycode(w: Writer) -> None:
                  "a-b-", "bcher-kva", "BCHER-KVA", "bcher-kva-", "xn--bcher-kva", "ls8h", "wca", "4dbrk0ce",
                  "\u00e9-a", "a\u00e9-a", "a-\u00e9", "a-a\U0001f600", "a b-a", "a-a b", "a-.", "a-_", "a-!",
                  "zz", "zzz", "9", "99", "a-99", "aaaaaaaa", "99999999999999", "zzzzzzzzzzzzzzzzzz",
-                 "a-zzzzzzzzzzzzzzzz", "99999999", "9" * 26 + "a"]:  # fmt: skip
+                 "a-zzzzzzzzzzzzzzzz", "99999999", "9" * 26 + "a",
+                 # Last, U+0080, the least code point that is not basic, before the delimiter.
+                 "\u0080-a"]:  # fmt: skip
         w.read(cases, f, "text", "punycode", text)
     for cps in [[], [0x61], [0x80], [0xE9], [0x10FFFF], [0x1F600], [0x61, 0x10FFFF], [0xFFFD, 0x10000],
                 [0x2D], [0x2D, 0xE9], [0x41, 0xE9, 0x42],

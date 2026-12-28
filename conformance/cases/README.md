@@ -1248,7 +1248,7 @@ Java's reads of Punycode answer only whether, so it has no kind to give this lim
 | [`octets`](octets.json) | 1,493 | Octets that are no UTF-8, in each format but `punycode` and `uri-template`: each maximal subpart of an ill-formed sequence refused where a lone surrogate would be, the index counting octets, in each place of a text and at its end, beside whole characters and other faults, in labels about the greatest they may be, and each leading octet of UTF-8 before the octets just outside those that may follow it | RFC 3629 section 4 for what is a character; this README, The formats |
 | [`host-port`](host-port.json) | 188 | Each form of a host with a port, an empty one and none, leading zeros, a name's length, each fault, the delimiters first, and a name of each leading octet of UTF-8 | RFC 3986 sections 3.2.2 and 3.2.3; this README |
 | [`host-port-options`](host-port-options.json) | 186 | `allow_idn`, `allow_no_port`, `min_port` and `max_port`, alone and together, and refused | this README |
-| [`host-name-idna`](host-name-idna.json) | 538 | U-labels and A-labels, each check of RFC 5891 section 5.4 and the order of them, RFC 5892's properties and contexts, the Bidi rule, a label's length, and each leading octet of UTF-8 | RFC 5891, RFC 5892, RFC 5893, RFC 3492 |
+| [`host-name-idna`](host-name-idna.json) | 540 | U-labels and A-labels, each check of RFC 5891 section 5.4 and the order of them, RFC 5892's properties and contexts, the Bidi rule, a label's length, and each leading octet of UTF-8 | RFC 5891, RFC 5892, RFC 5893, RFC 3492 |
 | [`host-name-ldh`](host-name-ldh.json) | 160 | Names of ASCII labels: every character, a label's and a name's length | RFC 1123 section 2.1, RFC 1035 section 2.3.4 |
 | [`ipv4`](ipv4.json) | 208 | Each dec-octet's bounds and leading zeros in each place, octet counts, characters | RFC 3986 section 3.2.2 |
 | [`ipv6`](ipv6.json) | 223 | RFC 4291's and RFC 5952's spellings, groups and `::` in every place, embedded IPv4, characters | RFC 4291 section 2.2; RFC 5952 section 4 for the text written |
@@ -1257,7 +1257,7 @@ Java's reads of Punycode answer only whether, so it has no kind to give this lim
 | [`mailbox`](mailbox.json) | 160 | Mailboxes: each character on each side, empty atoms and sides, lengths, the domain as a host name | RFC 5321 sections 4.1.2 and 4.5.3.1, RFC 5322 section 3.2.3, by the owner's ruling |
 | [`mailbox-options`](mailbox-options.json) | 304 | `allow_dot_atom_domain` and `allow_internationalized`, alone and together, and a mailbox of each leading octet of UTF-8 | RFC 5322 section 3.4.1; RFC 6531 section 3.3 and RFC 6532 section 3.1, by the owner's ruling |
 | [`module-tables`](module-tables.json) | 53 | Texts first stated by one port's own tests, kept as cases; no port is the reference, and each answer is derived here as every other case's | as each case's format |
-| [`punycode`](punycode.json) | 198 | RFC 3492's samples read and written, the delimiter, digits and integers in each place, code points out of range, the overflow of section 6.4, lengths of 256 code points, 257 and thousands on each side, a text of each leading octet of UTF-8, a lone surrogate refused written, and two texts that hold the damp to 700 | RFC 3492 sections 5, 6 and 7.1; The choices |
+| [`punycode`](punycode.json) | 199 | RFC 3492's samples read and written, the delimiter, digits and integers in each place, code points out of range, the overflow of section 6.4, lengths of 256 code points, 257 and thousands on each side, a text of each leading octet of UTF-8, a lone surrogate refused written, and two texts that hold the damp to 700 | RFC 3492 sections 5, 6 and 7.1; The choices |
 | [`reference-options`](reference-options.json) | 163 | `schemes`, `allow_relative`, `allow_fragment`, alone, together and empty | this README |
 | [`reference-structure`](reference-structure.json) | 216 | References of every shape and each fault of structure | RFC 3986 sections 3 and 4 |
 | [`rfc3492`](rfc3492.json) | 44 | RFC 3492's sample strings as A-labels and U-labels | RFC 3492 section 7.1; IDNA2008 |
@@ -1271,7 +1271,7 @@ Java's reads of Punycode answer only whether, so it has no kind to give this lim
 | [`uri-template-options`](uri-template-options.json) | 92 | `max_level` at each level, after the grammar, and refused | RFC 6570 section 1.2; this README |
 | [`uritemplate-test`](uritemplate-test.json) | 145 | uritemplate-test's extended and negative cases, converted | uritemplate-test, below; RFC 6570; The choices |
 | [`writing-options`](writing-options.json) | 392 | Addresses written under `within` and `excluding`, and networks under the rule `zero_host_bits`, `min_prefix`, `max_prefix`, `within` and `excluding`: at each network's edges and either side, at every member of a list, between them and out of order, a network named twice or with host bits, together and in the order judged; host names under `allow_idn`; hosts and ports under `allow_idn`, `allow_no_port`, `min_port` and `max_port`, each bound at it and either side, every host kind, and `allow_idn` judged before each other option | this README, A write and The options |
-| Total | 9,078 | | |
+| Total | 9,081 | | |
 
 Every verdict and every value in the suite is computed twice, by `../tools/write_cases.py`'s
 scans, written from this README, and by an independent reading that shares no code with them:

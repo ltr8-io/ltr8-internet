@@ -269,6 +269,8 @@
 {"id": "host-name-idna.u00b7.1", "format": "host-name", "input": "\u00b7.example", "refused": {"reason": "CHARACTER_NOT_PERMITTED", "index": 0}},
 {"id": "host-name-idna.u00b7.2", "format": "host-name", "input": "a\u00b7b.example", "refused": {"reason": "CHARACTER_NOT_PERMITTED", "index": 1}},
 {"id": "host-name-idna.u00b7.3", "format": "host-name", "input": "example.a\u00b7", "refused": {"reason": "CHARACTER_NOT_PERMITTED", "index": 9}},
+{"id": "host-name-idna.u00b7.4", "format": "host-name", "input": "l\u00b7.example", "refused": {"reason": "CHARACTER_NOT_PERMITTED", "index": 1}},
+{"id": "host-name-idna.u00b7.5", "format": "host-name", "input": "example.l\u00b7", "refused": {"reason": "CHARACTER_NOT_PERMITTED", "index": 9}},
 {"id": "host-name-idna.u0375.1", "format": "host-name", "input": "\u0375.example", "refused": {"reason": "CHARACTER_NOT_PERMITTED", "index": 0}},
 {"id": "host-name-idna.u0375.2", "format": "host-name", "input": "a\u0375b.example", "refused": {"reason": "CHARACTER_NOT_PERMITTED", "index": 1}},
 {"id": "host-name-idna.u0375.3", "format": "host-name", "input": "example.a\u0375", "refused": {"reason": "CHARACTER_NOT_PERMITTED", "index": 9}},
