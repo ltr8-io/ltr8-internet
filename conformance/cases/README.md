@@ -1097,7 +1097,8 @@ writer's options). `write_reasons` and `count` are capabilities of an answer, wh
 `write_reasons` marks a `value` case that is refused, and a port that declares it holds every
 refused write to the verdict alone; `count` marks a refusal that holds `count`, each a read's of
 `choice-length-limit`, and a port that declares it compares no count. `TOO_LONG`,
-`PREFIX_OF_COMPOSITE` and `NOT_UNICODE` are the writer's reasons (The writer's reasons).
+`CODE_POINT`, `PREFIX_OF_COMPOSITE` and `NOT_UNICODE` are the writer's reasons (The writer's
+reasons).
 
 ## The limits
 
