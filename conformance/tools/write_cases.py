@@ -286,13 +286,16 @@ def write_under(fmt: str, value, options: dict) -> tuple | None:
     reads = NETWORK_PARSERS.get(fmt, fmt)
     if fmt == "punycode":
         assert not options, options
+        # The manager's order: the count of the text's code points, then a lone surrogate, whose
+        # Punycode every read refuses for CODE_POINT, so that a write gives no text its own read
+        # refuses, and then the length of the Punycode made.
+        if len(value) > 256:
+            return ("reason", "TOO_LONG")
+        if any(0xD800 <= c <= 0xDFFF for c in value):
+            return ("reason", "CODE_POINT")
         text = written(fmt, value)
         if text is None:
             return ("reason", "TOO_LONG")
-        # A lone surrogate has Punycode, which every read refuses for CODE_POINT, after its length:
-        # a write gives no text its own read refuses, by the manager's reading.
-        if any(0xD800 <= c <= 0xDFFF for c in value):
-            return ("reason", "CODE_POINT")
         return ("written", text)
     if fmt not in WRITES_UNDER:
         return None
@@ -1422,9 +1425,11 @@ def punycode(w: Writer) -> None:
                 [0x2D], [0x2D, 0xE9], [0x41, 0xE9, 0x42],
                 # Two pairs whose bias a damp of 699 or 701 in place of 700 would write otherwise.
                 [0x4A61, 0xA163], [0x9A78, 0x526D],
-                # A lone surrogate, whose Punycode every read refuses; and one past the length too,
-                # refused for the length first, as the read of its Punycode is.
-                [0xD800], [0x61, 0xDFFF], [0x61, 0xD800, 0x62], [0x61] * 256 + [0xD800]]:  # fmt: skip
+                # A lone surrogate, whose Punycode every read refuses; one past the count of code
+                # points too, refused for the count first; and one within the count whose Punycode
+                # would be too long, refused for the surrogate before the Punycode is made.
+                [0xD800], [0x61, 0xDFFF], [0x61, 0xD800, 0x62], [0x61] * 256 + [0xD800],
+                [0x4E00 + 37 * i for i in range(100)] + [0xD800]]:  # fmt: skip
         w.write_value(cases, f, "value", "punycode", cps)
     beyond = pc.encode([0x110000], None)
     surrogate = pc.encode([0xD800], None)
