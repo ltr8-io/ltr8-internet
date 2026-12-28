@@ -19,9 +19,10 @@ The capabilities each port declares it lacks, which its reader of the conformanc
 
 The declarations are of version 2 of the case format, which every port's pin holds: the suite at
 v1.0.0, of 8,662 cases. Version 3 adds the capabilities `write_options`, `write_reasons` and
-`count`, and the family `writing-options`, of 300 cases. A port declares what it lacks of them when
-its reader moves to version 3, with its pin, and this table then says so. The Java's `main` writes
-under options through its formats, and its library's length refusals carry no count: its
+`count`, and `CODE_POINT`, a writer's reason, of 4 cases within `lone_surrogates`; and the family
+`writing-options`, of 392 cases, in a suite of 9,078. A port declares what it lacks of them when its
+reader moves to version 3, with its pin, and this table then says so. The Java's `main` writes under
+options through its formats, and its library's length refusals carry no count: its
 `IriConstraintException`, `MailboxConstraintException` and `UriTemplateConstraintException` have
 `bound()` and no `count()`, and its `ReadRefusal`'s `length` is handed the count.
 
@@ -91,7 +92,7 @@ case of the suite asks any of them.
   scope, an EUI's holds the format's width, a network's prefix length is 0 to the width, and a
   port's 0 to 65535. So none is a writer's reason of the suite (`conformance/cases/README.md`, The
   writer's reasons), and the Java's own tests hold them. The other ports have no write under
-  options yet (`surface.md`, A write).
+  options (`surface.md`, A write).
 
 - **A label's first character that IDNA2008 refuses, and the Bidi rule it breaks, answer in three
   shapes.** The Java's `Idna.characterViolation` and `Idna.bidiViolation` answer an

@@ -507,20 +507,21 @@ reference quotes it itself, and masks what it must.
 | `eui48`, `eui64` | an EUI-48 or EUI-64 address | RFC 9542 section 1.1 | its 6 or 8 octets | RFC 9542 section 1.1's text |
 | `host-name` | a host name | RFC 1123 section 2.1, IDNA2008 (RFC 5890 to 5893), RFC 3492 | `{"ascii", "unicode"}` | `unicode` |
 | `host` | a host name, a dotted quad or an IPv6 address | RFC 3987's `ihost`, with a DNS name | below | below |
-| `mailbox` | a mailbox | RFC 5321 section 4.1.2, by the owner's ruling (below) | `{"domain", "local_part"}` | no `written` (A write) |
-| `uri-reference` | a URI reference | RFC 3986 Appendix A's `URI-reference` | its components | no `written` (A write) |
-| `iri-reference` | an IRI reference | RFC 3987 section 2.2's `IRI-reference` | its components | no `written` (A write) |
+| `mailbox` | a mailbox | RFC 5321 section 4.1.2, by the owner's ruling (below) | `{"domain", "local_part"}` | its text, as given (A write) |
+| `uri-reference` | a URI reference | RFC 3986 Appendix A's `URI-reference` | its components | its text, as given (A write) |
+| `iri-reference` | an IRI reference | RFC 3987 section 2.2's `IRI-reference` | its components | its text, as given (A write) |
 | `punycode` | the Punycode an A-label carries after its `xn--` | RFC 3492, with IDNA's parameters (section 5) | the text it decodes to | the text's Punycode |
-| `uri-template` | a URI Template | RFC 6570 section 2's `URI-Template`, Level 4's grammar | `{"level", "variables"}` | no `written` (A write) |
+| `uri-template` | a URI Template | RFC 6570 section 2's `URI-Template`, Level 4's grammar | `{"level", "variables"}` | its text, as given (A write) |
 | `uri-template-expansion` | nothing: a template and its variables are a `value` | RFC 6570 section 3 | `{"template", "variables"}` | the expansion |
 | `host-port` | a host and an optional port | RFC 3986 sections 3.2.2 and 3.2.3's `host [":" port]`, the host as `host` reads it | `{"host", "port"}` | below |
 
-A value's octets are lower-case base16. Every accepted case of a format that writes holds
-`written`, the write of the value read under the case's options. `ipv4`, `ipv6`, `cidr4`, `cidr6`,
-`cidr4-network`, `cidr6-network`, `eui48`, `eui64`, `host-name`, `host-port` and `punycode` also
-write a case's `value`, and `uri-template-expansion` writes a `value` alone. No case of `mailbox`,
-`uri-reference`, `iri-reference` or `uri-template` holds `written` or a `value`: their writes are
-asked by the rules of the contract alone, the write of a text and the write again (A write).
+A value's octets are lower-case base16. Every accepted case of a format that writes a text of its
+own holds `written`, the write of the value read under the case's options. `ipv4`, `ipv6`, `cidr4`,
+`cidr6`, `cidr4-network`, `cidr6-network`, `eui48`, `eui64`, `host-name`, `host-port` and
+`punycode` also write a case's `value`, and `uri-template-expansion` writes a `value` alone. The
+value of `mailbox`, `uri-reference`, `iri-reference` and `uri-template` holds its text as given, and
+is written as that text, so no case of them holds `written` or a `value`: its write is the write of
+a text (A write).
 
 - **Addresses.** A `dec-octet` is `0` to `255` with no leading zero; nothing else is read: no
   short form, no octal or hexadecimal, no zone identifier, no character beyond ASCII. An IPv6
@@ -675,14 +676,24 @@ options. A `value` case of them holds options: with none, the value's write is t
 the case that reads its text, which a `value` case would restate. `host` takes no option, so no
 `value` case is of it.
 
-No `value` case is of `mailbox`, `uri-reference`, `iri-reference` or `uri-template`, and
-`check.py` has no write of its own of them. Their writes are asked through the rules of the
-contract alone: of every format, the write of a text of each `input`, and the write again, under
-the case's options, of the value of a text refused for a constraint on it. A reference and a URI
-Template are written as their text, so the text written again of one refused for `schemes`,
-`allow_relative`, `allow_fragment` or `max_level` is the text read, within its default length;
-`write_cases.py` holds that no such text breaks a length held by its default (the contract's A value
-written again past a default length).
+The value of `mailbox`, `uri-reference`, `iri-reference` and `uri-template` holds its text as given,
+by the manager's ruling. Its write appends that text where the read of the parser made with the
+case's options admits it, and refuses as that read refuses it otherwise. So its write is the
+contract's write of a text, which every `input` case states (A write of a text, above): an accepted
+case's write appends the input exactly, and a refused case's write refuses as the read does, with
+the same reason and index, or the same constraint and `count`. A port that has a value type of them
+writes the value read and compares the text appended with the `input`, by that rule. `accepted` is
+what a read answers, a reference's components, a mailbox's `domain` and `local_part`, and a
+template's `level` and `variables`, and is no value a write is given. No case of them holds
+`written`, and none is a `value` case: a value is its text, and every text a write is given is a
+text an `input` case can state. `check.py` has no write of its own of them.
+
+The value of one refused for `schemes`, `allow_relative`, `allow_fragment` or `max_level` is written
+again as its text, the text read, within its default length. `write_cases.py` holds that it reads
+back to the value, which the options refuse for the same constraint, and that no such text breaks a
+length held by its default (the contract's A value written again past a default length). A text
+refused for `min_length` or `max_length` is written again by no rule, since a length counts the text
+(the contract's Refused, with a constraint).
 
 A write the suite asks is one of a format's: of the port's parser made with the case's options, and,
 of a case that holds none, of the port's plain writes too, which take no option and write the text
@@ -1093,7 +1104,8 @@ writer's options). `write_reasons` and `count` are capabilities of an answer, wh
 `write_reasons` marks a `value` case that is refused, and a port that declares it holds every
 refused write to the verdict alone; `count` marks a refusal that holds `count`, each a read's of
 `choice-length-limit`, and a port that declares it compares no count. `TOO_LONG`,
-`PREFIX_OF_COMPOSITE` and `NOT_UNICODE` are the writer's reasons (The writer's reasons).
+`CODE_POINT`, `PREFIX_OF_COMPOSITE` and `NOT_UNICODE` are the writer's reasons (The writer's
+reasons).
 
 ## The limits
 

@@ -79,6 +79,12 @@ all that its author needs.
   and into an array, with the format's check of a write, and of a case with no option the port's
   plain writes too ([`surface.md`](surface.md), A write). A refused write leaves its sink or its
   array as it was. A refusal's `count` is compared where the case holds one.
+- It asks every accepted case that holds `written` the write of the value read, which writes exactly
+  `written`, and every case with `input` the port's write of a text, where it has one, which appends
+  the input as given or refuses as the read does. A case of `mailbox`, `uri-reference`,
+  `iri-reference` or `uri-template` holds no `written`: the value holds its text, so a port that
+  has a value type of them writes the value read and compares the text appended with the `input`
+  ([`conformance/cases/README.md`](../conformance/cases/README.md), A write).
 - It skips no case but those of a capability the port declares it lacks. The declaration is a row of
   [`differences.md`](differences.md), Capability declarations.
 - A wrong answer planted in a copy of the cases is shown to fail it. `ltr8cases.py plant` makes the
