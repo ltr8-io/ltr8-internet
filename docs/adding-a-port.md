@@ -71,6 +71,14 @@ all that its author needs.
 
 - It reads the suite at a commit of this repository, pinned by its full SHA in the port. A script of
   the port fetches it, in CI as on a desk. A suite that was not fetched fails the test.
+- It states the versions of the case format it reads, and refuses a suite of another, as the
+  contract's The version says. The suite is written to version 3; a port's reader of version 2
+  reads it at a pin of v1.0.0 or before, and moves to version 3 when it moves its pin.
+- It asks every `value` case through every write the port has of the format: a format's write
+  made with the case's options, of the value and of its parts, into a sink that already holds text
+  and into an array, with the format's check of a write, and of a case with no option the port's
+  plain writes too ([`surface.md`](surface.md), A write). A refused write leaves its sink or its
+  array as it was. A refusal's `count` is compared where the case holds one.
 - It skips no case but those of a capability the port declares it lacks. The declaration is a row of
   [`differences.md`](differences.md), Capability declarations.
 - A wrong answer planted in a copy of the cases is shown to fail it. `ltr8cases.py plant` makes the
@@ -89,7 +97,16 @@ all that its author needs.
     derives it, or against IANA's table, since the suite asks of few;
   - a read of a range of a larger text, where the port has one: what stands before and after the
     range changes no answer, the length is the range's, and an index counts from the start that
-    `surface.md` says.
+    `surface.md` says;
+  - a write's refusal of a value no text spells, which no value of the suite's shape is: in the
+    Java, an IPv6 address with a scope, an EUI of another width, a prefix length outside 0 to the
+    width and a port outside -1 to 65535, each given by parts ([`differences.md`](differences.md),
+    Of the surface);
+  - the reader's own comparisons, by the contract's A reader's own tests: for each kind of answer it
+    compares, a planted wrong answer of that kind in place of the port's, which the reader fails.
+    The kinds are the verdict, the reason, the index, the constraint, the kind of the refusal, the
+    count, the bound where the port's refusal carries one, the value read, the text written, the
+    check of a write, and a refused write that appends to its sink.
 
 A port is one of the ports when its reader passes every case it is asked, and every difference is
 an entry of `differences.md`. The comparison of ports that

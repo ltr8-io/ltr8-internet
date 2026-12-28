@@ -12,6 +12,9 @@ writer: it is how a copy with planted faults is checked.
 from __future__ import annotations
 
 import argparse
+import ipaddress
+import json
+import re
 import sys
 import unicodedata
 from pathlib import Path
@@ -129,6 +132,241 @@ def an_expansion(v):
     return None
 
 
+# The checker's own means of a write, written from the README and sharing nothing with
+# write_cases.py: an address's text by RFC 5952 section 4 over its groups, a network's bits held to
+# its rule and its options by masks of integers, an EUI's octets in their pairs, and Punycode by
+# Python's codec. Each returns for every value and every options, and raises nothing: a value of no
+# shape of the format answers NO_VALUE, and options that make no parser NO_PARSER, which no case
+# states, so that a case holding either is reported.
+
+NO_PARSER = ("constraint", "options", None)
+NO_VALUE = ("reason", "NO_VALUE")
+DEC_OCTET = "(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])"
+DOTTED_QUAD = re.compile(rf"{DEC_OCTET}(?:\.{DEC_OCTET}){{3}}")
+PREFIX = re.compile(r"0|[1-9][0-9]{0,2}")
+
+
+def octets_of(value, size: int) -> int | None:
+    """The integer of a value's lower-case base16 octets, where it holds ``size`` of them."""
+    if not isinstance(value, str) or not re.fullmatch(f"[0-9a-f]{{{2 * size}}}", value):
+        return None
+    return int(value, 16)
+
+
+def quad(bits: int) -> str:
+    return ".".join(str(bits >> shift & 0xFF) for shift in (24, 16, 8, 0))
+
+
+def address_text(bits: int, width: int) -> str:
+    """RFC 5952 section 4's text of an IPv6 address, or the dotted quad of an IPv4 one: each group
+    in lower case with no leading zero, the longest run of two or more zero groups compressed, the
+    first of two as long, and the last 32 bits a dotted quad under ``::ffff:0:0/96`` alone."""
+    if width == 32:
+        return quad(bits)
+    groups = [bits >> (112 - 16 * i) & 0xFFFF for i in range(8)]
+    tail = [quad(bits & 0xFFFFFFFF)] if bits >> 32 == 0xFFFF else []
+    if tail:
+        groups = groups[:6]
+    best, at = (0, -1), 0
+    while at < len(groups):
+        end = at
+        while end < len(groups) and groups[end] == 0:
+            end += 1
+        if end - at >= 2 and end - at > best[0]:
+            best = (end - at, at)
+        at = max(end, at + 1)
+    words = [f"{g:x}" for g in groups] + tail
+    if best[1] < 0:
+        return ":".join(words)
+    head, rest = words[: best[1]], words[best[1] + best[0] :]
+    return ":".join(head) + "::" + ":".join(rest)
+
+
+def a_network(text, width: int) -> tuple[int, int] | None:
+    """The bits and prefix length of a network's text in an option, host bits kept, where it is a
+    network of the family of ``width``, or None."""
+    if not isinstance(text, str) or text.count("/") != 1:
+        return None
+    address, length = text.split("/")
+    if not PREFIX.fullmatch(length) or int(length) > width:
+        return None
+    if width == 32:
+        if not DOTTED_QUAD.fullmatch(address):
+            return None
+        return int.from_bytes(bytes(map(int, address.split("."))), "big"), int(length)
+    if not address.isascii() or "%" in address or ":" not in address:
+        return None
+    try:
+        return int(ipaddress.IPv6Address(address)), int(length)
+    except ValueError:
+        return None
+
+
+def mask(length: int, width: int) -> int:
+    return ((1 << length) - 1) << (width - length)
+
+
+def networks_of(options: dict, name: str, width: int) -> list | bool | None:
+    """The networks an option of ``name`` lists, None where it is unset, or False where it is no
+    list of networks of the family."""
+    if name not in options:
+        return None
+    texts = options[name]
+    if not isinstance(texts, list):
+        return False
+    found = [a_network(t, width) for t in texts]
+    return False if None in found else found
+
+
+def address_write(octets: int):
+    width = 8 * octets
+
+    def write(value, options) -> tuple:
+        bits = octets_of(value, octets)
+        if bits is None:
+            return NO_VALUE
+        if not isinstance(options, dict) or set(options) - {"within", "excluding"}:
+            return NO_PARSER
+        within, excluding = (networks_of(options, n, width) for n in ("within", "excluding"))
+        if within is False or excluding is False or within == []:
+            return NO_PARSER
+        if within is not None and not any(
+            bits & mask(n, width) == net & mask(n, width) for net, n in within
+        ):
+            return ("constraint", "within", None)
+        if any(bits & mask(n, width) == net & mask(n, width) for net, n in excluding or []):
+            return ("constraint", "excluding", None)
+        return ("written", address_text(bits, width))
+
+    return write
+
+
+def network_write(octets: int, parser: bool):
+    """A network's text, its host bits as given; or, by its ``parser``, a network held to its rule,
+    zero host bits, then ``min_prefix``, ``max_prefix``, ``within`` and ``excluding`` in that order:
+    a subnet of a listed network, and one overlapping none."""
+    width = 8 * octets
+    names = {"min_prefix", "max_prefix", "within", "excluding"} if parser else set()
+
+    def write(value, options) -> tuple:
+        if not isinstance(value, dict) or set(value) != {"address", "prefix_length"}:
+            return NO_VALUE
+        bits, length = octets_of(value["address"], octets), value["prefix_length"]
+        if bits is None or type(length) is not int or not 0 <= length <= width:
+            return NO_VALUE
+        if not isinstance(options, dict) or set(options) - names:
+            return NO_PARSER
+        lo, hi = options.get("min_prefix", 0), options.get("max_prefix", width)
+        if any(type(b) is not int or not 0 <= b <= width for b in (lo, hi)) or lo > hi:
+            return NO_PARSER
+        within, excluding = (networks_of(options, n, width) for n in ("within", "excluding"))
+        if within is False or excluding is False or within == []:
+            return NO_PARSER
+        text = f"{address_text(bits, width)}/{length}"
+        if not parser:
+            return ("written", text)
+        if bits & ~mask(length, width) & ((1 << width) - 1):
+            return ("constraint", "zero_host_bits", None)
+        if length < lo:
+            return ("constraint", "min_prefix", None)
+        if length > hi:
+            return ("constraint", "max_prefix", None)
+        if within is not None and not any(
+            length >= n and bits & mask(n, width) == net & mask(n, width) for net, n in within
+        ):
+            return ("constraint", "within", None)
+        for net, n in excluding or []:
+            shorter = mask(min(n, length), width)
+            if bits & shorter == net & shorter:
+                return ("constraint", "excluding", None)
+        return ("written", text)
+
+    return write
+
+
+def eui_write(octets: int):
+    def write(value, options) -> tuple:
+        bits = octets_of(value, octets)
+        if bits is None:
+            return NO_VALUE
+        if options != {}:
+            return NO_PARSER
+        return ("written", "-".join(value[i : i + 2].upper() for i in range(0, 2 * octets, 2)))
+
+    return write
+
+
+def punycode_write(value, options) -> tuple:
+    """RFC 3492's Punycode of a text by Python's codec, in the manager's order: refused past 256
+    code points, as a text of more than 256 is before any of it is encoded; then for a lone
+    surrogate, whose Punycode every read refuses, before it is encoded; then past 256 code points
+    of the Punycode made."""
+    if lc.text_fault(value) or options != {}:
+        return NO_VALUE if lc.text_fault(value) else NO_PARSER
+    points = lc.code_points(value)
+    if len(points) > 256:
+        return ("reason", "TOO_LONG")
+    if any(0xD800 <= p <= 0xDFFF for p in points):
+        return ("reason", "CODE_POINT")
+    try:
+        text = "".join(map(chr, points)).encode("punycode").decode("ascii")
+    except (UnicodeError, ValueError):
+        return NO_VALUE
+    if len(text) > 256:
+        return ("reason", "TOO_LONG")
+    return ("written", text)
+
+
+def value_of(fmt: str, text) -> object | None:
+    """The value of a text of an address or a network, refused for a constraint on it, as the
+    hub's ``write`` takes one: read with no option, host bits kept. None where it is none."""
+    width = 32 if fmt in ("ipv4", "cidr4-network") else 128
+    if not isinstance(text, str):
+        return None
+    if fmt in ("ipv4", "ipv6"):
+        net = a_network(f"{text}/{width}", width)
+        return None if net is None else f"{net[0]:0{width // 4}x}"
+    net = a_network(text, width)
+    if net is None:
+        return None
+    return {"address": f"{net[0]:0{width // 4}x}", "prefix_length": net[1]}
+
+
+def write_faults(cases_dir: Path) -> list[str]:
+    """What the shared checker cannot see of a write, held to the hub's ``write`` of each format
+    that has one: an accepted case's ``written`` is the write of the value read under the case's
+    options, and the value of a text refused for a constraint on it, written again under all the
+    case's options, is refused for that constraint. A file that is no family's JSON is the shared
+    checker's to report, and is passed over."""
+    faults: list[str] = []
+    for path in lc.family_files(cases_dir):
+        try:
+            cases = json.loads(path.read_text(encoding="ascii"))["cases"]
+        except (ValueError, KeyError, TypeError, UnicodeDecodeError):
+            continue
+        for case in cases if isinstance(cases, list) else []:
+            if not isinstance(case, dict) or "input" not in case:
+                continue
+            fmt = SPEC.formats.get(case.get("format"))
+            if fmt is None or fmt.write is None or not fmt.writes:
+                continue
+            where = f"{path.stem}: case {case.get('id', '?')}"
+            options = case.get("options", {})
+            if "written" in case and "accepted" in case:
+                got = fmt.write(case["accepted"], options)
+                if got != ("written", case["written"]):
+                    faults.append(f"{where}: written {case['written']!r}, where the hub's write"
+                                  f" of the value read answers {got}")  # fmt: skip
+            refused = case.get("refused")
+            if isinstance(refused, dict) and refused.get("constraint") in fmt.constraints:
+                value = value_of(fmt.name, case["input"])
+                got = fmt.write(value, options) if value is not None else NO_VALUE
+                if got != ("constraint", refused["constraint"], None):
+                    faults.append(f"{where}: refused for {refused['constraint']}, where the hub's"
+                                  f" write of its value again answers {got}")  # fmt: skip
+    return faults
+
+
 def address(name: str, octets: int, reasons: list[str]) -> lc.Format:
     return lc.Format(
         name,
@@ -140,6 +378,7 @@ def address(name: str, octets: int, reasons: list[str]) -> lc.Format:
         constraints=frozenset({"within", "excluding"}),
         value=lc.a_string(f"[0-9a-f]{{{2 * octets}}}"),
         options_refused=True,
+        write=address_write(octets),
     )
 
 
@@ -150,7 +389,7 @@ def network(name: str, octets: int, parser: bool) -> lc.Format:
                "within": NETWORKS, "excluding": NETWORKS} if parser else {}  # fmt: skip
     return lc.Format(
         name,
-        writes=not parser,
+        writes=True,
         written=True,
         octets=True,
         options=options,
@@ -163,6 +402,7 @@ def network(name: str, octets: int, parser: bool) -> lc.Format:
             }
         ),
         options_refused=parser,
+        write=network_write(octets, parser),
     )
 
 
@@ -174,6 +414,7 @@ def eui(name: str, octets: int) -> lc.Format:
         octets=True,
         reasons=dict.fromkeys(["DIGIT", "SEPARATOR", "LENGTH"], True),
         value=lc.a_string(f"[0-9a-f]{{{2 * octets}}}"),
+        write=eui_write(octets),
     )
 
 
@@ -258,7 +499,9 @@ SPEC = lc.Spec(
             writes=True,
             written=True,
             reasons=dict.fromkeys(PUNYCODE, True),
-            value=TEXT,
+            write_reasons=frozenset({"TOO_LONG", "CODE_POINT"}),
+            value=a_text,
+            write=punycode_write,
         ),
         "uri-template": lc.Format(
             "uri-template",
@@ -273,7 +516,7 @@ SPEC = lc.Spec(
             "uri-template-expansion",
             reads=False,
             writes=True,
-            reasons=dict.fromkeys(["PREFIX_OF_COMPOSITE", "NOT_UNICODE"], False),
+            write_reasons=frozenset({"PREFIX_OF_COMPOSITE", "NOT_UNICODE"}),
             value=an_expansion,
         ),
         "host-port": lc.Format(
@@ -298,7 +541,17 @@ def main() -> None:
     parser.add_argument("--cases", type=Path)
     args = parser.parse_args()
     cases = args.cases or HERE.parent / "cases"
-    lc.main_check(SPEC, cases, None if args.cases else write_cases.families)
+    faults = write_faults(cases)
+    for fault in faults:
+        print(fault)
+    # The shared check runs whatever the hub's found, so that each fault of either is named.
+    try:
+        lc.main_check(SPEC, cases, None if args.cases else write_cases.families)
+    except SystemExit as e:
+        status = e.code
+    else:
+        status = 0
+    sys.exit(1 if faults or status else 0)
 
 
 if __name__ == "__main__":

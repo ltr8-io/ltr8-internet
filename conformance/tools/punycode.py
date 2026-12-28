@@ -153,7 +153,7 @@ def independent_decode(t: list[int]) -> list[int] | None:
         return None
     try:
         decoded = "".join(map(chr, t)).encode("ascii").decode("punycode")
-    except (UnicodeError, ValueError):
+    except (UnicodeError, ValueError, OverflowError):
         return None
     return [ord(c) for c in decoded]
 

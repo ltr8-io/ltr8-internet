@@ -7,48 +7,54 @@ the same change. Before a port's first version its names are free; after it, a r
 version.
 
 The names are those of each port at `main`. Every port has released 1.0.0, so a rename of a name
-that a port released is a major version. Where the ports differ in a question's answer or its shape,
-beside its name, [`differences.md`](differences.md) says so. The types each port takes from its
-host, and why, are below, under The types each port takes. The entry points of a format are the
-questions the case format names: a raising read, a read that answers nothing where it refuses, a
-read that answers whether, a read of octets, a read of a range of a larger text, the making of a
-parser from options, the judgement of a value by the options, why and where a text is refused
-answered without raising, and a write.
+that a port released is a major version. The Java's `main` has replaced its parsers with formats, in
+no release yet: its column names the formats of addresses, networks and EUIs, and still names 1.0's
+parsers for host names, hosts, references, mailboxes, URI Templates and hosts and ports, which its
+formats `HostNameFormat`, `HostFormat`, `IriFormat`, `MailboxFormat`, `UriTemplateFormat` and
+`HostPortFormat` replace. The Java's README, What the formats replace, lists each. Where the ports
+differ in a question's answer or its shape, beside its name, [`differences.md`](differences.md) says
+so. The types each port takes from its host, and why, are below, under The types each port takes.
+The entry points of a format are the questions the case format names: a raising read, a read that
+answers nothing where it refuses, a read that answers whether, a read of octets, a read of a range
+of a larger text, the making of a parser from options, the judgement of a value by the options, why
+and where a text is refused answered without raising, and a write.
 
 ## Addresses: `ipv4`, `ipv6`
 
 | Question | Java | TypeScript | Python | Go | Rust |
 | --- | --- | --- | --- | --- | --- |
 | An IPv4 address, an IPv6 address | `Inet4Address`, `Inet6Address`, the JDK's | `Ipv4Address`, `Ipv6Address`: RFC 5952's text | `ipaddress.IPv4Address`, `IPv6Address`, the standard library's | `netip.Addr`, the standard library's, for either | `std::net::Ipv4Addr`, `Ipv6Addr`, the standard library's |
-| Read a text, raising a refusal | `InternetAddress.parseIpv4(text)`, `parseIpv6(text)` | `parseIpv4Address(text)`, `parseIpv6Address(text)` | `parse_ipv4(text)`, `parse_ipv6(text)` | `ParseIPv4(text)`, `ParseIPv6(text)`, and an `error` | `parse_ipv4(text)`, `parse_ipv6(text)`, a `Result` |
-| Read a text, answering nothing where it refuses | `tryParseIpv4`, `tryParseIpv6`, an `Optional` | `tryParseIpv4Address`, `tryParseIpv6Address`, `undefined` | `try_parse_ipv4`, `try_parse_ipv6`, which answer `None` | | `.ok()` of the `Result`, the language's |
-| Whether a text is one | `isIpv4(text)`, `isIpv6(text)` | `isValidIpv4Address(text)`, `isValidIpv6Address(text)` | `is_ipv4(text)`, `is_ipv6(text)` | `ValidIPv4(text)`, `ValidIPv6(text)` | `is_ipv4(text)`, `is_ipv6(text)` |
+| Read a text, raising a refusal | a format's `readInet4Address(text)`, `readInet6Address(text)`, of `Ipv4AddressFormat` and `Ipv6AddressFormat`; `readValue(text, value)` and `readString(text)` beside each | `parseIpv4Address(text)`, `parseIpv6Address(text)` | `parse_ipv4(text)`, `parse_ipv6(text)` | `ParseIPv4(text)`, `ParseIPv6(text)`, and an `error` | `parse_ipv4(text)`, `parse_ipv6(text)`, a `Result` |
+| Read a text, answering nothing where it refuses | `tryReadInet4Address`, `tryReadInet6Address`, `tryReadValue`, `tryReadString`, each an `Optional` | `tryParseIpv4Address`, `tryParseIpv6Address`, `undefined` | `try_parse_ipv4`, `try_parse_ipv6`, which answer `None` | | `.ok()` of the `Result`, the language's |
+| Whether a text is one | a format's `isValid(text)` | `isValidIpv4Address(text)`, `isValidIpv6Address(text)` | `is_ipv4(text)`, `is_ipv6(text)` | `ValidIPv4(text)`, `ValidIPv6(text)` | `is_ipv4(text)`, `is_ipv6(text)` |
 | Read a range of a larger text | each read with `(text, from, to)` | | `pos` and `endpos` of every read, as the standard library's `re` takes them; an index counts from the whole text's start | a slice of the text, whose start an index counts from | a slice of the text, whose start an index counts from, or a slice of its bytes |
-| Read octets | a parser's `parse(byte[], from, to)` | | | the same reads, of `string(octets)`: a `string` holds any octets | the same reads, of octets |
-| Why and where a text is refused, without raising | a parser built with `…reading(value, refusal)` | `ipv4AddressRefusal(text)`, `ipv6AddressRefusal(text)`, each an `InternetAddressSyntaxRefusal` or `undefined`; a parser's `refusal(text)` | | the `error` of every read | the `Err` of every read |
-| Make a parser from options | `InternetAddress.ipv4Parser()`, `ipv6Parser()`: a builder of `within`, `excluding`, and `reading(value, refusal)` | `ipv4AddressParser({ within?, excluding? })`, `ipv6AddressParser(...)` | `IPv4AddressParser(within=..., excluding=...)`, `IPv6AddressParser(...)`, each by keyword | `NewIPv4Parser(AddressOptions{Within: ...})`, `NewIPv6Parser(...)`, and an `error` | `Ipv4AddressParser::builder()` ... `.build()`, `Ipv6AddressParser`, a `Result` |
+| Read octets | each read with `(byte[], from, to)` | | | the same reads, of `string(octets)`: a `string` holds any octets | the same reads, of octets |
+| Why and where a text is refused, without raising | none: a format built with `readRefusal(refusal)` is handed the reason and the index, and answers the exception the read throws | `ipv4AddressRefusal(text)`, `ipv6AddressRefusal(text)`, each an `InternetAddressSyntaxRefusal` or `undefined`; a parser's `refusal(text)` | | the `error` of every read | the `Err` of every read |
+| Make a parser from options | `Ipv4AddressFormat.builder()`, `Ipv6AddressFormat.builder()`: `within`, `excluding`, `readRefusal`, `writeRefusal`, then `build()`; `STANDARD`, of none | `ipv4AddressParser({ within?, excluding? })`, `ipv6AddressParser(...)` | `IPv4AddressParser(within=..., excluding=...)`, `IPv6AddressParser(...)`, each by keyword | `NewIPv4Parser(AddressOptions{Within: ...})`, `NewIPv6Parser(...)`, and an `error` | `Ipv4AddressParser::builder()` ... `.build()`, `Ipv6AddressParser`, a `Result` |
 | What is wrong with the options | `build()` raises at the first | `ipv4AddressOptionViolations(options)`, `ipv6AddressOptionViolations(options)` | the `ValueError` raised, or a `TypeError` for a wrong type | an `*OptionError`, which names the option: `Option` | the `BuildError` of `build()` |
-| Judge an address by the options | `parser.violation(address)` | `parser.violation(address)` | `parser.violation(address)`, a string or `None` | `parser.Violation(address)`, a `Constraint` and whether there is one | `parser.violation(&address)`, an `Option<Constraint>` |
-| Write an address | `InternetAddress.text(address)` | the value itself | `address_text(address)` | `AddrText(address)`, and an `error` | `address.to_string()`, the host's |
-| Its octets, and an address from them | `address.getAddress()`, `InetAddress.getByAddress(octets)`, the JDK's | `ipv4AddressToBytes`, `ipv4AddressFromBytes`, and the two for IPv6 | `address.packed`, `IPv4Address(octets)`, the host's | `address.AsSlice()`, `netip.AddrFromSlice(octets)`, the host's | `address.octets()`, `Ipv4Addr::from(octets)`, the host's |
+| Judge an address by the options | none: a format's `isWritable(address)` answers whether its write, which the options judge, succeeds | `parser.violation(address)` | `parser.violation(address)`, a string or `None` | `parser.Violation(address)`, a `Constraint` and whether there is one | `parser.violation(&address)`, an `Option<Constraint>` |
+| Write an address | `InternetAddress.text(address)`, which takes no option | the value itself | `address_text(address)` | `AddrText(address)`, and an `error` | `address.to_string()`, the host's |
+| Its octets, and an address from them | `address.getAddress()`, the JDK's; of IPv4 `InetAddress.getByAddress(octets)`, and of IPv6 `Inet6Address.getByAddress(null, octets, -1)` or `InternetAddress.inet6Address(high, low)`, since the JDK's `getByAddress(octets)` answers an `Inet4Address` for an IPv4-mapped address | `ipv4AddressToBytes`, `ipv4AddressFromBytes`, and the two for IPv6 | `address.packed`, `IPv4Address(octets)`, the host's | `address.AsSlice()`, `netip.AddrFromSlice(octets)`, the host's | `address.octets()`, `Ipv4Addr::from(octets)`, the host's |
 | A refusal of a text: its reason, its index | `InternetAddressSyntaxException`: `reason()`, `index()` | `InternetAddressSyntaxError`: `reason`, `index` | `AddressSyntaxError`: `reason`, `index` | `*AddressSyntaxError`: `Reason`, `Index` | `AddressParserError::Syntax`: `reason`, `index` |
 | A refusal by an option: the option | `InternetAddressConstraintException`: `constraint()` | `InternetAddressConstraintError`: `constraint` | `AddressConstraintError`: `constraint` | `*AddressConstraintError`: `Constraint` | `AddressParserError::Constraint`: `constraint` |
 | Every refusal of a parse | `InternetAddressParserException`, sealed and abstract, an `IllegalArgumentException`: an `InternetAddressSyntaxException` or an `InternetAddressConstraintException`, and no other; a `switch` over it needs no default | `InternetAddressParserError`, the type `InternetAddressSyntaxError \| InternetAddressConstraintError`, and `isInternetAddressParserError(e)`, a guard that stands for catching the base: `instanceof` narrows over the union, and a later minor version may add a kind, so a caller keeps a default arm | `AddressParserError`, a `ValueError`: an `AddressSyntaxError` or an `AddressConstraintError`, and no other; an `InternetError`, as each family's base is | `AddressParserError`, an interface that `*AddressSyntaxError` and `*AddressConstraintError` alone implement, the target of `errors.As`; a type switch over it has a `default` | `AddressParserError`, the enum of `Syntax` and `Constraint`, `#[non_exhaustive]`, so a `match` on it has an arm for the rest |
+| Write an address under the options, refused as its text's read is | a format's `write(sink, address)`, `write(sink, int)` of IPv4, `write(sink, long, long)` of IPv6, `write(byte[], offset, …)`, and `write(sink, String)`, of the text as given; `isWritable` of each | | | | |
+| A write's refusal | the format's `WriteRefusal`: `syntax` of a `String`, `constraint`, handed the text that would have been written, and of IPv6 `unwritable`, `SCOPED_ADDRESS`; by default the read's exceptions, and an `InternetTextException` | | | | |
 
 ## Networks: `cidr4`, `cidr6`, `cidr4-network`, `cidr6-network`
 
 | Question | Java | TypeScript | Python | Go | Rust |
 | --- | --- | --- | --- | --- | --- |
 | A network of one family, of either | `CidrInet4Network`, `CidrInet6Network`, under `CidrNetwork` | `Ipv4Network`, `Ipv6Network`, `CidrNetwork`: the text | `ipaddress.IPv4Interface`, `IPv6Interface`, the standard library's: each holds the host bits, and is what a plain read answers. A network parser answers `IPv4Network`, `IPv6Network`, which hold none | `netip.Prefix`, the standard library's, for either: it holds the host bits | `Ipv4Network`, `Ipv6Network`, each a struct whose fields are private |
-| Read a text, raising a refusal | `CidrInet4Network.parse`, `CidrInet6Network.parse` | `parseIpv4Network`, `parseIpv6Network` | `parse_ipv4_network(text)`, `parse_ipv6_network(text)` | `ParseIPv4Network(text)`, `ParseIPv6Network(text)`, and an `error` | `Ipv4Network::parse(text)`, `Ipv6Network::parse(text)`, a `Result`, and `FromStr` |
-| Read a text, answering nothing where it refuses | `tryParse` | `tryParseIpv4Network`, `tryParseIpv6Network` | `try_parse_ipv4_network`, `try_parse_ipv6_network` | | `.ok()` of the `Result`, the language's |
-| Whether a text is one | `isWellFormed` | `isValidIpv4Network`, `isValidIpv6Network` | `is_ipv4_network`, `is_ipv6_network` | `ValidIPv4Network`, `ValidIPv6Network` | `Ipv4Network::is_valid`, `Ipv6Network::is_valid` |
+| Read a text, raising a refusal | `CidrInet4Network.parse`, `CidrInet6Network.parse`, host bits kept; a format's `readCidrInet4Network(text)`, `readCidrInet6Network(text)`, of `Ipv4NetworkFormat` and `Ipv6NetworkFormat`, with `readValue` and `readString` | `parseIpv4Network`, `parseIpv6Network` | `parse_ipv4_network(text)`, `parse_ipv6_network(text)` | `ParseIPv4Network(text)`, `ParseIPv6Network(text)`, and an `error` | `Ipv4Network::parse(text)`, `Ipv6Network::parse(text)`, a `Result`, and `FromStr` |
+| Read a text, answering nothing where it refuses | `tryParse`; a format's `tryRead…`, each an `Optional` | `tryParseIpv4Network`, `tryParseIpv6Network` | `try_parse_ipv4_network`, `try_parse_ipv6_network` | | `.ok()` of the `Result`, the language's |
+| Whether a text is one | `isWellFormed`; a format's `isValid` | `isValidIpv4Network`, `isValidIpv6Network` | `is_ipv4_network`, `is_ipv6_network` | `ValidIPv4Network`, `ValidIPv6Network` | `Ipv4Network::is_valid`, `Ipv6Network::is_valid` |
 | Read a range of a larger text | each read with `(text, from, to)` | | `pos` and `endpos` of every read, as the standard library's `re` takes them; an index counts from the whole text's start | a slice of the text, whose start an index counts from | a slice of the text, whose start an index counts from, or a slice of its bytes |
-| Why and where a text is refused, without raising | a parser built with `…reading(value, refusal)` | `ipv4NetworkRefusal(text)`, `ipv6NetworkRefusal(text)`, each a `CidrSyntaxRefusal` or `undefined`; a parser's `refusal(text)` | | the `error` of every read | the `Err` of every read |
-| Make a parser from options, held to zero host bits | `CidrInet4Network.parser()`, `CidrInet6Network.parser()`: a builder of `minPrefix`, `maxPrefix`, `within`, `excluding`, and `reading(value, refusal)` | `ipv4NetworkParser({ minPrefix?, maxPrefix?, within?, excluding? })`, `ipv6NetworkParser(...)` | `IPv4NetworkParser(min_prefix=..., max_prefix=..., within=..., excluding=...)`, `IPv6NetworkParser(...)` | `NewIPv4NetworkParser(NetworkOptions{MinPrefix: new(8)})`, `NewIPv6NetworkParser(...)`, and an `error` | `Ipv4NetworkParser::builder()` ... `.build()`, `Ipv6NetworkParser`, a `Result` |
+| Why and where a text is refused, without raising | none: a format built with `readRefusal(refusal)` is handed the reason and the index, and answers the exception the read throws | `ipv4NetworkRefusal(text)`, `ipv6NetworkRefusal(text)`, each a `CidrSyntaxRefusal` or `undefined`; a parser's `refusal(text)` | | the `error` of every read | the `Err` of every read |
+| Make a parser from options, held to zero host bits | `Ipv4NetworkFormat.builder()`, `Ipv6NetworkFormat.builder()`: `minPrefix`, `maxPrefix`, `within`, `excluding`, `readRefusal`, `writeRefusal`, then `build()`; `STANDARD`, of none; each reads octets with `(byte[], from, to)` | `ipv4NetworkParser({ minPrefix?, maxPrefix?, within?, excluding? })`, `ipv6NetworkParser(...)` | `IPv4NetworkParser(min_prefix=..., max_prefix=..., within=..., excluding=...)`, `IPv6NetworkParser(...)` | `NewIPv4NetworkParser(NetworkOptions{MinPrefix: new(8)})`, `NewIPv6NetworkParser(...)`, and an `error` | `Ipv4NetworkParser::builder()` ... `.build()`, `Ipv6NetworkParser`, a `Result` |
 | What is wrong with the options | `build()` raises at the first | `ipv4NetworkOptionViolations(options)`, `ipv6NetworkOptionViolations(options)` | the `ValueError` raised, or a `TypeError` for a wrong type | an `*OptionError`, which names the option: `Option` | the `BuildError` of `build()` |
-| Judge a network by the parser's rule and options | `parser.violation(network)` | `parser.violation(network)` | `parser.violation(network)` | `parser.Violation(network)` | `parser.violation(&network)` |
-| Write a network | `text()` | the value itself | `network_text(network)` | `NetworkText(network)`, and an `error` | `Display`, `network.to_string()` |
+| Judge a network by the parser's rule and options | none: a format's `isWritable(network)` answers whether its write, which the rule and the options judge, succeeds | `parser.violation(network)` | `parser.violation(network)` | `parser.Violation(network)` | `parser.violation(&network)` |
+| Write a network, its host bits kept: the plain write of `cidr4` and `cidr6` alone, since `cidr4-network` and `cidr6-network` have none | `CidrInet4Network.writeText(address, length, sink)` and `(…, byte[], offset)`, `CidrInet6Network.writeText(high, low, length, byte[], offset)`, which take no option; the value's own `text()` | the value itself | `network_text(network)` | `NetworkText(network)`, and an `error` | `Display`, `network.to_string()` |
 | A network from a prefix and a length | `new CidrInet4Network(prefix, length)`, `CidrNetwork.of(prefix, length)` | `ipv4Network(prefix, length)`, `ipv6Network(prefix, length)` | `IPv4Interface((octets, length))`, the host's | `netip.PrefixFrom(address, length)`, the host's | `Ipv4Network::new(address, length)`, a `Result` |
 | Its prefix, length, family's width | `prefix()`, `prefixLength()`, `familyBits()` | `networkPrefix(n)`, `networkPrefixLength(n)`, `networkFamilyBits(n)` | `network.ip`, `network.network.prefixlen`, `network.max_prefixlen`, the host's | `network.Addr()`, `network.Bits()`, `network.Addr().BitLen()`, the host's | `network.address()`, `network.prefix_length()`, `Ipv4Network::BITS` |
 | Whether it holds an address or a network; whether two overlap; its halves, of the network's block with no host bit | `contains`, `overlaps`, `halves()` | `networkContains`, `networkOverlaps`, `networkHalves` | `in`, `overlaps`, `subnets()` of `network.network`, the host's | `network.Contains(address)`, `network.Overlaps(other)`, the host's; `NetworkContains(outer, inner)` and `NetworkHalves(p)`, which answers `(lower, upper, ok)`, the halves of the network's block with no host bit, the lower first, and is `ok` false at the full width | `contains`, `contains_network`, `overlaps`, `halves()` |
@@ -56,18 +62,20 @@ answered without raising, and a write.
 | A refusal of a text: its reason, its index | `CidrSyntaxException`: `reason()`, `index()` | `CidrSyntaxError`: `reason`, `index` | `NetworkSyntaxError`: `reason`, `index` | `*NetworkSyntaxError`: `Reason`, `Index` | `NetworkParserError::Syntax`: `reason`, `index` |
 | A refusal by the rule or an option | `CidrConstraintException`: `constraint()` | `CidrConstraintError`: `constraint` | `NetworkConstraintError`: `constraint` | `*NetworkConstraintError`: `Constraint` | `NetworkParserError::Constraint`: `constraint` |
 | Every refusal of a parse | `CidrNetworkParserException`, sealed and abstract, an `IllegalArgumentException`: a `CidrSyntaxException` or a `CidrConstraintException`, and no other; a `switch` over it needs no default | `CidrNetworkParserError`, the type `CidrSyntaxError \| CidrConstraintError`, and `isCidrNetworkParserError(e)`, a guard that stands for catching the base: `instanceof` narrows over the union, and a later minor version may add a kind, so a caller keeps a default arm | `NetworkParserError`, a `ValueError`: a `NetworkSyntaxError` or a `NetworkConstraintError`, and no other | `NetworkParserError`, an interface that `*NetworkSyntaxError` and `*NetworkConstraintError` alone implement, the target of `errors.As`; a type switch over it has a `default` | `NetworkParserError`, the enum of `Syntax` and `Constraint`, `#[non_exhaustive]`, so a `match` on it has an arm for the rest |
+| Write a network under the rule and the options, refused as its text's read is | a format's `write(sink, network)`, `write(sink, int, int)` of IPv4, `write(sink, long, long, int)` of IPv6, `write(byte[], offset, …)`, and `write(sink, String)`; `isWritable` of each | | | | |
+| A write's refusal | the format's `WriteRefusal`: `syntax` of a `String`, `hostBits`, handed the prefix length, `bound`, of `MIN_PREFIX` and `MAX_PREFIX`, handed the prefix length and the bound, `constraint`, of `WITHIN` and `EXCLUDING`, and `unwritable`, `PREFIX_LENGTH`; each but `unwritable` handed the text that would have been written; by default the read's exceptions, and an `InternetTextException` | | | | |
 
 ## EUIs: `eui48`, `eui64`
 
 | Question | Java | TypeScript | Python | Go | Rust |
 | --- | --- | --- | --- | --- | --- |
-| An EUI-48, an EUI-64 | `byte[]` | `Uint8Array` | `bytes` | `[6]byte`, `[8]byte` | `[u8; 6]`, `[u8; 8]` |
-| Read a text, raising a refusal | `MacAddress.parseEui48`, `parseEui64` | `parseEui48`, `parseEui64` | `parse_eui48(text)`, `parse_eui64(text)` | `ParseEUI48(text)`, `ParseEUI64(text)`, and an `error` | `parse_eui48(text)`, `parse_eui64(text)`, a `Result` |
-| Read a text, answering nothing where it refuses | `tryParseEui48`, `tryParseEui64` | `tryParseEui48`, `tryParseEui64` | `try_parse_eui48`, `try_parse_eui64` | | `.ok()` of the `Result`, the language's |
-| Whether a text is one | `isEui48`, `isEui64` | `isValidEui48`, `isValidEui64` | `is_eui48`, `is_eui64` | `ValidEUI48`, `ValidEUI64` | `is_eui48`, `is_eui64` |
-| Read a range of a larger text | each read with `(text, from, to)` | | `pos` and `endpos` of every read, as the standard library's `re` takes them; an index counts from the whole text's start | a slice of the text, whose start an index counts from | a slice of the text, whose start an index counts from, or a slice of its bytes |
-| Why and where a text is refused, without raising | a parser built with `MacAddress.eui48Parser()…reading(value, refusal)`, `eui64Parser()…` | `eui48Refusal(text)`, `eui64Refusal(text)`, each a `MacAddressSyntaxRefusal` or `undefined` | | the `error` of every read | the `Err` of every read |
-| Write an EUI | `writeEui48(long, byte[], int)`, `writeEui64(...)` | `eui48Text(octets)`, `eui64Text(octets)` | `eui48_text(octets)`, `eui64_text(octets)`, each a `ValueError` for another number of them | `EUI48Text(octets)`, `EUI64Text(octets)` | `eui48_text(&octets)`, `eui64_text(&octets)` |
+| An EUI-48, an EUI-64 | `byte[]`, or its number in a `long` | `Uint8Array` | `bytes` | `[6]byte`, `[8]byte` | `[u8; 6]`, `[u8; 8]` |
+| Read a text, raising a refusal | an `EuiFormat`'s `readBytes(text)`, `readLong(text)`: `STANDARD` reads an EUI-48, and `EuiFormat.builder().width(Width.EUI_64).build()` an EUI-64 | `parseEui48`, `parseEui64` | `parse_eui48(text)`, `parse_eui64(text)` | `ParseEUI48(text)`, `ParseEUI64(text)`, and an `error` | `parse_eui48(text)`, `parse_eui64(text)`, a `Result` |
+| Read a text, answering nothing where it refuses | `tryReadBytes`, an `Optional`, `tryReadLong`, an `OptionalLong` | `tryParseEui48`, `tryParseEui64` | `try_parse_eui48`, `try_parse_eui64` | | `.ok()` of the `Result`, the language's |
+| Whether a text is one | a format's `isValid` | `isValidEui48`, `isValidEui64` | `is_eui48`, `is_eui64` | `ValidEUI48`, `ValidEUI64` | `is_eui48`, `is_eui64` |
+| Read a range of a larger text | each read with `(text, from, to)`, and of octets with `(byte[], from, to)` | | `pos` and `endpos` of every read, as the standard library's `re` takes them; an index counts from the whole text's start | a slice of the text, whose start an index counts from | a slice of the text, whose start an index counts from, or a slice of its bytes |
+| Why and where a text is refused, without raising | none: a format built with `readRefusal(refusal)` is handed the reason and the index, and answers the exception the read throws | `eui48Refusal(text)`, `eui64Refusal(text)`, each a `MacAddressSyntaxRefusal` or `undefined` | | the `error` of every read | the `Err` of every read |
+| Write an EUI | a format's `write(sink, octets)`, `write(sink, long)`, `write(byte[], offset, long)`, and `write(sink, String)`; `isWritable` of each; an EUI of another width refused at the `WriteRefusal`'s `unwritable`, `EUI_WIDTH`, by default an `InternetTextException` | `eui48Text(octets)`, `eui64Text(octets)` | `eui48_text(octets)`, `eui64_text(octets)`, each a `ValueError` for another number of them | `EUI48Text(octets)`, `EUI64Text(octets)` | `eui48_text(&octets)`, `eui64_text(&octets)` |
 | A refusal of a text: its reason, its index | `MacAddressSyntaxException`: `reason()`, `index()` | `MacAddressSyntaxError`: `reason`, `index` | `EuiSyntaxError`: `reason`, `index` | `*EUISyntaxError`: `Reason`, `Index` | `EuiError::Syntax`: `reason`, `index` |
 
 ## Host names and hosts: `host-name`, `host`
@@ -110,12 +118,22 @@ answered without raising, and a write.
 | The Unicode version a host name is judged by | | `idnaUnicodeVersion()` | `unicodedata.unidata_version`, the standard library's | `unicode.Version`, the standard library's | `idna_unicode_version()` |
 
 Punycode read, and Punycode written, has 256 code points at most, and no option changes it. A longer
-text is refused before it is read, and a text whose Punycode would be longer is not written. The
-reason is `TOO_LONG`, where a port gives one. It is a limit (ltr8-io-standards `docs/limits.md`):
-the TypeScript, the Python, the Go and the Rust refuse a read as a limit, with the figure, 256, so
-`TOO_LONG` is no reason of their syntax error. The Python, the Go and the Rust refuse a write as
-one too, with no index; the TypeScript's `encodePunycode` answers `undefined`. The Java's reads
-answer only whether, so it has no kind for it.
+text is refused before it is read, and a text whose Punycode would be longer is not written. In the
+suite the refusal is the reason `TOO_LONG`: of a read, a reason of the format, and of a write, a
+writer's reason (`conformance/cases/README.md`, The writer's reasons). In a port it is a limit, a
+kind of refusal of its own beside syntax and a constraint (ltr8-io-standards `docs/limits.md`),
+whose limit a reader compares with the case's reason: the TypeScript, the Python, the Go and the
+Rust refuse a read with their limit error, with the figure, 256, so `TOO_LONG` is no reason of their
+syntax error. The Python, the Go and the Rust refuse a write with the same limit error, with no
+index; the TypeScript's `encodePunycode` answers `undefined`. The Java's reads answer only whether,
+and its write `Idna.encodePunycode` answers an empty `Optional`, so it has no kind for it.
+
+A text holding a lone surrogate is refused written too, with the writer's reason `CODE_POINT`, since
+every read refuses the code point its Punycode decodes to; this is the manager's reading, on which
+the owner has not ruled. A write refuses in the manager's order: a text of more than 256 code points
+for `TOO_LONG`, then a lone surrogate for `CODE_POINT`, before any of it is encoded, then a
+Punycode of more than 256 code points for `TOO_LONG`. No port refuses it with that reason yet
+([`differences.md`](differences.md), Ones that change an answer).
 
 ## References and mailboxes: `uri-reference`, `iri-reference`, `mailbox`
 
@@ -194,6 +212,31 @@ call: a caller expands to a text and reads it with a parser
 inner reason, and `HostPortReason::Host` holds the host's own reason for every other refusal of the
 host.
 
+## A write
+
+A write the suite asks is a format's, of the port's parser made with the case's options, refused as
+the read of the text it would write is refused, and of a case with no option the port's plain
+write too (`conformance/cases/README.md`, A write). A value's own text, as the Java's
+`CidrInet4Network.text()` and `toString()`, is no write the suite asks. A network's plain writes,
+the Java's `CidrInet4Network.writeText` and `CidrInet6Network.writeText`, the Python's
+`network_text`, the Go's `NetworkText` and the Rust's `Display`, keep the host bits, and are the
+plain writes of `cidr4` and `cidr6` alone: `cidr4-network` and `cidr6-network` have none, and their
+write is the format's, which refuses host bits for `zero_host_bits`.
+
+Of the ports, the Java alone writes under options, through its formats, on its `main` and in no
+release. Its write of an address, a network and an EUI is refused for a constraint as the read of
+the text is. It refuses a value that no text spells at `unwritable`, with a reason of
+`InternetTextException`: an IPv6 address with a scope, `SCOPED_ADDRESS`; an EUI of another width
+than the format's, `EUI_WIDTH`; a prefix length outside 0 to the family's width, given by parts,
+`PREFIX_LENGTH`; and a port outside -1 to 65535, `PORT`. No value of the suite's shape is one of
+them, so no case asks them ([`differences.md`](differences.md), Of the surface). The Java's
+Punycode is written by `Idna.encodePunycode`, which answers an empty `Optional` past the limit and
+gives no reason.
+
+The TypeScript, the Python, the Go and the Rust write with no option: the writes the tables name.
+A write under options in each is to come, with its move to formats, and until then each reads the
+suite at version 2, at which no `value` case holds options.
+
 ## The length of a text
 
 A reference, a URI Template and a mailbox of any dot-atom domain are held to a greatest length, in
@@ -208,36 +251,33 @@ and their errors carry no `bound`.
 
 ## The caller's own functions
 
-In the Java a parser's builder is given what makes the value and what answers a refusal, so that
-the caller builds its own of each: `builder.reading(value, refusal)` returns a copy of the builder
-whose parser, a `…Parser<T>`, answers what the value function makes. A parser takes the two
-nowhere else, and no reader binds them. `tryParse` never calls the refusal, and `isValid` calls
-neither function. The TypeScript has no such entry point.
+In the Java a read is given what makes the value, and a format's builder what answers a refusal, so
+that the caller builds its own of each. `readValue(text, value)` and `tryReadValue` answer what the
+value function makes, and a function that answers null is refused. A format's builder takes a
+`ReadRefusal` by `readRefusal(refusal)` and a `WriteRefusal` by `writeRefusal(refusal)`, each an
+interface nested in the format, whose every method answers the exception the read or the write
+throws; `throwing()` of each is the library's, which throws the exceptions the tables name.
+`tryRead…` never calls the refusal, and `isValid` and `isWritable` call neither function. The
+TypeScript has no such entry point.
 
-| Format | What makes the value | What answers a refusal | The builder that binds them |
+| Format | What makes the value | What answers a read's refusal | What answers a write's refusal |
 | --- | --- | --- | --- |
-| Addresses | `Inet4AddressValue`, `Inet6AddressValue` | `Inet4AddressRefusal`, `Inet6AddressRefusal` | `InternetAddress.ipv4Parser()`, `ipv6Parser()`: `reading` of the family's two |
-| Networks | `CidrInet4NetworkValue`, `CidrInet6NetworkValue` | `CidrInet4NetworkRefusal`, `CidrInet6NetworkRefusal` | `CidrInet4Network.parser()`, `CidrInet6Network.parser()` |
-| EUIs | `MacAddressValue` | `MacAddressRefusal` | `MacAddress.eui48Parser()`, `eui64Parser()` |
-| Host names | `HostNameValue` | `HostNameRefusal` | `HostName.parser()` |
-| Hosts | `HostValue` | `HostRefusal` | `Host.parser()` |
-| References | `IriValue` | `IriRefusal` | `Iri.uriParser()`, `Iri.iriParser()` |
-| Mailboxes | `MailboxValue` | `MailboxRefusal` | `Mailbox.parser()` |
-| Hosts and ports | `HostPortValue` | `HostPortRefusal` | `HostPort.parser()` |
-| URI Templates | `UriTemplateValue` | `UriTemplateRefusal` | `UriTemplate.parser()` |
+| `Ipv4AddressFormat`, `Ipv6AddressFormat` | `Inet4AddressValue`, `Inet6AddressValue` | `syntax`, `constraint` | `syntax`, `constraint`, and of IPv6 `unwritable` |
+| `Ipv4NetworkFormat`, `Ipv6NetworkFormat` | `CidrInet4NetworkValue`, `CidrInet6NetworkValue` | `syntax`, `hostBits`, `bound`, `constraint` | the same, and `unwritable` |
+| `EuiFormat` | `MacAddressValue` | `syntax` | `syntax`, `unwritable` |
+| `HostNameFormat` | `HostNameValue` | `syntax`, `constraint` | `syntax`, `constraint` |
+| `HostFormat` | `HostValue` | `syntax` | `syntax`, `unwritable` |
+| `IriFormat` | `IriValue` | `syntax`, `length`, `constraint` | `syntax`, `length`, `constraint` |
+| `MailboxFormat` | `MailboxValue` | `syntax`, `length` | `syntax`, `length` |
+| `HostPortFormat` | `HostPortValue` | `syntax`, `bound`, `constraint` | the same, and `unwritable` |
+| `UriTemplateFormat` | `UriTemplateValue` | `syntax`, `length`, `bound` | `syntax`, `length`, `bound` |
 
-In the Java every method of a refusal is required, so that one written to answer never throws, and
-`of` makes one from a function for each. `Inet4AddressRefusal`, `Inet6AddressRefusal`,
-`CidrInet4NetworkRefusal`, `CidrInet6NetworkRefusal` and `HostPortRefusal` have `syntax` and
-`constraint`, and an `of` of the two. `IriRefusal` has `syntax`, `length` and `constraint`, and
-`MailboxRefusal` `syntax` and `length`, with an `of` of each. Each `length` is
-`length(text, from, to, constraint, bound)`, handed the figure the length was held to.
-`UriTemplateRefusal` has `syntax`, `length` and `constraint`, and an `of` of the three.
-`HostNameRefusal` adds `constraint`
-to a `HostRefusal`, and `HostNameRefusal.of(host, constraint)` takes a `HostRefusal` and a
-function. `HostRefusal` and `MacAddressRefusal` have `syntax` alone. The EUI family has no base,
-since it has one kind. The functions are nested
-as `SyntaxFunction`, `LengthFunction` and `ConstraintFunction`.
+A read's refusal is handed the text the read was given, with its range, and the format that refused.
+A `length` is handed the text's length in code points and the bound, a `bound` the figure and the
+bound. A write's refusal is handed the caller's own `String`, or the text the write of a value would
+have appended, and never a value; a write's `length` is handed no text. `unwritable(format,
+reason)` is handed nothing of the value: its reason, `SCOPED_ADDRESS`, `EUI_WIDTH`, `PREFIX_LENGTH`
+or `PORT`, is of a value no text spells (A write).
 
 A refusal by an option names the option, in the port's own casing, as the case format says. A
 refusal whose reason names no position has no index: `-1` in Java and in Go, an absent
@@ -333,7 +373,7 @@ with who answers it in each language. **The library** is ltr8-unicode-identifier
 
 - It is imported as `ltr8.internet`. Its oldest Python is 3.12, as ltr8-unicode-identifier's is.
   Its Unicode is the host's: 15.0 in 3.12, 15.1 in 3.13, 16.0 in 3.14 and 17.0 in 3.15.
-- The port declares that it lacks `octets`, and answers every other case: 1,541 of the 8,662 are
+- The port declares that it lacks `octets`, and answers every other case: 1,541 of the 8,989 are
   skipped.
 - A text is a `str`, and an index counts code points. No read takes `bytes`, which is a `TypeError`.
   It asks the cases of a lone surrogate, since a `str` holds one.

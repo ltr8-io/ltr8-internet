@@ -9,12 +9,12 @@ reasons and families.
 
 A port reads the suite at a hub commit it pins, or a checkout the hub's checker has passed.
 
-The cases are written to version 2 of the case format.
+The cases are written to version 3 of the case format.
 
 <!-- common: begin -->
 ## The version
 
-This is version 2 of the case format. The version is raised when a reader written to the last one
+This is version 3 of the case format. The version is raised when a reader written to the last one
 would misread a case. The hub's README states the version its cases are written to on a line of
 its own, before this contract, reading exactly `The cases are written to version N of the case
 format.`, and the hub's checker holds that line to the version it checks. A reader states the
@@ -77,50 +77,50 @@ A case is a JSON object with these keys, in this order:
 - `format`: a string, the question asked: one of the formats this README's table lists. A format
   reads a text to a value, writes a value as text, or both.
 - `options`: absent, or an object of the options the question is asked under, each named and valued
-  as this README's table of options says for the format. An option the object does not name is
-  unset, and one this README gives a default then holds it. Which reads the question is asked of
-  follows from the object (Judging a case). An option whose value is a list is the set the list
-  holds, never a way of saying the option is unset. A list this README says admits what it holds
-  admits nothing when it is empty, so no parser is made with it and the case refuses the options; a
-  list that excludes what it holds excludes nothing when it is empty, and the parser is made as the
-  options are written.
+  as this README's table of options says for the format, for its read and its write alike. An
+  option the object does not name is unset, and one this README gives a default then holds it.
+  Which reads and writes the question is asked of follows from the object (Judging a case). An
+  option whose value is a list is the set the list holds, never a way of saying the option is unset.
+  A list this README says admits what it holds admits nothing when it is empty, so no parser is made
+  with it and the case refuses the options; a list that excludes what it holds excludes nothing when
+  it is empty, and the parser is made as the options are written.
 - At most one of:
   - `input`: a text value (below), read by the format.
   - `octets`: a string of lower-case base16 digits, the octets read by a format this README says
     reads octets. It is used only where the octets are no UTF-8 of a text; a text's octets are
     stated as its `input`.
-  - `value`: a value, in the shape this README gives the format, written by it. A case that holds
-    one holds no `options`, since a write is asked of no parser, unless this README says that the
-    format's writer takes them.
+  - `value`: a value, in the shape this README gives the format, written by it under the case's
+    `options`, or under none where it holds none.
 - Then:
   - with `input` or `octets`, exactly one of `refused` and `accepted`, and `written` beside
     `accepted` exactly when this README says the format writes;
   - with `value`, exactly one of `refused` and `written`;
   - with none of the three, `refused`, holding `options`: the options build no parser.
 - `refused`: an object with exactly one of these, in this order:
-  - `reason`, a string, one of the format's reasons in this README, and `index`, an integer of
-    zero or more. With `input` or `octets`, the port refuses the text with its syntax refusal, of
-    that reason, at that index, and `index` is absent exactly where this README says the reason
-    names no position. With `value`, the port's writer refuses the value, and `index` is absent: a
-    value has no position. The reason is the case's name for why the value is refused, and a
-    port's writer refusal need not carry it as data (Judging a case).
-  - beside a `reason` and its `index`, possibly `value`, a text value. A case holds it only where
-    this README says that a refusal of the format carries a value, and the value holds nothing made
-    of the input, since a refusal holds nothing of it (Judging a case). The index is into the
-    caller's own text.
+  - `reason`, a string, and `index`, an integer of zero or more. With `input` or `octets`, the
+    reason is one of the format's reasons of a read in this README, and the port refuses the text
+    with its syntax refusal, of that reason, at that index, and `index` is absent exactly where
+    this README says the reason names no position. With `value`, the reason is a reason of a read
+    of the format or one of its writer's reasons (Judging a case, A writer's reason), the port's
+    write refuses the value for it, and `index` is absent: a value has no position.
   - `constraint`, a string, the name of the option broken, as `options` names it, which the case
     sets or which has a default; or of a rule this README lists for the format: one its parser
     holds every value to, which no option sets. The port refuses with its constraint refusal,
     naming that option or rule, and no index. What breaks it is the value read, from a text of the
     format, unless this README says that the constraint is on the text: then the text is refused
-    for it whether or not it is of the format. A port names a constraint as it names the option or
-    the rule, in its own casing: `allow_idn` is `ALLOW_IDN` or `allowIdn`, and nothing else.
+    for it whether or not it is of the format. With `value`, the port's write refuses the value
+    for it: the value breaks it, or the text the write would write breaks a length. A port names a
+    constraint as it names the option or the rule, in its own casing: `allow_idn` is `ALLOW_IDN` or
+    `allowIdn`, and nothing else.
+  - beside a `constraint` that bounds a length, `min_length`, `max_length` or `length`, and
+    beside no other, `count`: an integer of zero or more, the count the bound was held to
+    (Indexes and lengths).
   - `options`, the value `true`: building a parser with the case's options is refused.
 - `accepted`: the value read, in the shape this README gives the format. A format that answers
   only whether a text is of it reads no value: its `accepted` is `true` where the text is of it
   and `false` where it is not, and its `refused` is only ever the options.
-- `written`: a text value, the text the format writes for the value: the value read, for a case
-  with `input` or `octets`, or `value`.
+- `written`: a text value, the text the format writes for the value under the case's options: the
+  value read, for a case with `input` or `octets`, or `value`.
 
 ## Text values
 
@@ -156,8 +156,7 @@ first `i` code points. A port whose own index counts another unit, UTF-16 units 
 JavaScript or octets in Go and Rust, converts it before comparing. The conversion is exact: an
 index stands before a character or at the end, never inside one. A port's index that falls
 outside the text, or inside a character, fails the case: the reader never reads it as no index.
-A refusal's index is into the text read, the caller's own, whether or not the refusal holds a
-`value`.
+A refusal's index is into the text read, the caller's own.
 
 A length a format judges a text by, a whole number of quanta or a maximum, counts code points too,
 unless this README says otherwise for the format. Most texts are ASCII, where every unit agrees. A
@@ -170,11 +169,19 @@ their UTF-8 counts one, and so does each maximal subpart of an ill-formed sequen
 Standard, section 3.9), the one U+FFFD a decoder puts in its place: `E2 82` is one, and `ED A0 80`,
 the octets of an encoded surrogate, three.
 
+A refusal for a length holds its `count` in the unit of the length it bounds. Of a read, it is the
+code points of the text read, counted as above, or the value's own unit where this README says
+the option counts the value. Of a write, it is the same count of the text the write would have
+written, or of the value where the option counts the value. The bound the count was held to is no
+key of a case (Judging a case, A refusal's figures).
+
 ## Judging a case
 
-A case with no `options` is asked of every read the port has for the format: its plain reads and a
-parser made with no option. A case with `options` is asked of the parser made with them alone.
-The questions a port may answer for a format are these, and the hub's `docs/surface.md` gives each
+A case with no `options` is asked of every read and every write the port has for the format: its
+plain ones, and those of a parser made with no option. A case with `options` is asked of the
+parser made with them alone. A parser is what a port makes from options to read the format, and to
+write it where the format writes; in a port that has formats, it is the format made from them. The
+questions a port may answer for a format are these, and the hub's `docs/surface.md` gives each
 port's name for each:
 
 - a read that raises a refusal;
@@ -186,72 +193,227 @@ port's name for each:
 - the making of a parser from options;
 - the judgement of a value by the options, which answers the option or rule it breaks, or none;
 - why and where a text is refused, answered without raising;
-- a write.
+- a write of a value, of each host type the port writes for the format, into a text and, where the
+  port writes octets, into octets;
+- a write by parts;
+- a write of a text, which writes the text as given;
+- the check of a write, which answers whether a value, its parts or a text would be written.
 
 In a language that raises nothing, as Go and Rust, the read that raises a refusal is the one that
 returns it as an error. What this contract says of a refusal raised holds of one returned.
 
-A reader asks a case through every one of these its port has. A port that lacks a read of a range
-or a refusal answered without raising skips no case for it, and declares nothing; a port that
-cannot answer a case at all declares a capability (below). The reader holds each answer to the
-case:
+A reader asks a case through every one of these its port has. A port that lacks a question
+declares nothing for it and skips no case: it may have no read of a range, no refusal answered
+without raising, no write by parts, no write of a text, or no check of a write. A port that has
+the question but cannot ask a case of it declares a capability (below): one whose write takes no
+options declares `write_options`, and skips each `value` that holds an option this README's list
+of the writer's options does not. The reader holds each answer to the case:
 
 - **Refused, with a reason.** The raising read raises the port's syntax refusal for the format,
-  whose reason is the case's and whose index is the case's, or has none where the case states
-  none. Where this README says that a refusal of the format carries a value, it has the case's, or
-  none where the case states none. The refusal answered without raising gives the same. Every other
-  read refuses. A port that gives the format no raising read, only a boolean or an absent value, is
-  held to the verdict alone.
+  whose reason is the case's and whose index is the case's, or has none where the case states none.
+  The refusal answered without raising gives the same. Every other read refuses. A port that gives
+  the format no raising read, only a boolean or an absent value, is held to the verdict alone.
 - **Refused, with a constraint.** The raising read raises the port's constraint refusal, naming the
-  case's option or rule, and the refusal answered without raising names the same. Every other read
-  refuses. The judgement of the value names the same too. To have the value, the reader reads the
-  text again with the case's options, leaving out each that names a constraint on the value. One
-  that names a constraint on the text stays, and so does one that says how a text is read. The
-  reader then asks the judgement of that value by all the case's options. It asks none where the
-  constraint is on the text, since no value is judged, nor where no read of the port gives the
-  value, as where each holds the rule that is broken.
+  case's option or rule and carrying the case's `count` where it holds one, and the refusal answered
+  without raising gives the same. Every other read refuses. The judgement of the value names the
+  same too. To have the value, the reader reads the text again with the case's options, leaving out
+  each that names a constraint on the value. One that names a constraint on the text stays, and so
+  does one that says how a text is read. The reader then asks the judgement of that value by all the
+  case's options, and writes that value through every write of the parser made with them all. Each
+  write refuses as the rule of a write (below) says, in the read's order: the reader takes the
+  case's constraint, with the case's `count` where it holds one, or a refusal for a length that the
+  case sets, which the text the write would write breaks, and nothing else. For such a length it
+  compares no `count`, since the case states no text written. A hub writes no case refused for a
+  constraint on the value read whose value, written again under all the case's options, has a text
+  that breaks a length held by its default, which the case does not set. Where a format has such a
+  value, the hub states that write as a `value` case of its own, refused for that length with its
+  `count`. The hub's checker cannot see such a case, since a refused read states no value: the hub's
+  generator holds it. A length this README says counts the value is a constraint on the value as any
+  other: its value is read again and written again, and the write's `count`, of the same value, is
+  the case's. The reader asks neither where the constraint is on the text, as a length that counts
+  the text is, since no value is judged and a write chooses its own spelling, nor where no read of
+  the port gives the value, as where each holds the rule that is broken.
 - **Refused, the options.** Making the parser with the case's options is refused. This is a
   verdict alone: a case never states why options admit nothing, and the names a port gives to why
   are its own, in its language's idiom.
 - **Accepted.** Every read accepts, and the value read equals `accepted` as this README says for
   the format; the judgement of it by the case's options names nothing. Where the case holds
-  `written`, the port's writer for the format, given the value read, writes exactly that text. A
-  format that answers whether answers `true` or `false` through every read, as `accepted` states.
-- **A value.** The reader makes the port's value from `value`, as this README says, and writes it:
-  the text is exactly `written`, or the writer refuses. A writer's refusal is held to the verdict
-  alone: it is the port's own error, which need not carry the reason as data, and the reader fails
-  the case only where the value is written.
+  `written`, every write of the parser the case is asked of, given the value read, writes exactly
+  that text, but where the case is a spelling out of bounds (below). A format that answers whether
+  answers `true` or `false` through every read, as `accepted` states.
+- **A value.** The reader makes the port's value from `value`, as this README says, and writes it
+  through every write of the parser the case is asked of: each writes exactly `written`, or each
+  refuses as `refused` states. A refusal with a reason gives that reason; one with a constraint
+  names it, with the case's `count` where it holds one. A write's refusal may name an index into
+  the text it would have written, as where a value read by one format is written by a narrower
+  one; a case names none, and the reader compares none.
 
-What a read's refusal carries, by this contract, is its reason and its index, or its constraint, and
-the value of a format whose refusals carry one. A refusal holds nothing of the input, in every port,
-and is safe to log. Its message states the reason, the index, counted in the caller's own text, and
-a length or a count. No message, field or cause holds a character or an octet of the input, quoted
-or otherwise: no field returns the text, and no refusal keeps a host's error as its cause. An
-argument the caller gave, a limit, an index or a code point, is outside the rule. A caller that
-shows its text quotes it itself, with ltr8-unicode-units' quotation. The words of a message are each
-port's own, and no case states them. Raising anything else, a refusal
-of another type or reason, or any abnormal end, fails the case. A case passes when all of this
-holds. Where this README allows a port another answer, a rule that names the port's entry in the
-hub's `docs/differences.md` and allows that and nothing wider, a reader holds the port to the rule.
+**The rule of a write.** A write of a value appends a text that the same parser reads back as the
+same value. It judges the value as that read would judge the text it would write, in the read's
+order, a length first, once no writer's reason refuses it: it refuses where that read would refuse
+the text, with the refusal the read would give, and it refuses a value the format cannot spell, for
+a writer's reason (below). A writer's reason is judged first, before the lengths and every option: a
+value the form cannot spell has no text to judge, and a value past the library's range is refused
+for it whatever its text's length. So where a value read is refused for a `max`, and the text its
+write would write is shorter than the case's `min_length`, the write is refused for `min_length`. A
+write past a bound on a run of digits is refused for the reason `## The bounds of a run of digits`
+gives, with the read's kind (The kind of a write's refusal), and no index is compared. Its one
+exception is a spelling out of bounds. The cases state the rule, and the reader holds it by them and
+by the questions below.
+
+**The kind of a write's refusal.** A writer's reason, a row of `## The writer's reasons`, is given
+with the port's refusal for a value it cannot write, whose name the hub's `docs/surface.md` gives,
+whether a read has a reason of that name or not. A reason of a read that is no row of that table is
+given with the port's syntax refusal, of that reason, or with its limit refusal where this README
+lists the reason as a limit (A limit). A constraint is given with the port's constraint refusal,
+naming it, or with its limit refusal where this README lists it as a limit. No index of a write's
+refusal is compared. A write that refuses with another kind than this, or with another reason or
+constraint, fails the case, and so does one that refuses where the case states `written`, or writes
+where it states a refusal. A port that declares `write_reasons` is held to the verdict alone.
+
+**A spelling out of bounds.** A case may hold a bound that judges a text's spelling, a length or a
+run of digits, by setting it or by its default, which the text read keeps and `written` breaks: a
+duration read from `P1D` under a `max_length` of 3 is written `PT24H`. Then the write of the value
+read is refused for that bound. For a length, it is refused with the constraint the bound is named
+for, and the code points of `written` as its `count`. For a run of digits, it is refused with the
+reason this README gives the bound, and no index is compared. This README names each option of a
+format that bounds a run of digits, and the reason a run out of bounds gives, under the heading
+`## The bounds of a run of digits`, outside this contract, in a table of `Option`, `Of` and
+`Reason`: the option in backquotes, the formats, each in backquotes, and the reason, a reason of a
+read, in backquotes. The hub's checker holds the table and the bounds its `check.py` names to each
+other. A hub whose formats bound no run of digits has no such section. Where the case sets the
+bound, the parser made with the case's options but that one writes exactly `written`. Where the
+bound is a default, the reader asks of `written` the refused write alone, since the case states no
+figure to lift the default to. A length that this README says counts the value judges no spelling,
+and is no part of this exception: the value read is the value written.
+
+**A write of a text.** For every case with `input`, a port that has a write of a text asks it of
+the parser the case is asked of. Where the case is accepted, the write appends the input exactly as
+given: not `accepted`, and not `written`. Where it is refused, the write refuses as the read does,
+with the same reason and index, or the same constraint and `count`. A case with `octets` asks no
+write of a text. A write of a range of a larger text counts a refusal's index from the larger
+text's start, as a read of a range does. Which of this README's formats a port's write of a text
+answers for is the hub's `docs/surface.md`'s to say.
+
+**A write by parts.** Which parts a write takes, and in which types, is each port's own, as a
+read's value function is, and no case states them. A port that has a write by parts asks it of
+every case whose value its parts can be made from, a `value` or the value read, and holds it to the
+case's answer. Parts that make no value, as a month of 13, are the port's own to refuse.
+
+**One answer.** A refused write writes nothing: the text it appends to holds what it held before,
+and a destination of octets the octets it held. Every write a port asks of a case gives the case's
+one answer, through a host type, its parts, a destination of octets and the write of a text alike,
+and the check of a write answers true exactly where the write succeeds.
+
+**A host type that holds less than the value.** A write of a host type that holds less than the
+value, as an instant holds no offset, is asked only of the values that type holds exactly, and of
+each of those it gives the case's one answer. A value the type cannot hold exactly is no question of
+that write: the reader asks it of the port's other writes. A read into such a type is held to the
+part of `accepted` that the type holds. What the type loses, and how a caller keeps it, is in the
+hub's `docs/differences.md`, as this README says for the format.
+
+**A reader's own tests.** A port's reader proves each comparison it makes, by its own tests and
+not by the suite. For each kind of answer it compares, a test gives it a planted answer of that
+kind, wrong, in place of the port's, and the reader fails it: the verdict, the reason, the index,
+the constraint, the kind of the refusal, the count, the bound where the port's refusal carries
+one, the value read, the text written, the check of a write, and a refused write that appends to
+its sink. A comparison that no planted answer fails compares nothing.
+
+**A writer's reason** is a reason this README lists under the heading `## The writer's reasons`, and
+nothing else makes one. The hub lists there each reason a write gives for a value that no read of
+the format gives: a year past 9999 where the form has four digits, a lone surrogate in a token. A
+name is a writer's reason and a reason of a read only where it is the same fault in both, as a
+magnitude past the library's range is, and it then takes a row, and a write gives it as a writer's
+reason (The kind of a write's refusal). A reason of a read that a write gives for a value some read
+gives, as a digit the case's options bound, takes none. The list is outside this contract and apart
+from the reasons of a read, in a table of `Reason`, `Of` and `What is wrong`: the reason in
+backquotes, then the formats it is of, each in backquotes. A hub whose formats have none says
+`No format of this library has a writer's reason.` in its place. A writer's reason names no index.
+Each that a case states is a capability of its own name (Capabilities), and a reason of a read that
+is no writer's reason is none. The hub's checker holds the table to the suite: each reason is a
+writer's reason of each format its row names, a `value` of each is refused for it, but where its row
+says no case (below), and each writer's reason of a format has a row. A reason a port's write gives
+only for a host value that no value of this README's shape can state, as an offset with seconds
+where the shape holds minutes, is no writer's reason of the suite and has no row: the hub's
+`docs/differences.md` names it, and the port's own tests hold it. A value the shape can state is no
+such value, however rare: its reason takes a row and a case.
+
+A reason whose value no file of the suite can hold, as a value of more octets than a file is let be,
+has a row whose last cell begins `no case:`, with the colon, and then says why. No case states it,
+it marks no capability, and no port declares it; the hub's checker holds that no `value` is refused
+for it. Each port's own tests hold it, as the hub's `docs/adding-a-port.md` says: the greatest value
+written, the next refused for the reason, and the refusal holding nothing of the value. The checker
+cannot tell a value no file can hold from a case no one has written. The mark is for the first
+alone.
+
+**A refusal's figures** are stated by rule, and only a length's count by a key. A length's bound is
+the option the constraint names, as the case sets it or by the default this README states. A limit's
+bound is the figure of this README's list of limits (A limit). A bound on the value is the option as
+the case sets it, and so is a figure this README states of an option, as an integer's width. A
+reader holds a port's count and its bound to these where the port's refusal carries them. Every
+library's own refusal for a length carries its count beside its bound, so every port's refusal
+carries the count; a port whose refusal does not carry it yet declares `count` (Capabilities). The
+hub's checker holds a count to break its bound, and, where the length counts the text, to be the
+code points of the case's text. It cannot count the value's own unit, an identifier after its form
+or the octets an encoded text decodes to, nor the text a refused write would have written, nor a run
+of digits. It cannot judge a `value` by a bound on the value, set or by default. A hub's `check.py`
+may give a format its own means of a write, `write`, and the checker then holds every `value` case
+of the format to it, both ways: whether it is written or refused, the reason or the constraint, the
+text and the count. Without one, a `value` written past a bound on the value, as a count of seconds
+past its default `max`, passes it. What else the checker cannot see, the hub's own `check.py` holds
+where it can.
+
+What a refusal carries, by this contract, is its reason and, of a read, its index; or its
+constraint, and a length's count. A refusal
+holds nothing of the input, in every port, and is safe to log. Its message states the reason, the
+index, counted in the caller's own text, and a length or a count. No message, field or cause holds
+a character or an octet of the input, quoted or otherwise: no field returns the text, and no
+refusal keeps a host's error as its cause. An argument the caller gave, a limit, an index or a code
+point, is outside the rule. A caller that shows its text quotes it itself, with
+ltr8-unicode-units' quotation. The words of a message are each port's own, and no case states
+them. Raising anything else, a refusal of another type or reason, or any abnormal end, fails the
+case. A case passes when all of this holds. Where this README allows a port another answer, a rule
+that names the port's entry in the hub's `docs/differences.md` and allows that and nothing wider,
+a reader holds the port to the rule.
 
 ## Capabilities
 
-A capability is a question some cases ask that a port may be unable to ask. A case's content marks
-each capability it asks, and there are four kinds:
+A capability is a question some cases ask, or a part of an answer some cases state, that a port may
+be unable to give. A case's content marks each capability it asks, and there are six kinds:
 
 - `octets`: a case holding `octets`. Reading octets is optional for a port.
 - `lone_surrogates`: a case holding a text written as an array of code points, anywhere.
-- a writer's reason, named as the reason is: a `value` case refused for that reason. A port whose
-  value cannot hold what the writer refuses for that reason lacks it.
+- a writer's reason, named as the reason is: a `value` case refused for that reason, one of its
+  format's writer's reasons, a reason of a read too or not. A port whose value cannot hold what the
+  writer refuses for that reason lacks it. A `value` refused for a reason of a read that is no
+  writer's reason marks none.
+- `write_options`: a `value` case holding an option that this README's list of the writer's
+  options does not hold for its format. The list is under the heading `## The writer's options`,
+  outside this contract, in a table of `Option` and `Of`: the option in backquotes, then the
+  formats whose every port's write takes it, each in backquotes. It holds only options this README
+  listed as a writer's at version 2. A hub with none says
+  `No option of this library is a writer's.` in its place. The hub's checker holds the list and
+  the writer's options its `check.py` names to each other. A port whose write takes no options
+  lacks `write_options`.
 - a capability of the hub's own, which its README states in one sentence: what in a case's content
   marks it, and what a port lacks that cannot ask it.
+- a capability of an answer: `write_reasons`, which a `value` case that is refused marks, and
+  `count`, which a refusal holding `count` marks. A port lacks `write_reasons` whose write's
+  refusal carries no reason or constraint as data, and `count` whose refusal for a length carries
+  no count.
 
 The hub's README lists each capability a case of its suite marks, under the heading
 `## The capabilities`, in a table of one row a capability: its name in backquotes, then the number
-of cases it marks. A port declares each capability it lacks, and the hub's `docs/differences.md`
+of cases it marks. The two capabilities of an answer have their rows in every README, at 0 where
+no case marks one. A port declares each capability it lacks, and the hub's `docs/differences.md`
 states each port's declarations. A reader is given its port's declarations. It skips exactly the
-cases a declaration marks, and judges every other. A declaration that marks no case of the suite
-fails the reader, and so does a skip that no declaration marks. No other case is skipped.
+cases a declaration marks, and judges every other, but a capability of an answer skips no case: a
+reader whose port declares `write_reasons` holds every refused write, of a case or asked by a rule
+above, to the verdict alone, and one whose port declares `count` compares no count. A port may
+declare a capability of an answer whatever the suite marks, since the rules above ask refused
+writes and counts of cases that mark neither. A declaration of any other capability that marks no
+case of the suite fails the reader, and so does a skip that no declaration marks. No other case is
+skipped.
 
 ## A limit
 
@@ -263,11 +425,20 @@ it.
   `Refusal`, `Reads`, `What it holds` and `Bound` has a row for each: the reason or constraint in
   backquotes, and the formats it applies to. A hub with no limit says `No refusal of this library
   is a limit.` in its place. A second table, of `` `max_length` of ``, `Default` and `Ceiling`,
-  gives the ceiling of each format that holds a `max_length`, eight times its default.
+  gives the ceiling of each format that holds a `max_length`, eight times its default. A row's
+  first cell names its formats, each in backquotes, and may go on with `with` and options, each in
+  backquotes: its default is then a case's only where the case sets each of those options.
+- A limit is a refusal of a read: its remedy is another reader. A writer's reason that is no
+  reason of a read is no limit, and a row of one is a fault. A write refused for a limit's
+  constraint, or for a limit's reason that is no writer's reason, gives the port's limit refusal,
+  as its read does. A write that meets what a read calls a limit, where its name is a writer's
+  reason of the format, gives it as a writer's reason (The kind of a write's refusal).
 - A case refused for a limit states its refusal as any other: a `reason`, or a `constraint`.
-- A reader maps the list onto its port's kind of refusal, and the cases need no other key.
+- A reader maps the list onto its port's kind of refusal, and the cases need no other key. A
+  limit's bound is the figure the list states. A refusal for a `max_length` at its ceiling holds
+  its `count` as every refusal for a length does.
 - The hub's checker holds the list to the suite: each reason or constraint is one of each format
-  the row reads, and a case of each format is refused with it; each ceiling is eight times its
+  the row reads, and a text of each format is refused with it; each ceiling is eight times its
   default; and each format with a `max_length` has a row.
 
 ## Families
@@ -301,7 +472,9 @@ describe:
   `written` where one is allowed;
 - a value of the wrong kind: a number that is no integer, a string holding a lone surrogate, an
   array of code points holding none where a text is, an `octets` that is no lower-case base16;
-- a format, an option, a reason or a constraint this README does not list for the format;
+- a format, an option, a reason or a constraint this README does not list for the format; a writer's
+  reason that is no reason of a read of the format, beside `input` or `octets`;
+- a `count` beside a refusal that is not for a length, or a refusal for a length without one;
 - an id not of the form `FAMILY.NAME` of its file's family, or an id that appears twice.
 
 A fault in a file fails the reader. Whether it goes on to judge that file's well-formed cases is
@@ -310,9 +483,10 @@ its own choice; it judges every other file.
 ## What a reader reports
 
 A reader reports how many files it read, how many cases it ran, how many passed, how many it
-skipped for each capability its port declares, each fault with its file, and, for each case that
-failed, its id and what differed: the expected and the actual verdict, reason, index, constraint,
-value or text, and the entry point that answered so. It passes only when no case failed and the
+skipped for each capability its port declares, each capability of an answer it declares, each
+fault with its file, and, for each case that failed, its id and what differed: the expected and
+the actual verdict, reason, index, constraint, count, value or text, and the entry point that
+answered so, a write among them. It passes only when no case failed and the
 suite held no fault.
 <!-- common: end -->
 
@@ -333,17 +507,20 @@ reference quotes it itself, and masks what it must.
 | `eui48`, `eui64` | an EUI-48 or EUI-64 address | RFC 9542 section 1.1 | its 6 or 8 octets | RFC 9542 section 1.1's text |
 | `host-name` | a host name | RFC 1123 section 2.1, IDNA2008 (RFC 5890 to 5893), RFC 3492 | `{"ascii", "unicode"}` | `unicode` |
 | `host` | a host name, a dotted quad or an IPv6 address | RFC 3987's `ihost`, with a DNS name | below | below |
-| `mailbox` | a mailbox | RFC 5321 section 4.1.2, by the owner's ruling (below) | `{"domain", "local_part"}` | nothing |
-| `uri-reference` | a URI reference | RFC 3986 Appendix A's `URI-reference` | its components | nothing |
-| `iri-reference` | an IRI reference | RFC 3987 section 2.2's `IRI-reference` | its components | nothing |
+| `mailbox` | a mailbox | RFC 5321 section 4.1.2, by the owner's ruling (below) | `{"domain", "local_part"}` | no `written` (A write) |
+| `uri-reference` | a URI reference | RFC 3986 Appendix A's `URI-reference` | its components | no `written` (A write) |
+| `iri-reference` | an IRI reference | RFC 3987 section 2.2's `IRI-reference` | its components | no `written` (A write) |
 | `punycode` | the Punycode an A-label carries after its `xn--` | RFC 3492, with IDNA's parameters (section 5) | the text it decodes to | the text's Punycode |
-| `uri-template` | a URI Template | RFC 6570 section 2's `URI-Template`, Level 4's grammar | `{"level", "variables"}` | nothing |
+| `uri-template` | a URI Template | RFC 6570 section 2's `URI-Template`, Level 4's grammar | `{"level", "variables"}` | no `written` (A write) |
 | `uri-template-expansion` | nothing: a template and its variables are a `value` | RFC 6570 section 3 | `{"template", "variables"}` | the expansion |
 | `host-port` | a host and an optional port | RFC 3986 sections 3.2.2 and 3.2.3's `host [":" port]`, the host as `host` reads it | `{"host", "port"}` | below |
 
 A value's octets are lower-case base16. Every accepted case of a format that writes holds
-`written`; `ipv4`, `ipv6`, `cidr4`, `cidr6`, `eui48`, `eui64` and `punycode` also write a case's
-`value`.
+`written`, the write of the value read under the case's options. `ipv4`, `ipv6`, `cidr4`, `cidr6`,
+`cidr4-network`, `cidr6-network`, `eui48`, `eui64` and `punycode` also write a case's `value`, and
+`uri-template-expansion` writes a `value` alone. No case of `mailbox`, `uri-reference`,
+`iri-reference` or `uri-template` holds `written` or a `value`: their writes are asked by the rules
+of the contract alone, the write of a text and the write again (A write).
 
 - **Addresses.** A `dec-octet` is `0` to `255` with no leading zero; nothing else is read: no
   short form, no octal or hexadecimal, no zone identifier, no character beyond ASCII. An IPv6
@@ -457,6 +634,98 @@ letters and then the octet BF are refused for that octet, 59 and then BF for `LA
 from 80 to BF counts so too where it continues no character. A name is refused for
 `NAME_TOO_LONG` after its labels, and so never where it holds such an octet.
 
+## A write
+
+A `value` case is written through every write of the parser made with its `options`, or with none
+where it holds none, by the contract's rule of a write: the text written is the one the format's
+read gives back as the same value, and the write refuses where that read would refuse the text,
+with the refusal the read would give. A writer's reason is judged first (The writer's reasons).
+
+- **`ipv4` and `ipv6`** write the text of The formats, and are refused for `within` or `excluding`
+  as the read of that text is: `within` first, then `excluding` (The options). Every value of 4 or
+  16 octets has a text.
+- **`cidr4` and `cidr6`** take no option, and write every value, its host bits as given.
+- **`cidr4-network` and `cidr6-network`** write the same text, and are refused as their read is:
+  for the rule `zero_host_bits` first, then `min_prefix`, `max_prefix`, `within` and `excluding`.
+- **`eui48` and `eui64`** take no option, and write every value of 6 or 8 octets in RFC 9542 section
+  1.1's form.
+- **`punycode`** takes no option, and is refused, in the manager's order: for `TOO_LONG` where the
+  text has more than 256 code points; then for `CODE_POINT` where it holds a lone surrogate; then
+  for `TOO_LONG` where its Punycode would have more than 256 (The length of a text, The writer's
+  reasons).
+- **`uri-template-expansion`** takes no option, and is refused for its two reasons (The writer's
+  reasons).
+
+No format here that a `value` case asks has a length option, so no `value` case holds a `count`
+and none is a spelling out of bounds. The `writing-options` family holds the writes under options,
+and `ipv6-written`, `choice-ipv6-mixed`, `cidr-written`, `eui-written`, `punycode` and the
+expansions those under none.
+
+No `value` case is of `host-name`, `host`, `host-port`, `mailbox`, `uri-reference`,
+`iri-reference` or `uri-template`, and `check.py` has no write of its own of them. Their writes are
+asked through the rules of the contract: of `host-name`, `host` and `host-port`, the write of each
+accepted case's value read, under the case's options, which `written` states; of every format, the
+write of a text of each `input`, and the write again, under the case's options, of the value of a
+text refused for a constraint on it. Of the three host formats these are writes under options
+already. A reference and a URI Template
+are written as their text, so the text written again of one refused for `schemes`,
+`allow_relative`, `allow_fragment` or `max_level` is the text read, within its default length;
+`write_cases.py` holds that no such text breaks a length held by its default (the contract's A
+value written again past a default length).
+
+A write the suite asks is one of a format's: of the port's parser made with the case's options, and,
+of a case that holds none, of the port's plain writes too, which take no option and write the text
+this README gives. A network's plain writes, which keep its host bits, are those of `cidr4` and
+`cidr6` alone: `cidr4-network` and `cidr6-network` have none, and a case of them with no option is
+asked of the write of the parser made with none, which refuses a value with host bits for
+`zero_host_bits`. The hub's [`docs/surface.md`](../../docs/surface.md) names each port's. A value's
+own text, as a host's `toString` of an address or a value's `text()`, is no write the suite asks: it
+takes no parser and no option, its spelling may be the host's, and no `value` case is asked of it,
+though a reader may use it to compare a value read. This is the manager's reading, as
+ltr8-jsonpointer's README states it of a pointer's own text.
+
+## The writer's reasons
+
+A write refuses a value the form cannot spell, or the library cannot hold, for one of these, and
+names no index:
+
+| Reason | Of | What is wrong |
+|---|---|---|
+| `TOO_LONG` | `punycode` | a text whose Punycode would have more than 256 code points, the library's limit |
+| `CODE_POINT` | `punycode` | a text holding a lone surrogate, whose Punycode every read refuses, by the manager's reading |
+| `PREFIX_OF_COMPOSITE` | `uri-template-expansion` | a prefix modifier on a defined list or map, by the owner's ruling (The formats) |
+| `NOT_UNICODE` | `uri-template-expansion` | a lone surrogate in what is expanded, which no UTF-8 encodes |
+
+A port gives each with its refusal for a value it cannot write, which
+[`docs/surface.md`](../../docs/surface.md) names: of Punycode under A text past the limit, read or
+written, and of an expansion under A refusal of an expansion. `TOO_LONG` is a reason of a read too,
+of a text of more than 256 code points, and the same fault, Punycode past the library's limit: a
+read gives it with the port's limit refusal (The limits), and a write with its refusal for a value
+it cannot write. `CODE_POINT` is a reason of a read too, of a surrogate decoded, and the write
+refuses the text the read would refuse the Punycode of: a write gives no text its own read refuses.
+That is the manager's reading of the contract's rule of a write; the owner has not ruled on it.
+`PREFIX_OF_COMPOSITE` and `NOT_UNICODE` are a writer's alone, since
+`uri-template-expansion` reads nothing. A port whose value cannot hold what one of these refuses
+lacks that reason's capability (The capabilities).
+
+A reason a port's write gives only for a host value that no value of this README's shape can state
+is no writer's reason of the suite and has no row (A writer's reason, in the contract above). A
+value of `ipv6` is 16 octets and holds no scope; one of `eui48` or `eui64` holds 6 or 8 octets, the
+format's width; a network's prefix length is 0 to the family's width; and a host and port's port 0
+to 65535. So a scoped address, an EUI of another width, and a prefix length or a port outside those
+given by parts, each of which the Java's write refuses with a reason of its own, are not rows: the
+hub's [`docs/differences.md`](../../docs/differences.md) names each, and the port's own tests hold
+it.
+
+## The writer's options
+
+No option of this library is a writer's.
+
+At version 2 of the case format this README listed no option as a writer's. A write takes every
+option of its format (The options, A write), and a `value` case holding any option marks
+`write_options` (The capabilities). A port whose write takes no options skips those cases, and
+asks the `value` cases of no option.
+
 ## The length of a text
 
 Four formats hold the length of the text they read to two options, before the text is parsed. Each
@@ -468,18 +737,20 @@ is an integer.
 | `mailbox`, with `allow_dot_atom_domain` | 0 or more | 1 to 8,192 | 1,024 |
 
 The length is the text's code points (Indexes and lengths), as the text is written: a `%C3%A9`
-counts six and an `é` one. A read of a range holds the range's length. A port bounds what it reads
-of a text to judge it: a limit of n code points is answered from at most 4n octets of UTF-8, or 2n
-UTF-16 units. The empty text is a
-reference and a URI Template, so their `max_length` may be 0; no mailbox is empty.
+counts six and an `é` one. A refusal for either holds the `count` of those code points, of the text
+read, or of the text a write would have written. A read of a range holds the range's length. A
+port bounds what it reads of a text to judge it: a limit of n code points is answered from at most
+4n octets of UTF-8, or 2n UTF-16 units. The empty text is a reference and a URI Template, so their
+`max_length` may be 0; no mailbox is empty.
 
 A text of a length they refuse is refused for that, whatever else is wrong with it, naming the
 option and no index. The refusal is a constraint on the text: there is no value to judge or to hand
 back.
 
 The defaults and the upper bounds are the library's own, 8,192 code points being at least the 8,000
-octets RFC 9110 section 4.1 recommends a URI be read to. A limit is on a text that is read. An expansion is written,
-and is not limited; the template it is made from is read, and is.
+octets RFC 9110 section 4.1 recommends a URI be read to. A write is held to them as the read of the
+text it would write is (the contract's rule of a write). An expansion has no read and no option,
+and no length bounds it; the template it is made from is read, and is.
 
 No other format has either option. A `mailbox` parser given one without `allow_dot_atom_domain` is
 not made. What bounds each is this:
@@ -505,8 +776,11 @@ What is counted of `punycode` is the Punycode, on both sides, and never the text
   takes time that grows with the square of the text, and so never sees more than 256 code points.
 
 It is the one length here refused with a reason, and not as a constraint: no option sets it, so
-there is none to name. A host name's labels are held to their own 63 octets, and are refused as a
-host name's are, `LABEL_TOO_LONG`.
+there is none to name, and it holds no `count`, which only a refusal for `min_length` or
+`max_length` holds: its figure is the limit's (The limits). A host name's labels are held to their
+own 63 octets, and are refused as a host name's are, `LABEL_TOO_LONG`. `LABEL_TOO_LONG`,
+`NAME_TOO_LONG`, `HOST_TOO_LONG`, `LOCAL_PART_TOO_LONG` and `DOMAIN_TOO_LONG` are reasons of a
+read, the standards' bounds, and hold no `count` either.
 
 ## The reasons
 
@@ -668,9 +942,17 @@ points, then each integer's digits.
 | `OVERFLOW` | an integer, or the code point it gives, passes 2^31 - 1 | the integer's first digit |
 | `CODE_POINT` | the code point an integer gives is beyond U+10FFFF or a surrogate | the integer's first digit |
 
-Written, a text whose Punycode has more than 256 code points is refused with `TOO_LONG`, naming no
-index. No other text is refused: within 256 code points section 6.3's delta never passes
-2^31 - 1.
+Written, a text is refused in this order, each refusal naming no index: a text of more than 256
+code points with `TOO_LONG`; then a text holding a lone surrogate with `CODE_POINT`; then a text
+whose Punycode would have more than 256 code points with `TOO_LONG`. The order is the manager's: a
+writer does not encode a value it cannot write in order to measure it, and the order is the read's
+turned round, the length of what is given, then what it holds, then what is made of it. A lone
+surrogate has Punycode, but the read refuses the code point it decodes to, and a write gives no text
+its own read refuses (The writer's reasons). `punycode.value.17`, of 257 code points and a
+surrogate, is refused for the count, and `punycode.value.18`, of 101 code points and a surrogate,
+whose Punycode would have 284, for the surrogate. `punycode.length.value.2`, of 256 code points and
+none, is refused for the Punycode's length. No
+other text is refused: within 256 code points section 6.3's delta never passes 2^31 - 1.
 
 **`uri-template`**, read from the left: a literal character, a `%` and two hexadecimal digits, or
 an expression. An expression runs from its `{` to the first `}` after it, which is found before
@@ -773,21 +1055,34 @@ Options are the library's own surface, which no RFC speaks of; their answers are
 
 | Capability | Cases | A port lacks it where |
 |---|---:|---|
-| `lone_surrogates` | 116 | its string cannot hold a lone surrogate, or is octets |
+| `lone_surrogates` | 121 | its string cannot hold a lone surrogate, or is octets |
 | `octets` | 1,541 | it has no read that takes octets |
 | `NOT_UNICODE` | 5 | its string cannot hold a lone surrogate for the expansion to refuse, or is octets |
-| `TOO_LONG` | 8 | its value cannot hold a text the writer refuses for it |
+| `TOO_LONG` | 9 | its value cannot hold a text the writer refuses for it |
+| `CODE_POINT` | 4 | its string cannot hold a lone surrogate, or is octets |
 | `PREFIX_OF_COMPOSITE` | 20 | its variables cannot hold a list or map under a prefix |
 | `other_family_network` | 14 | its types make a network of the other family unwritable in an option |
+| `write_options` | 283 | its write takes no options |
+| `write_reasons` | 201 | its write's refusal carries no reason or constraint as data |
+| `count` | 167 | its refusal for a length carries no count |
 
 The cases of `NOT_UNICODE` fall within those of `lone_surrogates`: each holds a lone surrogate in a
-variable of its expansion. A port that lacks both skips 116 cases for the two, not 121, and with
-`other_family_network` 130, not 135. The counts of the table are each capability's own, so that
-they do not add.
+variable of its expansion. So do those of `CODE_POINT`, each a value holding one, and one of
+`TOO_LONG`'s, a value of 257 code points holding one. A port that lacks `lone_surrogates`,
+`NOT_UNICODE` and `CODE_POINT` skips 121 cases for them, not 130, and with `other_family_network`
+135, not 144. The counts of the table are each capability's own, so that they do not add.
 
 `other_family_network` is this hub's own: it marks a case whose `within` or `excluding` names a
 network of the other family than its format's, one holding a `:` for `ipv4` or `cidr4-network`,
-one holding none for `ipv6` or `cidr6-network`.
+one holding none for `ipv6` or `cidr6-network`. Each such case refuses its options, and no `value`
+case holds one.
+
+`write_options` marks a `value` case that holds any option, since no option is a writer's (The
+writer's options). `write_reasons` and `count` are capabilities of an answer, which skip no case:
+`write_reasons` marks a `value` case that is refused, and a port that declares it holds every
+refused write to the verdict alone; `count` marks a refusal that holds `count`, each a read's of
+`choice-length-limit`, and a port that declares it compares no count. `TOO_LONG`,
+`PREFIX_OF_COMPOSITE` and `NOT_UNICODE` are the writer's reasons (The writer's reasons).
 
 ## The limits
 
@@ -800,7 +1095,8 @@ this list onto its port's kind of refusal.
 |---|---|---|---|
 | `TOO_LONG` | `punycode` | the Punycode of a text, read or written | 256 code points |
 
-A port meets this limit in its reads of Punycode alone. A host name refuses a label past 63 octets
+A port meets this limit in its reads of Punycode alone: a write past it gives `TOO_LONG` as a
+writer's reason (The writer's reasons). A host name refuses a label past 63 octets
 as `LABEL_TOO_LONG`, the standard's bound, before any Punycode past 256 is read or written. The
 Java's reads of Punycode answer only whether, so it has no kind to give this limit.
 
@@ -816,7 +1112,7 @@ Java's reads of Punycode answer only whether, so it has no kind to give this lim
 
 | Choice | Made by | Cases |
 |---|---|---|
-| Punycode's integers held to 2^31 - 1, the maxint RFC 3492 section 6.4 leaves to the implementation | the library | `punycode.text.39`, `punycode.text.42`, `punycode.edge.2` |
+| Punycode's integers held to 2^31 - 1, the maxint RFC 3492 section 6.4 leaves to the implementation | the library | `punycode.text.39`, `punycode.text.42`, `punycode.text.43`, `punycode.edge.2` |
 | Punycode held to 256 code points, read and written, where RFC 3492 holds it to none | the library | `punycode.length.2`, `punycode.length.4`, `punycode.length.6`, `punycode.length.18`, `punycode.length.19`, `punycode.length.20`, `punycode.length.value.2`, `punycode.length.value.4`, `punycode.length.value.6`, `punycode.length.value.8`, `punycode.length.value.10`, `punycode.length.value.11`, `punycode.length.value.12`, `punycode.length.value.13` |
 | A surrogate decoded from Punycode refused, where RFC 3492 decodes any code point | the library | `punycode.code-point.2`, `punycode.code-point.4` |
 | A prefix of a defined list or map refused, where RFC 6570 section 2.4.1 says only that a prefix is not applicable to one | the owner's ruling | `uri-template-expansion.prefix-of-composite.1`, `uri-template-expansion.prefix-of-composite.2`, `uri-template-expansion.prefix-of-composite.3`, `uri-template-expansion.prefix-of-composite.4`, `uri-template-expansion.prefix-of-composite.5`, `uri-template-expansion.prefix-of-composite.6`, `uri-template-expansion.prefix-of-composite.7`, `uri-template-expansion.prefix-of-composite.8`, `uri-template-expansion.prefix-of-composite.9`, `uri-template-expansion.prefix-of-composite.10`, `uri-template-expansion.prefix-of-composite.11`, `uri-template-expansion.prefix-of-composite.12`, `uri-template-expansion.prefix-of-composite.13`, `uri-template-expansion.prefix-of-composite.14`, `uri-template-expansion.prefix-of-composite.15`, `uri-template-expansion.prefix-of-composite.16`, `uri-template-expansion.prefix-of-composite.17`, `uri-template-expansion.prefix-of-composite.18`, `uritemplate-test.negative.expansion.1`, `uritemplate-test.negative.expansion.2` |
@@ -831,7 +1127,7 @@ Java's reads of Punycode answer only whether, so it has no kind to give this lim
 | [`choice-host-port`](choice-host-port.json) | 19 | An empty host, IPvFuture literals, zone identifiers, and ports above 65535, refused | the owner's ruling, beside RFC 3986 sections 3.2.2 and 3.2.3, RFC 6874 and RFC 6335 section 6 |
 | [`choice-host-name`](choice-host-name.json) | 56 | Names a lookup might map or trim: UTS #46 mappings, trailing dots, percent-encoding, a last label beginning with a digit, and `allow_idn` | the library's choice: IDNA2008 without UTS #46; its reading of RFC 1123 section 2.1 for the last label |
 | [`choice-ipv6-mixed`](choice-ipv6-mixed.json) | 10 | Addresses with an IPv4 address in their last 32 bits outside `::ffff:0:0/96`, written in hexadecimal | the library's choice, against RFC 5952 section 5's recommendation |
-| [`choice-length-limit`](choice-length-limit.json) | 331 | References, URI Templates and mailboxes of any dot-atom domain at the length limit and past it, by default, set lower, set higher and to its upper bound, and below and at a least length, of the format and not, in ASCII and beyond it, and octets that are no UTF-8, of a reference and a mailbox; lengths that admit nothing | this README, The length of a text |
+| [`choice-length-limit`](choice-length-limit.json) | 331 | References, URI Templates and mailboxes of any dot-atom domain at the length limit and past it, by default, set lower, set higher and to its upper bound, and below and at a least length, of the format and not, in ASCII and beyond it, and octets that are no UTF-8, of a reference and a mailbox; lengths that admit nothing; each refusal for a length with its `count` | this README, The length of a text |
 | [`choice-mailbox`](choice-mailbox.json) | 60 | Quoted local parts, comments, obsolete forms and address literals, refused in every mode | the owner's ruling, beside RFC 5321 section 4.1.2, RFC 5322 sections 3.4.1 and 4.4, RFC 6531 section 3.3 |
 | [`cidr`](cidr.json) | 159 | RFC 4632's and RFC 4291 section 2.3's networks, every prefix length, and each fault in order | RFC 4632, RFC 4291 section 2.3; this README's order |
 | [`cidr-options`](cidr-options.json) | 185 | The rule `zero_host_bits`, and `min_prefix`, `max_prefix`, `within`, `excluding`, together, empty and refused | this README |
@@ -852,7 +1148,7 @@ Java's reads of Punycode answer only whether, so it has no kind to give this lim
 | [`mailbox`](mailbox.json) | 160 | Mailboxes: each character on each side, empty atoms and sides, lengths, the domain as a host name | RFC 5321 sections 4.1.2 and 4.5.3.1, RFC 5322 section 3.2.3, by the owner's ruling |
 | [`mailbox-options`](mailbox-options.json) | 304 | `allow_dot_atom_domain` and `allow_internationalized`, alone and together, and a mailbox of each leading octet of UTF-8 | RFC 5322 section 3.4.1; RFC 6531 section 3.3 and RFC 6532 section 3.1, by the owner's ruling |
 | [`module-tables`](module-tables.json) | 53 | Texts first stated by one port's own tests, kept as cases; no port is the reference, and each answer is derived here as every other case's | as each case's format |
-| [`punycode`](punycode.json) | 188 | RFC 3492's samples read and written, the delimiter, digits and integers in each place, code points out of range, the overflow of section 6.4, lengths of 256 code points, 257 and thousands on each side, and a text of each leading octet of UTF-8 | RFC 3492 sections 5, 6 and 7.1; The choices |
+| [`punycode`](punycode.json) | 198 | RFC 3492's samples read and written, the delimiter, digits and integers in each place, code points out of range, the overflow of section 6.4, lengths of 256 code points, 257 and thousands on each side, a text of each leading octet of UTF-8, a lone surrogate refused written, and two texts that hold the damp to 700 | RFC 3492 sections 5, 6 and 7.1; The choices |
 | [`reference-options`](reference-options.json) | 163 | `schemes`, `allow_relative`, `allow_fragment`, alone, together and empty | this README |
 | [`reference-structure`](reference-structure.json) | 216 | References of every shape and each fault of structure | RFC 3986 sections 3 and 4 |
 | [`rfc3492`](rfc3492.json) | 44 | RFC 3492's sample strings as A-labels and U-labels | RFC 3492 section 7.1; IDNA2008 |
@@ -865,7 +1161,8 @@ Java's reads of Punycode answer only whether, so it has no kind to give this lim
 | [`uri-template-expansion`](uri-template-expansion.json) | 428 | Each operator over each kind of value, exploded and not, prefixes, percent-encoding, undefined variables, a lone surrogate either side of a prefix's cut, each leading octet of UTF-8, and refusals | RFC 6570 sections 2.3, 2.4 and 3.2; The choices |
 | [`uri-template-options`](uri-template-options.json) | 92 | `max_level` at each level, after the grammar, and refused | RFC 6570 section 1.2; this README |
 | [`uritemplate-test`](uritemplate-test.json) | 145 | uritemplate-test's extended and negative cases, converted | uritemplate-test, below; RFC 6570; The choices |
-| Total | 8,662 | | |
+| [`writing-options`](writing-options.json) | 317 | Addresses written under `within` and `excluding`, and networks under the rule `zero_host_bits`, `min_prefix`, `max_prefix`, `within` and `excluding`: at each network's edges and either side, at every member of a list, between them and out of order, a network named twice or with host bits, together and in the order judged | this README, A write and The options |
+| Total | 8,989 | | |
 
 Every verdict and every value in the suite is computed twice, by `../tools/write_cases.py`'s
 scans, written from this README, and by an independent reading that shares no code with them:
@@ -881,6 +1178,22 @@ the two agree, but where it rests on a choice of The choices, which the codec do
 reason and the index are the scans', by the rules above; no RFC names them. The text an address
 is written as is Python's `ipaddress`'s. An expansion of RFC 6570's or uritemplate-test's is
 held, a third time, to the answer its source states.
+
+A refusal's `count` is counted twice, as code points and as UTF-16 units less the pairs, or, of
+octets, as the characters Python's decoder gives them. A `value` is written by `write_cases.py`'s
+rule of a write: its text, read back by the format's scan and its independent reading, which must
+both give the value, and judged by the case's options as that read judges it. The value of every
+text refused for a constraint on it is written again under the case's options, and must be refused
+for the same constraint, or the writer stops: of an address and a network by the write of its value
+under the options, and of a host name, a host and port, a reference and a URI Template by the read
+of the text it is written again as, which must give the value back, judged by the options. Every
+`value` case of an address, a network, an EUI and Punycode is judged a second time by `check.py`'s
+own means of a write, which shares no code with the writer: an address's text by RFC 5952 section 4
+over its groups, a network's bits held to the rule and the options by masks, an EUI's octets in
+their pairs, and Punycode by Python's codec. By the same means `check.py` holds each such format's
+accepted `written`, the write of the value read under the case's options, and the write again of the
+value of each text refused for a constraint on it. An expansion has no second means of a write in
+`check.py`: the scan's and the independent expansion, and the source's answer, are its three.
 
 The families `rfc6570` and `uritemplate-test` are converted from
 [uritemplate-test](https://github.com/uri-templates/uritemplate-test), Copyright 2011- The
@@ -955,8 +1268,10 @@ python3 conformance/tools/write_cases.py --check
 python3 conformance/tools/check.py              # the contract, the formats, this table, the writer
 python3 conformance/tools/check.py --cases DIR  # another directory, without the writer
 python3 conformance/tools/uritemplate_test.py --verify DIR  # the transcription, against a checkout
+(cd conformance/tools && python3 -m unittest)  # the tools' own tests
 python3 conformance/tools/ltr8cases.py plant --kind answer --out DIR  # a copy with wrong answers
 python3 conformance/tools/ltr8cases.py plant --kind layout --out DIR  # a copy with breaches
+python3 conformance/tools/ltr8cases.py plant --kind write --out DIR   # a copy with wrong writes
 ruff check conformance/tools           # the lint, by tools/ruff.toml; it needs ruff
 ruff format --check conformance/tools  # the layout, by the same
 ```
@@ -964,6 +1279,7 @@ ruff format --check conformance/tools  # the layout, by the same
 `ltr8cases.py` and `ruff.toml` are ltr8-io-standards' shared code, copied byte for byte; they are
 changed there and synced. `write_cases.py` writes the families; `addresses.py`, `names.py`,
 `punycode.py`, `references.py`, `templates.py` and `hostports.py` hold each format's scan and
-independent reading, and `uritemplate_test.py` the source of two families. A new case goes
+independent reading, `uritemplate_test.py` the source of two families, and `test_punycode.py`
+the tools' tests of what no case holds them to. A new case goes
 at the end of its group in `write_cases.py`, so that no id moves; a new family is a new file here,
 written by the tool, with its row in the table above.

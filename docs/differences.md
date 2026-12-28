@@ -17,7 +17,29 @@ The capabilities each port declares it lacks, which its reader of the conformanc
 | Rust | `lone_surrogates`, `NOT_UNICODE` and `other_family_network`: a `str` holds no lone surrogate, which the 5 cases of `NOT_UNICODE` fall within, so 130 cases are skipped; and an `Ipv4Network` option cannot hold a network of the other family |
 | Go | `lone_surrogates` and `NOT_UNICODE`: a `string` holds any octets and a JSON lone surrogate cannot reach one, so 116 cases are skipped, the 5 of `NOT_UNICODE` within them. It runs the 1,541 of `octets`, the 14 of `other_family_network` (a `netip.Prefix` holds a network of either family) and the 20 of `PREFIX_OF_COMPOSITE` |
 
+The declarations are of version 2 of the case format, which every port's pin holds: the suite at
+v1.0.0, of 8,662 cases. Version 3 adds the capabilities `write_options`, `write_reasons` and
+`count`, and the family `writing-options`, of 300 cases. A port declares what it lacks of them when
+its reader moves to version 3, with its pin, and this table then says so. The Java's `main` writes
+under options through its formats, and its library's length refusals carry no count: its
+`IriConstraintException`, `MailboxConstraintException` and `UriTemplateConstraintException` have
+`bound()` and no `count()`, and its `ReadRefusal`'s `length` is handed the count.
+
 ## Ones that change an answer
+
+- **A lone surrogate written as Punycode.** The suite refuses the write of a text holding one, with
+  the writer's reason `CODE_POINT`, since its Punycode is a text every read refuses (the manager's
+  reading; `conformance/cases/README.md`, The writer's reasons). The Java's `Idna.encodePunycode` at
+  its `main` writes it, U+D800 as `ib9b`, and must refuse it: `punycode.value.14`, `.15` and `.16`
+  disagree with it until it does, a change of an answer its runner's move to version 3 makes and its
+  changelog records. `punycode.value.18` agrees on the verdict: the Java answers an empty `Optional`
+  for it, refused for its Punycode's length, and its write gives no reason; it must refuse it for
+  the surrogate, before it encodes. The Python's `encode_punycode` at its `main`, run, refuses it in
+  the suite's order, with a `ValueError` that names no reason: `punycode.value.17`, of 257 code
+  points, with its `PunycodeLimitError` of `TOO_LONG`, and `punycode.value.18`, of 101 code points
+  whose Punycode would have 284, with the `ValueError`, before it encodes. The TypeScript's
+  `encodePunycode` writes it, as the Java's does. The Go's and the Rust's strings cannot hold one,
+  and they lack `lone_surrogates`.
 
 - **The Unicode version a host name is judged by.** Each port judges by its host's version, so two
   hosts of different versions may part, in one port or between two, by the rule in
@@ -58,8 +80,18 @@ of its own. Whether they need it is worked out when a project uses the type:
 
 ## Of the surface
 
-Three questions are asked of some ports and not others, or are answered in shapes that differ. No
+Four questions are asked of some ports and not others, or are answered in shapes that differ. No
 case of the suite asks any of them.
+
+- **A write's refusal of a value no text spells is the Java's alone.** The Java's formats refuse,
+  at their `WriteRefusal`'s `unwritable`, with a reason of `InternetTextException`: an IPv6 address
+  with a scope, `SCOPED_ADDRESS`; an EUI of another width than the format's, `EUI_WIDTH`; a prefix
+  length outside 0 to the family's width, given by parts, `PREFIX_LENGTH`; and a port outside -1 to
+  65535, `PORT`. No value of the suite's shape is one: an `ipv6` value is 16 octets and holds no
+  scope, an EUI's holds the format's width, a network's prefix length is 0 to the width, and a
+  port's 0 to 65535. So none is a writer's reason of the suite (`conformance/cases/README.md`, The
+  writer's reasons), and the Java's own tests hold them. The other ports have no write under
+  options yet (`surface.md`, A write).
 
 - **A label's first character that IDNA2008 refuses, and the Bidi rule it breaks, answer in three
   shapes.** The Java's `Idna.characterViolation` and `Idna.bidiViolation` answer an
@@ -83,7 +115,15 @@ case of the suite asks any of them.
 - **A value is the host's type in Java and its canonical text in TypeScript.** The Java answers
   with `Inet4Address`, `Inet6Address` and `byte[]`, and records of its own where the JDK has no
   type that holds the value; the TypeScript answers each value as its text under a branded type,
-  and an EUI as a `Uint8Array`. The ports agree in their answers, not in their types.
+  and an EUI as a `Uint8Array`. The ports agree in their answers, not in their types. An
+  `Inet6Address` may hold a scope, which no value of the suite holds, so a case asks the JDK's type
+  only of what it holds exactly. The Java's format refuses an address with a scope, and
+  `InternetAddress.text` writes none (Of the surface).
+- **A value's own text is no write the suite asks.** The Java's `CidrInet4Network.text()` and
+  `toString()`, and a host's `toString` of an address, take no option, and the suite asks no
+  `value` case of them; it asks a format's write, and of a case with no option the port's plain
+  writes, `InternetAddress.text` and the networks' `writeText` in the Java
+  (`conformance/cases/README.md`, A write).
 - **Only the Java converts a reference to its host's URI type.** JavaScript's `URL` resolves,
   normalises and maps a host, so no conversion to it keeps a reference as it is.
 - **A refusal holds no part of a reference, userinfo included.** The rule is every ltr8 library's

@@ -79,6 +79,7 @@
 {"id": "punycode.text.40", "format": "punycode", "input": "zzzzzzzzzzzzzzzzzz", "refused": {"reason": "TRUNCATED", "index": 18}},
 {"id": "punycode.text.41", "format": "punycode", "input": "a-zzzzzzzzzzzzzzzz", "refused": {"reason": "TRUNCATED", "index": 18}},
 {"id": "punycode.text.42", "format": "punycode", "input": "99999999", "refused": {"reason": "OVERFLOW", "index": 0}},
+{"id": "punycode.text.43", "format": "punycode", "input": "99999999999999999999999999a", "refused": {"reason": "OVERFLOW", "index": 0}},
 {"id": "punycode.value.1", "format": "punycode", "value": "", "written": ""},
 {"id": "punycode.value.2", "format": "punycode", "value": "a", "written": "a-"},
 {"id": "punycode.value.3", "format": "punycode", "value": "\u0080", "written": "a"},
@@ -90,6 +91,13 @@
 {"id": "punycode.value.9", "format": "punycode", "value": "-", "written": "--"},
 {"id": "punycode.value.10", "format": "punycode", "value": "-\u00e9", "written": "--bga"},
 {"id": "punycode.value.11", "format": "punycode", "value": "A\u00e9B", "written": "AB-bja"},
+{"id": "punycode.value.12", "format": "punycode", "value": "\u4a61\ua163", "written": "npp243s"},
+{"id": "punycode.value.13", "format": "punycode", "value": "\u9a78\u526d", "written": "ier496o"},
+{"id": "punycode.value.14", "format": "punycode", "value": [55296], "refused": {"reason": "CODE_POINT"}},
+{"id": "punycode.value.15", "format": "punycode", "value": [97, 57343], "refused": {"reason": "CODE_POINT"}},
+{"id": "punycode.value.16", "format": "punycode", "value": [97, 55296, 98], "refused": {"reason": "CODE_POINT"}},
+{"id": "punycode.value.17", "format": "punycode", "value": [97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 55296], "refused": {"reason": "TOO_LONG"}},
+{"id": "punycode.value.18", "format": "punycode", "value": [19968, 20005, 20042, 20079, 20116, 20153, 20190, 20227, 20264, 20301, 20338, 20375, 20412, 20449, 20486, 20523, 20560, 20597, 20634, 20671, 20708, 20745, 20782, 20819, 20856, 20893, 20930, 20967, 21004, 21041, 21078, 21115, 21152, 21189, 21226, 21263, 21300, 21337, 21374, 21411, 21448, 21485, 21522, 21559, 21596, 21633, 21670, 21707, 21744, 21781, 21818, 21855, 21892, 21929, 21966, 22003, 22040, 22077, 22114, 22151, 22188, 22225, 22262, 22299, 22336, 22373, 22410, 22447, 22484, 22521, 22558, 22595, 22632, 22669, 22706, 22743, 22780, 22817, 22854, 22891, 22928, 22965, 23002, 23039, 23076, 23113, 23150, 23187, 23224, 23261, 23298, 23335, 23372, 23409, 23446, 23483, 23520, 23557, 23594, 23631, 55296], "refused": {"reason": "CODE_POINT"}},
 {"id": "punycode.code-point.1", "format": "punycode", "input": "en32g", "refused": {"reason": "CODE_POINT", "index": 0}},
 {"id": "punycode.code-point.2", "format": "punycode", "input": "ib9b", "refused": {"reason": "CODE_POINT", "index": 0}},
 {"id": "punycode.code-point.3", "format": "punycode", "input": "a-ib9b", "accepted": "\u6c40a", "written": "a-ib9b"},
@@ -186,5 +194,7 @@
 {"id": "punycode.lead.48", "format": "punycode", "input": "a-n114bov71l", "accepted": "a\ud8c0\udc00\ud9bf\udfff", "written": "a-n114bov71l"},
 {"id": "punycode.lead.49", "format": "punycode", "input": "a-b196fo343h", "accepted": "a\ud9c0\udc00\udabf\udfff", "written": "a-b196fo343h"},
 {"id": "punycode.lead.50", "format": "punycode", "input": "a-y079jot21g", "accepted": "a\udac0\udc00\udbbf\udfff", "written": "a-y079jot21g"},
-{"id": "punycode.lead.51", "format": "punycode", "input": "a-m052ok21s", "accepted": "a\udbc0\udc00\udbff\udfff", "written": "a-m052ok21s"}
+{"id": "punycode.lead.51", "format": "punycode", "input": "a-m052ok21s", "accepted": "a\udbc0\udc00\udbff\udfff", "written": "a-m052ok21s"},
+{"id": "punycode.damp.1", "format": "punycode", "input": "npp243s", "accepted": "\u4a61\ua163", "written": "npp243s"},
+{"id": "punycode.damp.2", "format": "punycode", "input": "ier496o", "accepted": "\u9a78\u526d", "written": "ier496o"}
 ]}
