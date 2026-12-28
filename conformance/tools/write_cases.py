@@ -275,7 +275,7 @@ def counted(text, octets: bytes | None = None) -> int:
 # format writes its network's text. A reference and a URI Template are written as their text, the
 # text a case's value was read from (The formats).
 WRITES_UNDER = {"ipv4", "ipv6", "cidr4", "cidr6", "cidr4-network", "cidr6-network", "eui48",
-                "eui64"}  # fmt: skip
+                "eui64", "host-name", "host", "host-port"}  # fmt: skip
 WRITTEN_AS_TEXT = {"uri-reference", "iri-reference", "uri-template"}
 
 
@@ -1280,8 +1280,10 @@ def host_name_idna(w: Writer) -> None:
                  "xn--bcher-kva-.example", "xn--bcher--kva.example", "xn--bcher-kv.example", "xn--bcher-kvaa.example",
                  "xn--99999999999999.example", "xn--bcher-\u00e9.example", "xn--ab--c-zza.example"]:  # fmt: skip
         w.read(cases, f, "name", "host-name", text)
+    # Last, RFC 5893 rule 2 alone, an L between two R, and rule 3 alone, an ON after an R.
     for text in ["\u05d0\u05f3.example", "\u05d0\u05f4.example", "\u05f3\u05d0.example", "\u06f0\u0660.example",
-                 "\u0660\u06f0.example", "a\u06f0\u0660.example", "\u06f0\u06f1\u0660.example"]:  # fmt: skip
+                 "\u0660\u06f0.example", "a\u06f0\u0660.example", "\u06f0\u06f1\u0660.example",
+                 "\u05d0a\u05d0.example", "\u05d0\u02b9.example"]:  # fmt: skip
         w.read(cases, f, "name", "host-name", text)
     for cp in PERMITTED + NOT_PERMITTED:
         for template in ["{}.example", "a{}b.example", "example.a{}"]:
@@ -1307,7 +1309,9 @@ def host_name_idna(w: Writer) -> None:
         w.read(cases, f, "delimiter", "host-name", f"xn--{rest}.example")
     # A ZWNJ follows a Left_Joining or Dual_Joining letter and precedes a Right_Joining or
     # Dual_Joining one, transparent marks skipped (RFC 5892 appendix A.1): ALEF is R and BEH is D, so
-    # a ZWNJ before ALEF is read, and HAMZA, which joins to neither, is refused. U+A872 is L.
+    # a ZWNJ before ALEF is read, and HAMZA, which joins to neither, is refused. U+A872 is L. Last,
+    # a ZWJ between two BEH, which A.2 refuses since no virama precedes it, whatever A.1 would say,
+    # and a ZWNJ before U+A872, an L, which A.1 refuses on the right.
     for text in [
         "\u0628\u200c\u0627",
         "\u0628\u200c\u0628",
@@ -1315,6 +1319,8 @@ def host_name_idna(w: Writer) -> None:
         "\u0627\u200c\u0627",
         "\ua872\u200c\u1820",
         "\u0628\u200c\u064b\u0627",
+        "\u0628\u200d\u0628",
+        "\ua872\u200c\ua872",
     ]:
         w.read(cases, f, "context-j-right", "host-name", text + ".example")
     # RFC 5893 rules 5 and 6: a left-to-right label of a name that holds a right-to-left one ends in
@@ -1347,6 +1353,17 @@ def host_name_idna(w: Writer) -> None:
         w.read(cases, f, "lead", "host-name", name + ".a_b")
     for pair in lead_pairs(is_ucschar_or_iprivate):
         w.read(cases, f, "lead-counted", "host-name", "$" * 57 + pair + ".example")
+    # The contextual rules over Unicode's Script and Joining_Type, of code points whose properties
+    # the scan's tables once lacked: U+3007, U+309D, U+30FD and U+3400 beside U+30FB, U+0375 before
+    # U+1D26 and before itself, and U+200C between U+0647 and U+0627. Each is assigned, of the
+    # same Script and Joining_Type, from Unicode 6.0 to 18.0. Last, the text on which the hub's old
+    # Script table parted from the ports: two U+30FB, held by a later U+3007, and a NUL.
+    for text in ["\u3007\u30fb", "\u309d\u30fb", "\u30fd\u30fb", "\u30fb\u3400", "\u0375\u1d26", "\u0375\u0375",
+                 "\u0647\u200c\u0627", "\u30fb\u30fb2\x00\u3007=1z"]:  # fmt: skip
+        w.read(cases, f, "context-properties", "host-name", text + ".example")
+    # An A-label whose integer passes what Python's codec holds, far past maxint.
+    for text in ["xn--" + "9" * 26 + "a.example", "a.xn--a-" + "9" * 26 + "a"]:
+        w.read(cases, f, "a-label-overflow", "host-name", text)
 
 
 # RFC 3492 section 7.1's samples, the Punycode as the RFC writes it.
@@ -2285,6 +2302,51 @@ NETWORK_WRITES = {
 }  # fmt: skip
 
 
+# Host names and hosts and ports written under each option, by the texts their values are read
+# from: allow_idn true and false over names of ASCII, of an A-label and of a U-label, in any label;
+# allow_no_port true and false over a host with a port and with none, port 0 among them; each port
+# bound at it, one inside and one past, alone and as a pair, a bound of 0 and of 65535; every host
+# kind; and allow_idn with each other option, the one order a value shows: no value breaks both
+# allow_no_port and a bound, and none both bounds of a pair that builds.
+HOST_WRITES = {
+    "host-name": [
+        ({"allow_idn": True}, ["example.com", "xn--bcher-kva.example", "a.b\u00fccher"]),
+        ({"allow_idn": False}, ["example.com", "a", "a-b.c-d", "xn--bcher-kva.example", "a.b\u00fccher",
+                                "\u4f8b\u3048.\u30c6\u30b9\u30c8", "b\u00fccher.a.b"]),
+    ],
+    "host-port": [
+        ({"allow_idn": True}, ["b\u00fccher.example:80", "b\u00fccher.example"]),
+        ({"allow_idn": False}, ["b\u00fccher.example:80", "b\u00fccher.example", "a.xn--bcher-kva:1",
+                                "example.com:80", "example.com", "192.0.2.1:80", "[2001:db8::1]:443"]),
+        ({"allow_no_port": True}, ["example.com", "[2001:db8::1]"]),
+        ({"allow_no_port": False}, ["example.com", "example.com:0", "example.com:80", "192.0.2.1",
+                                    "[2001:db8::1]", "[2001:db8::1]:0", "b\u00fccher.example"]),
+        ({"min_port": 1024}, ["example.com:1023", "example.com:1024", "example.com:1025",
+                              "example.com:65535", "example.com:0", "example.com"]),
+        ({"max_port": 1023}, ["example.com:1022", "example.com:1023", "example.com:1024",
+                              "example.com:0", "example.com:65535", "example.com"]),
+        ({"min_port": 80, "max_port": 80}, ["example.com:79", "example.com:80", "example.com:81",
+                                            "example.com"]),
+        ({"min_port": 0}, ["example.com:0"]),
+        ({"max_port": 65535}, ["example.com:65535"]),
+        ({"min_port": 65535}, ["example.com:65534", "example.com:65535"]),
+        ({"max_port": 0}, ["example.com:0", "example.com:1"]),
+        ({"min_port": 0, "max_port": 65535}, ["example.com:0", "example.com:65535"]),
+        ({"min_port": 1024, "max_port": 8080}, ["example.com:80", "example.com:1024", "example.com:8080",
+                                                "example.com:9000", "192.0.2.1:1023", "192.0.2.1:8081",
+                                                "[2001:db8::1]:1023", "[::ffff:192.0.2.1]:8080"]),
+        ({"allow_idn": False, "allow_no_port": False}, ["b\u00fccher.example", "example.com",
+                                                        "b\u00fccher.example:80"]),
+        ({"allow_idn": False, "min_port": 1024}, ["b\u00fccher.example:80", "example.com:80",
+                                                  "b\u00fccher.example"]),
+        ({"allow_no_port": False, "max_port": 1023}, ["example.com", "example.com:1024", "example.com:1023"]),
+        ({"allow_idn": False, "allow_no_port": False, "min_port": 1024, "max_port": 8080},
+         ["b\u00fccher.example", "example.com", "example.com:80", "example.com:9000", "example.com:8080",
+          "b\u00fccher.example:9000"]),
+    ],
+}  # fmt: skip
+
+
 def writing_options(w: Writer) -> None:
     f = "writing-options"
     cases = w.family(
@@ -2292,7 +2354,9 @@ def writing_options(w: Writer) -> None:
         "Values written under their format's options: addresses under within and excluding, and"
         " networks under the rule of zero host bits, min_prefix, max_prefix, within and excluding,"
         " each at its edges and either side, at every member of a list and between them, together"
-        " and in the order judged.",
+        " and in the order judged; host names under allow_idn; and hosts and ports under allow_idn,"
+        " allow_no_port, min_port and max_port, each bound at it and either side, and allow_idn judged"
+        " first.",
     )
     for fmt, rows in ADDRESS_WRITES.items():
         for options, texts in rows:
@@ -2302,6 +2366,12 @@ def writing_options(w: Writer) -> None:
         for options, texts in rows:
             for text in texts:
                 w.write_value(cases, f, fmt, fmt, ad.network(text), options)
+    for fmt, rows in HOST_WRITES.items():
+        for options, texts in rows:
+            for text in texts:
+                read = scan(fmt, lc.code_points(text), {})
+                assert read[0] == "accepted", (fmt, text, read)
+                w.write_value(cases, f, fmt, fmt, read[1], options)
 
 
 def choice_length_limit(w: Writer) -> None:

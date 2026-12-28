@@ -517,10 +517,10 @@ reference quotes it itself, and masks what it must.
 
 A value's octets are lower-case base16. Every accepted case of a format that writes holds
 `written`, the write of the value read under the case's options. `ipv4`, `ipv6`, `cidr4`, `cidr6`,
-`cidr4-network`, `cidr6-network`, `eui48`, `eui64` and `punycode` also write a case's `value`, and
-`uri-template-expansion` writes a `value` alone. No case of `mailbox`, `uri-reference`,
-`iri-reference` or `uri-template` holds `written` or a `value`: their writes are asked by the rules
-of the contract alone, the write of a text and the write again (A write).
+`cidr4-network`, `cidr6-network`, `eui48`, `eui64`, `host-name`, `host-port` and `punycode` also
+write a case's `value`, and `uri-template-expansion` writes a `value` alone. No case of `mailbox`,
+`uri-reference`, `iri-reference` or `uri-template` holds `written` or a `value`: their writes are
+asked by the rules of the contract alone, the write of a text and the write again (A write).
 
 - **Addresses.** A `dec-octet` is `0` to `255` with no leading zero; nothing else is read: no
   short form, no octal or hexadecimal, no zone identifier, no character beyond ASCII. An IPv6
@@ -653,6 +653,14 @@ with the refusal the read would give. A writer's reason is judged first (The wri
   text has more than 256 code points; then for `CODE_POINT` where it holds a lone surrogate; then
   for `TOO_LONG` where its Punycode would have more than 256 (The length of a text, The writer's
   reasons).
+- **`host-name`** writes `unicode`, the name in lower case with each internationalized label as
+  its U-label, whatever the spelling read, and is refused for `allow_idn` where it is false and a
+  label is internationalized, as the read of that text is.
+- **`host`** takes no option, and writes a name's `unicode` or an address's text, without
+  brackets.
+- **`host-port`** writes the host's text, an IPv6 address in brackets, then `:` and the port where
+  there is one, and is refused as its read is: for `allow_idn` first, then `allow_no_port`,
+  `min_port` and `max_port`. A port bound admits a value with no port.
 - **`uri-template-expansion`** takes no option, and is refused for its two reasons (The writer's
   reasons).
 
@@ -661,17 +669,20 @@ and none is a spelling out of bounds. The `writing-options` family holds the wri
 and `ipv6-written`, `choice-ipv6-mixed`, `cidr-written`, `eui-written`, `punycode` and the
 expansions those under none.
 
-No `value` case is of `host-name`, `host`, `host-port`, `mailbox`, `uri-reference`,
-`iri-reference` or `uri-template`, and `check.py` has no write of its own of them. Their writes are
-asked through the rules of the contract: of `host-name`, `host` and `host-port`, the write of each
-accepted case's value read, under the case's options, which `written` states; of every format, the
-write of a text of each `input`, and the write again, under the case's options, of the value of a
-text refused for a constraint on it. Of the three host formats these are writes under options
-already. A reference and a URI Template
-are written as their text, so the text written again of one refused for `schemes`,
+A value of `host-name`, `host` and `host-port` is written as a text of its own, not as the text
+read, so each accepted case of them holds `written`, the write of its value under the case's
+options. A `value` case of them holds options: with none, the value's write is the `written` of
+the case that reads its text, which a `value` case would restate. `host` takes no option, so no
+`value` case is of it.
+
+No `value` case is of `mailbox`, `uri-reference`, `iri-reference` or `uri-template`, and
+`check.py` has no write of its own of them. Their writes are asked through the rules of the
+contract alone: of every format, the write of a text of each `input`, and the write again, under
+the case's options, of the value of a text refused for a constraint on it. A reference and a URI
+Template are written as their text, so the text written again of one refused for `schemes`,
 `allow_relative`, `allow_fragment` or `max_level` is the text read, within its default length;
-`write_cases.py` holds that no such text breaks a length held by its default (the contract's A
-value written again past a default length).
+`write_cases.py` holds that no such text breaks a length held by its default (the contract's A value
+written again past a default length).
 
 A write the suite asks is one of a format's: of the port's parser made with the case's options, and,
 of a case that holds none, of the port's plain writes too, which take no option and write the text
@@ -711,11 +722,11 @@ lacks that reason's capability (The capabilities).
 A reason a port's write gives only for a host value that no value of this README's shape can state
 is no writer's reason of the suite and has no row (A writer's reason, in the contract above). A
 value of `ipv6` is 16 octets and holds no scope; one of `eui48` or `eui64` holds 6 or 8 octets, the
-format's width; a network's prefix length is 0 to the family's width; and a host and port's port 0
-to 65535. So a scoped address, an EUI of another width, and a prefix length or a port outside those
-given by parts, each of which the Java's write refuses with a reason of its own, are not rows: the
-hub's [`docs/differences.md`](../../docs/differences.md) names each, and the port's own tests hold
-it.
+format's width; a network's prefix length is 0 to the family's width; a host's IPv6 address holds no
+scope either; and a host and port's port is 0 to 65535. So a scoped address, an EUI of another
+width, and a prefix length or a port outside those given by parts, each of which the Java's write
+refuses with a reason of its own, are not rows: the hub's
+[`docs/differences.md`](../../docs/differences.md) names each, and the port's own tests hold it.
 
 ## The writer's options
 
@@ -1062,8 +1073,8 @@ Options are the library's own surface, which no RFC speaks of; their answers are
 | `CODE_POINT` | 4 | its string cannot hold a lone surrogate, or is octets |
 | `PREFIX_OF_COMPOSITE` | 20 | its variables cannot hold a list or map under a prefix |
 | `other_family_network` | 14 | its types make a network of the other family unwritable in an option |
-| `write_options` | 283 | its write takes no options |
-| `write_reasons` | 201 | its write's refusal carries no reason or constraint as data |
+| `write_options` | 358 | its write takes no options |
+| `write_reasons` | 238 | its write's refusal carries no reason or constraint as data |
 | `count` | 167 | its refusal for a length carries no count |
 
 The cases of `NOT_UNICODE` fall within those of `lone_surrogates`: each holds a lone surrogate in a
@@ -1139,7 +1150,7 @@ Java's reads of Punycode answer only whether, so it has no kind to give this lim
 | [`octets`](octets.json) | 1,493 | Octets that are no UTF-8, in each format but `punycode` and `uri-template`: each maximal subpart of an ill-formed sequence refused where a lone surrogate would be, the index counting octets, in each place of a text and at its end, beside whole characters and other faults, in labels about the greatest they may be, and each leading octet of UTF-8 before the octets just outside those that may follow it | RFC 3629 section 4 for what is a character; this README, The formats |
 | [`host-port`](host-port.json) | 188 | Each form of a host with a port, an empty one and none, leading zeros, a name's length, each fault, the delimiters first, and a name of each leading octet of UTF-8 | RFC 3986 sections 3.2.2 and 3.2.3; this README |
 | [`host-port-options`](host-port-options.json) | 186 | `allow_idn`, `allow_no_port`, `min_port` and `max_port`, alone and together, and refused | this README |
-| [`host-name-idna`](host-name-idna.json) | 524 | U-labels and A-labels, each check of RFC 5891 section 5.4 and the order of them, RFC 5892's properties and contexts, the Bidi rule, a label's length, and each leading octet of UTF-8 | RFC 5891, RFC 5892, RFC 5893, RFC 3492 |
+| [`host-name-idna`](host-name-idna.json) | 538 | U-labels and A-labels, each check of RFC 5891 section 5.4 and the order of them, RFC 5892's properties and contexts, the Bidi rule, a label's length, and each leading octet of UTF-8 | RFC 5891, RFC 5892, RFC 5893, RFC 3492 |
 | [`host-name-ldh`](host-name-ldh.json) | 160 | Names of ASCII labels: every character, a label's and a name's length | RFC 1123 section 2.1, RFC 1035 section 2.3.4 |
 | [`ipv4`](ipv4.json) | 208 | Each dec-octet's bounds and leading zeros in each place, octet counts, characters | RFC 3986 section 3.2.2 |
 | [`ipv6`](ipv6.json) | 223 | RFC 4291's and RFC 5952's spellings, groups and `::` in every place, embedded IPv4, characters | RFC 4291 section 2.2; RFC 5952 section 4 for the text written |
@@ -1161,8 +1172,8 @@ Java's reads of Punycode answer only whether, so it has no kind to give this lim
 | [`uri-template-expansion`](uri-template-expansion.json) | 428 | Each operator over each kind of value, exploded and not, prefixes, percent-encoding, undefined variables, a lone surrogate either side of a prefix's cut, each leading octet of UTF-8, and refusals | RFC 6570 sections 2.3, 2.4 and 3.2; The choices |
 | [`uri-template-options`](uri-template-options.json) | 92 | `max_level` at each level, after the grammar, and refused | RFC 6570 section 1.2; this README |
 | [`uritemplate-test`](uritemplate-test.json) | 145 | uritemplate-test's extended and negative cases, converted | uritemplate-test, below; RFC 6570; The choices |
-| [`writing-options`](writing-options.json) | 317 | Addresses written under `within` and `excluding`, and networks under the rule `zero_host_bits`, `min_prefix`, `max_prefix`, `within` and `excluding`: at each network's edges and either side, at every member of a list, between them and out of order, a network named twice or with host bits, together and in the order judged | this README, A write and The options |
-| Total | 8,989 | | |
+| [`writing-options`](writing-options.json) | 392 | Addresses written under `within` and `excluding`, and networks under the rule `zero_host_bits`, `min_prefix`, `max_prefix`, `within` and `excluding`: at each network's edges and either side, at every member of a list, between them and out of order, a network named twice or with host bits, together and in the order judged; host names under `allow_idn`; hosts and ports under `allow_idn`, `allow_no_port`, `min_port` and `max_port`, each bound at it and either side, every host kind, and `allow_idn` judged before each other option | this README, A write and The options |
+| Total | 9,078 | | |
 
 Every verdict and every value in the suite is computed twice, by `../tools/write_cases.py`'s
 scans, written from this README, and by an independent reading that shares no code with them:
@@ -1184,16 +1195,19 @@ octets, as the characters Python's decoder gives them. A `value` is written by `
 rule of a write: its text, read back by the format's scan and its independent reading, which must
 both give the value, and judged by the case's options as that read judges it. The value of every
 text refused for a constraint on it is written again under the case's options, and must be refused
-for the same constraint, or the writer stops: of an address and a network by the write of its value
-under the options, and of a host name, a host and port, a reference and a URI Template by the read
+for the same constraint, or the writer stops: of an address, a network, a host name and a host and
+port by the write of its value under the options, and of a reference and a URI Template by the read
 of the text it is written again as, which must give the value back, judged by the options. Every
-`value` case of an address, a network, an EUI and Punycode is judged a second time by `check.py`'s
-own means of a write, which shares no code with the writer: an address's text by RFC 5952 section 4
-over its groups, a network's bits held to the rule and the options by masks, an EUI's octets in
-their pairs, and Punycode by Python's codec. By the same means `check.py` holds each such format's
-accepted `written`, the write of the value read under the case's options, and the write again of the
-value of each text refused for a constraint on it. An expansion has no second means of a write in
-`check.py`: the scan's and the independent expansion, and the source's answer, are its three.
+`value` case of an address, a network, an EUI, Punycode, a host name and a host and port is judged a
+second time by `check.py`'s own means of a write, which shares no code with the writer and reads
+nothing of `names.py`: an address's text by RFC 5952 section 4 over its groups, a network's bits
+held to the rule and the options by masks, an EUI's octets in their pairs, Punycode by Python's
+codec, a host name's two forms held to each other by that codec, and a host and port's text and
+options from those. By the same means `check.py` holds the accepted `written` of each such format
+and of `host`, the write of the value read under the case's options, and of an address and a network
+the write again of the value of each text refused for a constraint on it. An expansion has no second
+means of a write in `check.py`: the scan's and the independent expansion, and the source's answer,
+are its three.
 
 The families `rfc6570` and `uritemplate-test` are converted from
 [uritemplate-test](https://github.com/uri-templates/uritemplate-test), Copyright 2011- The
@@ -1213,9 +1227,10 @@ refused. Two templates uritemplate-test expands, `'{var}'` and `'{count}'`, are 
 the `'`: section 2.1's `literals` exclude `%x27`.
 
 IDNA2008's verdict on a character beyond ASCII has one derivation here, not two: RFC 5892
-section 3's algorithm over Python's `unicodedata`, with the properties that module lacks
-(Default_Ignorable_Code_Point, Hangul_Syllable_Type, Script, Joining_Type) given for the code
-points the suite asks of.
+section 3's algorithm over Python's `unicodedata`, with the properties that module lacks:
+Default_Ignorable_Code_Point and Hangul_Syllable_Type given for the code points the suite asks of,
+and Script, of the five scripts RFC 5892 Appendix A names, and Joining_Type, every code point's,
+from Unicode's own data (The Unicode version).
 
 ## The Unicode version
 
@@ -1227,23 +1242,35 @@ assigned between them, and the library moves with each version of Unicode.
 
 A property no host gives, as Bidi_Class in JavaScript, is read from a table, the port's own or
 ltr8-unicode-identifier's, and a character the host does not assign is unassigned whatever the table
-holds. A host whose NFC is of an older version than its properties is read as having no character
-whose normalization it does not know. Each port states the oldest version it supports, and refuses
-to judge on a host older.
+holds. The checker's Script and Joining_Type, which Python's `unicodedata` lacks, are so read:
+`../tools/ucd.py` holds them as tables of Unicode 18.0.0, from the UCD's `Scripts.txt` and
+`ArabicShaping.txt`, and `names.py` reads them of a code point only where `unicodedata` assigns it.
+No tool reads another checkout as it runs. `ucd.py --verify DIR` holds the tables to the two files
+in DIR, and exits 1 where they differ or a file is absent; `ucd.py --write DIR` writes them again
+from a newer version's files, and `names.py` refuses to run on a Python whose Unicode is newer than
+the tables'. Of every code point that Unicode 15.1 assigns, the five scripts and every Joining_Type
+that `ArabicShaping.txt` lists are the same in 15.1 and in 18.0. A Joining_Type it does not list is
+derived, T or U, from the host's General_Category, so that it follows the host's version: U+1171E,
+which 16.0 made a spacing mark, is T in 15.1 and U in 18.0. A host whose NFC is of an older version
+than its properties is read as having no character whose normalization it does not know. Each port
+states the oldest version it supports, and refuses to judge on a host older.
 
 | Bound | Unicode version |
 |---|---|
-| Floor | 6.0 |
+| Floor | 6.3 |
 | Ceiling | 15.1 |
 
 Every answer of the suite is the same in each version from the floor to the ceiling: its code points
-are chosen so. The ceiling is the newest version the checker's own data, Python's `unicodedata`,
-verifies, and `check.py` refuses to run on data older than it. One kind of answer would turn on a
-version past the ceiling: a code point unassigned, refused as `CHARACTER_NOT_PERMITTED`. The suite
-asks only of U+0378 and U+2FFFD, unassigned in every version to the ceiling. Two hosts of different
-versions may part on a code point assigned between them, and on the few characters a version
-changed: Script, General_Category and Bidi_Class are not stable for an assigned character.
-`../../docs/differences.md` lists both.
+are chosen so. The floor is 6.3, the first version whose `ArabicShaping.txt` lists the joining types
+of Mongolian and Phags-pa: `host-name-idna.context-j-right.5`, a ZWNJ between U+A872, an L, and
+U+1820, a D, is read from 6.3 and refused in 6.0 to 6.2, where both are U. Every port's oldest host
+is of a later version. The ceiling is the newest version the checker's own data, Python's
+`unicodedata`, verifies, and `check.py` refuses to run on data older than it. One kind of answer
+would turn on a version past the ceiling: a code point unassigned, refused as
+`CHARACTER_NOT_PERMITTED`. The suite asks only of U+0378 and U+2FFFD, unassigned in every version to
+the ceiling. Two hosts of different versions may part on a code point assigned between them, and on
+the few characters a version changed: Script, General_Category and Bidi_Class are not stable for an
+assigned character. `../../docs/differences.md` lists both.
 
 Each leading octet of UTF-8, C2 to F4, begins a character that some case accepts, so that a port
 which reads octets and misjudges one answers it otherwise: two characters of each, whose second
@@ -1268,6 +1295,7 @@ python3 conformance/tools/write_cases.py --check
 python3 conformance/tools/check.py              # the contract, the formats, this table, the writer
 python3 conformance/tools/check.py --cases DIR  # another directory, without the writer
 python3 conformance/tools/uritemplate_test.py --verify DIR  # the transcription, against a checkout
+python3 conformance/tools/ucd.py --verify DIR  # Script and Joining_Type, against the UCD's files
 (cd conformance/tools && python3 -m unittest)  # the tools' own tests
 python3 conformance/tools/ltr8cases.py plant --kind answer --out DIR  # a copy with wrong answers
 python3 conformance/tools/ltr8cases.py plant --kind layout --out DIR  # a copy with breaches
@@ -1279,7 +1307,8 @@ ruff format --check conformance/tools  # the layout, by the same
 `ltr8cases.py` and `ruff.toml` are ltr8-io-standards' shared code, copied byte for byte; they are
 changed there and synced. `write_cases.py` writes the families; `addresses.py`, `names.py`,
 `punycode.py`, `references.py`, `templates.py` and `hostports.py` hold each format's scan and
-independent reading, `uritemplate_test.py` the source of two families, and `test_punycode.py`
-the tools' tests of what no case holds them to. A new case goes
+independent reading, `uritemplate_test.py` the source of two families, `ucd.py` the two properties
+of Unicode that `unicodedata` lacks, and `test_names.py` and `test_punycode.py` the tools' tests of
+what no case holds them to. A new case goes
 at the end of its group in `write_cases.py`, so that no id moves; a new family is a new file here,
 written by the tool, with its row in the table above.

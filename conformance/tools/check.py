@@ -317,6 +317,108 @@ def punycode_write(value, options) -> tuple:
     return ("written", text)
 
 
+LDH = re.compile(r"[a-z0-9](?:[a-z0-9-]*[a-z0-9])?")
+
+
+def name_text(value, options) -> tuple:
+    """A host name's ``unicode``, where the value is one name in two forms: each label of
+    ``ascii`` lower-case letters, digits and hyphens, the same in ``unicode``, or an A-label whose
+    U-label there holds a character beyond ASCII and is what Python's codec encodes to its rest.
+    Refused for ``allow_idn`` where it is false and a label is an A-label. Nothing of IDNA2008 is
+    judged: a value is what a read made, and the writer reads each text back."""
+    if not isinstance(value, dict) or set(value) != {"ascii", "unicode"}:
+        return NO_VALUE
+    ascii_, unicode_ = value["ascii"], value["unicode"]
+    if not isinstance(ascii_, str) or not isinstance(unicode_, str):
+        return NO_VALUE
+    pairs = list(zip(ascii_.split("."), unicode_.split("."), strict=False))
+    if ascii_.count(".") != unicode_.count(".") or not ascii_.isascii():
+        return NO_VALUE
+    for a, u in pairs:
+        if not LDH.fullmatch(a):
+            return NO_VALUE
+        if not a.startswith("xn--"):
+            if u != a:
+                return NO_VALUE
+            continue
+        try:
+            if u.isascii() or u.encode("punycode").decode("ascii") != a[4:]:
+                return NO_VALUE
+        except (UnicodeError, ValueError):
+            return NO_VALUE
+    if not isinstance(options, dict) or set(options) - {"allow_idn"}:
+        return NO_PARSER
+    if type(options.get("allow_idn", True)) is not bool:
+        return NO_PARSER
+    if options.get("allow_idn") is False and any(a.startswith("xn--") for a, _ in pairs):
+        return ("constraint", "allow_idn", None)
+    return ("written", unicode_)
+
+
+def host_text(value) -> str | None:
+    """A host's text: a name's ``unicode``, the dotted quad, or RFC 5952's text with no brackets;
+    None where the value is no host."""
+    if not isinstance(value, dict) or value.get("kind") not in ("name", "ipv4", "ipv6"):
+        return None
+    kind = value["kind"]
+    if kind == "name":
+        name = {k: v for k, v in value.items() if k != "kind"}
+        got = name_text(name, {})
+        return got[1] if got[0] == "written" else None
+    if set(value) != {"kind", "octets"}:
+        return None
+    width = 4 if kind == "ipv4" else 16
+    bits = octets_of(value["octets"], width)
+    return None if bits is None else address_text(bits, 8 * width)
+
+
+def host_write(value, options) -> tuple:
+    text = host_text(value)
+    if text is None:
+        return NO_VALUE
+    return ("written", text) if options == {} else NO_PARSER
+
+
+PORT_OPTIONS = {"allow_idn", "allow_no_port", "min_port", "max_port"}
+
+
+def host_port_write(value, options) -> tuple:
+    """A host's text, an IPv6 address in brackets, then ``:`` and the port where there is one;
+    refused for ``allow_idn``, ``allow_no_port``, ``min_port`` and ``max_port``, in that order."""
+    if not isinstance(value, dict) or not {"host"} <= set(value) <= {"host", "port"}:
+        return NO_VALUE
+    text, port = host_text(value["host"]), value.get("port")
+    if text is None or ("port" in value and (type(port) is not int or not 0 <= port <= 65535)):
+        return NO_VALUE
+    if not isinstance(options, dict) or set(options) - PORT_OPTIONS:
+        return NO_PARSER
+    if any(type(options.get(n, True)) is not bool for n in ("allow_idn", "allow_no_port")):
+        return NO_PARSER
+    lo, hi = options.get("min_port", 0), options.get("max_port", 65535)
+    if any(type(b) is not int or not 0 <= b <= 65535 for b in (lo, hi)) or lo > hi:
+        return NO_PARSER
+    host = value["host"]
+    if host["kind"] == "ipv6":
+        text = f"[{text}]"
+    idn = host["kind"] == "name" and any(a.startswith("xn--") for a in host["ascii"].split("."))
+    if options.get("allow_idn") is False and idn:
+        return ("constraint", "allow_idn", None)
+    if port is None:
+        if options.get("allow_no_port") is False:
+            return ("constraint", "allow_no_port", None)
+        return ("written", text)
+    if port < lo:
+        return ("constraint", "min_port", None)
+    if port > hi:
+        return ("constraint", "max_port", None)
+    return ("written", f"{text}:{port}")
+
+
+# The formats whose write again of a value refused for a constraint this file judges, by its own
+# reading of the value: the writer holds the others' (``write_cases.py``'s ``hold_rewrite``).
+WRITTEN_AGAIN = {"ipv4", "ipv6", "cidr4-network", "cidr6-network"}
+
+
 def value_of(fmt: str, text) -> object | None:
     """The value of a text of an address or a network, refused for a constraint on it, as the
     hub's ``write`` takes one: read with no option, host bits kept. None where it is none."""
@@ -358,6 +460,8 @@ def write_faults(cases_dir: Path) -> list[str]:
                     faults.append(f"{where}: written {case['written']!r}, where the hub's write"
                                   f" of the value read answers {got}")  # fmt: skip
             refused = case.get("refused")
+            if fmt.name not in WRITTEN_AGAIN:
+                continue
             if isinstance(refused, dict) and refused.get("constraint") in fmt.constraints:
                 value = value_of(fmt.name, case["input"])
                 got = fmt.write(value, options) if value is not None else NO_VALUE
@@ -473,6 +577,8 @@ SPEC = lc.Spec(
             reasons=HOST_NAME,
             constraints=frozenset({"allow_idn"}),
             value=lc.an_object(NAME_VALUE),
+            writes=True,
+            write=name_text,
         ),
         "host": lc.Format(
             "host",
@@ -480,6 +586,8 @@ SPEC = lc.Spec(
             written=True,
             reasons={**HOST_NAME, "ZONE_IDENTIFIER": True, "NOT_IPV6": True, "NOT_IPV4": True},
             value=HOST_VALUE,
+            writes=True,
+            write=host_write,
         ),
         "mailbox": lc.Format(
             "mailbox",
@@ -530,6 +638,8 @@ SPEC = lc.Spec(
                 {"host": HOST_VALUE, "port": lc.an_int(0, 65535)}, frozenset({"port"})
             ),
             options_refused=True,
+            writes=True,
+            write=host_port_write,
         ),
     },
     marks=other_family,

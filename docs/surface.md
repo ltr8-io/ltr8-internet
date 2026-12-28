@@ -8,16 +8,16 @@ version.
 
 The names are those of each port at `main`. Every port has released 1.0.0, so a rename of a name
 that a port released is a major version. The Java's `main` has replaced its parsers with formats, in
-no release yet: its column names the formats of addresses, networks and EUIs, and still names 1.0's
-parsers for host names, hosts, references, mailboxes, URI Templates and hosts and ports, which its
-formats `HostNameFormat`, `HostFormat`, `IriFormat`, `MailboxFormat`, `UriTemplateFormat` and
-`HostPortFormat` replace. The Java's README, What the formats replace, lists each. Where the ports
-differ in a question's answer or its shape, beside its name, [`differences.md`](differences.md) says
-so. The types each port takes from its host, and why, are below, under The types each port takes.
-The entry points of a format are the questions the case format names: a raising read, a read that
-answers nothing where it refuses, a read that answers whether, a read of octets, a read of a range
-of a larger text, the making of a parser from options, the judgement of a value by the options, why
-and where a text is refused answered without raising, and a write.
+no release yet: its column names the formats of addresses, networks, EUIs, host names, hosts and
+hosts and ports, and still names 1.0's parsers for references, mailboxes and URI Templates, which
+its formats `IriFormat`, `MailboxFormat` and `UriTemplateFormat` replace. The Java's README, What
+the formats replace, lists each. Where the ports differ in a question's answer or its shape, beside
+its name, [`differences.md`](differences.md) says so. The types each port takes from its host, and
+why, are below, under The types each port takes. The entry points of a format are the questions the
+case format names: a raising read, a read that answers nothing where it refuses, a read that answers
+whether, a read of octets, a read of a range of a larger text, the making of a parser from options,
+the judgement of a value by the options, why and where a text is refused answered without raising,
+and a write.
 
 ## Addresses: `ipv4`, `ipv6`
 
@@ -83,20 +83,23 @@ and where a text is refused answered without raising, and a write.
 | Question | Java | TypeScript | Python | Go | Rust |
 | --- | --- | --- | --- | --- | --- |
 | A host name | `HostName` | `HostName`: its lower-case text | `HostName`, a class that does not change | `HostName`, a struct whose fields are not exported | `HostName`, a struct whose fields are private |
-| Read a host name, raising a refusal | `HostName.parse` | `parseHostName` | `HostName.parse(text)` | `ParseHostName(text)`, and an `error` | `HostName::parse(text)`, a `Result`, and `FromStr` |
-| Read a text, answering nothing where it refuses | `HostName.tryParse` | `tryParseHostName` | `HostName.try_parse(text)` | | `.ok()` of the `Result`, the language's |
-| Whether a text is one | `HostName.isValid` | `isValidHostName` | `HostName.is_valid(text)` | `ValidHostName(text)` | `HostName::is_valid(text)` |
+| Read a host name, raising a refusal | `HostNameFormat`'s `readHostName(text)`; `readValue(text, value)` and `readString(text)` beside it | `parseHostName` | `HostName.parse(text)` | `ParseHostName(text)`, and an `error` | `HostName::parse(text)`, a `Result`, and `FromStr` |
+| Read a text, answering nothing where it refuses | `tryReadHostName`, `tryReadValue`, `tryReadString`, each an `Optional` | `tryParseHostName` | `HostName.try_parse(text)` | | `.ok()` of the `Result`, the language's |
+| Whether a text is one | a format's `isValid(text)` | `isValidHostName` | `HostName.is_valid(text)` | `ValidHostName(text)` | `HostName::is_valid(text)` |
 | Read a range of a larger text | each read with `(text, from, to)` | | `pos` and `endpos` of every read, as the standard library's `re` takes them; an index counts from the whole text's start | a slice of the text, whose start an index counts from | a slice of the text, whose start an index counts from, or a slice of its bytes |
-| Read octets | a parser's `parse(byte[], from, to)` | | | `ParseHostName(string(octets))` | `HostName::parse(octets)`, the same read |
-| Why and where a text is refused, without raising | a parser built with `…reading(value, refusal)` | `hostNameRefusal(text)`, a `HostSyntaxRefusal` or `undefined`; a parser's `refusal(text)` | | the `error` of every read | the `Err` of every read |
-| Make a parser from options | `HostName.parser()`: a builder of `allowIdn`, and `reading(value, refusal)` | `hostNameParser({ allowIdn? })` | `HostNameParser(allow_idn=...)` | `NewHostNameParser(HostNameOptions{AllowIDN: new(false)})` | `HostNameParser::builder()` ... `.build()` |
-| Judge a name by the options | `parser.violation(name)` | `parser.violation(name)` | `parser.violation(name)` | `parser.Violation(name)` | `parser.violation(&name)` |
+| Read octets | each read with `(byte[], from, to)` | | | `ParseHostName(string(octets))` | `HostName::parse(octets)`, the same read |
+| Why and where a text is refused, without raising | none: a format built with `readRefusal(refusal)` is handed the reason and the index, and answers the exception the read throws | `hostNameRefusal(text)`, a `HostSyntaxRefusal` or `undefined`; a parser's `refusal(text)` | | the `error` of every read | the `Err` of every read |
+| Make a parser from options | `HostNameFormat.builder()`: `allowIdn`, `readRefusal`, `writeRefusal`, then `build()`; `STANDARD`, of none | `hostNameParser({ allowIdn? })` | `HostNameParser(allow_idn=...)` | `NewHostNameParser(HostNameOptions{AllowIDN: new(false)})` | `HostNameParser::builder()` ... `.build()` |
+| Judge a name by the options | none: a format's `isWritable(name)` answers whether its write, which the options judge, succeeds | `parser.violation(name)` | `parser.violation(name)` | `parser.Violation(name)` | `parser.violation(&name)` |
 | Its text with U-labels, with A-labels | `unicode()`, `ascii()` | the value itself, `hostNameAscii(name)` | `name.unicode`, which `str(name)` is, and `name.ascii` | `name.Unicode()`, which `String()` is, and `name.ASCII()` | `name.unicode()`, which `Display` writes, and `name.ascii()` |
 | Whether a label of the name is internationalized, written as an A-label or a U-label | `isIdn()` | `isIdnHostName(name)` | | | `name.is_internationalized()` |
 | A host, a name or an address | `Host`: `HostName` or `Host.Address` | `Host`: `HostName`, `Ipv4Address` or `Ipv6Address` | `Host`: `HostName \| IPv4Address \| IPv6Address`, the union | `Host`, a struct: `host.Name()`, `host.Addr()`, each with whether it is one; `HostOfName(name)`, `HostOfAddr(address)`, each with an `error` | `Host`, an enum: `Name(HostName)`, `Ipv4(Ipv4Addr)`, `Ipv6(Ipv6Addr)` |
-| Read a host: raising, answering nothing, whether | `Host.parse`, `tryParse`, `isValid` | `parseHost`, `tryParseHost`, `isValidHost` | `parse_host`, `try_parse_host`, `is_host` | `ParseHost`, `ValidHost` | `Host::parse`, `Host::is_valid` |
-| Read a range of a larger text as a host, and why and where one is refused, without raising | `Host.parser()…build()`, a `HostParser<T>`: `parse(text, from, to)` and `parse(byte[], from, to)`; with `…reading(value, refusal)`, a refusal answered without raising | `hostRefusal(text)`, a `HostSyntaxRefusal` or `undefined`; it reads no range | `pos` and `endpos` of `parse_host`, `try_parse_host` and `is_host`; no refusal without raising | a slice of the text; the `error` of every read | a slice of the text or of its bytes; the `Err` of every read |
-| Write a host | `text()` | the value itself | `host_text(host)` | `host.String()` | `Display` |
+| Read a host: raising, answering nothing, whether | `HostFormat`'s `readHost`, `tryReadHost`, `isValid`, with `readValue` and `readString` and their `tryRead` beside them; `HostFormat.builder()`, of `readRefusal` and `writeRefusal`, and `STANDARD` | `parseHost`, `tryParseHost`, `isValidHost` | `parse_host`, `try_parse_host`, `is_host` | `ParseHost`, `ValidHost` | `Host::parse`, `Host::is_valid` |
+| Read a range of a larger text as a host, and why and where one is refused, without raising | each read of `HostFormat` with `(text, from, to)` or `(byte[], from, to)`; a refusal through the format's `ReadRefusal`, as of a host name | `hostRefusal(text)`, a `HostSyntaxRefusal` or `undefined`; it reads no range | `pos` and `endpos` of `parse_host`, `try_parse_host` and `is_host`; no refusal without raising | a slice of the text; the `error` of every read | a slice of the text or of its bytes; the `Err` of every read |
+| Write a host | `text()`, which takes no option | the value itself | `host_text(host)` | `host.String()` | `Display` |
+| Write a host name under the options, refused as its text's read is | `HostNameFormat`'s `write(sink, name)`, which appends `unicode()`, and `write(sink, String)`, of the text as given; `isWritable` of each | | | | |
+| Write a host | `HostFormat`'s `write(sink, host)`, `write(sink, Host.Address)`, `write(sink, int)` of IPv4, `write(sink, long, long)` of IPv6, and `write(sink, String)`; `isWritable` of each | | | | |
+| A write's refusal | the format's `WriteRefusal`: of a name `syntax` of a `String` and `constraint`, handed the text that would have been written; of a host `syntax` and `unwritable`, `SCOPED_ADDRESS`; by default the read's exceptions, and an `InternetTextException` | | | | |
 | A refusal of a text: its reason, its index | `HostSyntaxException`: `reason()`, `index()` | `HostSyntaxError`: `reason`, `index` | `HostSyntaxError`: `reason`, `index` | `*HostSyntaxError`: `Reason`, `Index` | `HostNameParserError::Syntax` of a host name, `HostError::Syntax` of a host: `reason`, `index` |
 | A refusal by an option | `HostNameConstraintException`: `constraint()` | `HostNameConstraintError`: `constraint` | `HostNameConstraintError`: `constraint` | `*HostNameConstraintError`: `Constraint` | `HostNameParserError::Constraint`: `constraint` |
 | Every refusal of a parse | `HostParserException`, sealed and abstract, an `IllegalArgumentException`: a `HostSyntaxException` or a `HostNameConstraintException`, and no other; a `switch` over it needs no default | `HostParserError`, the type `HostSyntaxError \| HostNameConstraintError`, and `isHostParserError(e)`, a guard that stands for catching the base: `instanceof` narrows over the union, and a later minor version may add a kind, so a caller keeps a default arm | `HostParserError`, a `ValueError`: a `HostSyntaxError` or a `HostNameConstraintError`, and no other | `HostParserError`, an interface that `*HostSyntaxError` and `*HostNameConstraintError` alone implement, the target of `errors.As`; a type switch over it has a `default` | `HostNameParserError`, the enum of `Syntax` and `Constraint`, `#[non_exhaustive]`, so a `match` on it has an arm for the rest; `HostError`, of a host, has `Syntax` alone |
@@ -194,14 +197,16 @@ call: a caller expands to a text and reads it with a parser
 | Question | Java | TypeScript | Python | Go | Rust |
 | --- | --- | --- | --- | --- | --- |
 | A host and an optional port | `HostPort(Host host, OptionalInt port)` | `HostPort`: its canonical text, a branded `string` | `HostPort`: `host`, `port`, an `int` or `None` | `HostPort`, a struct whose fields are not exported | `HostPort`, a struct whose fields are private |
-| Read a text: raising, answering nothing, whether | `HostPort.parse`, `tryParse`, `isValid` | `parseHostPort`, `tryParseHostPort`, `isValidHostPort` | `HostPort.parse`, `try_parse`, `is_valid` | `ParseHostPort`, `ValidHostPort` | `HostPort::parse`, `is_valid`, and `FromStr` |
+| Read a text: raising, answering nothing, whether | `HostPortFormat`'s `readHostPort`, `tryReadHostPort`, `isValid`, with `readValue` and `readString` and their `tryRead` beside them | `parseHostPort`, `tryParseHostPort`, `isValidHostPort` | `HostPort.parse`, `try_parse`, `is_valid` | `ParseHostPort`, `ValidHostPort` | `HostPort::parse`, `is_valid`, and `FromStr` |
 | Read a range of a larger text | each read with `(text, from, to)` | | `pos` and `endpos` of every read, as the standard library's `re` takes them; an index counts from the whole text's start | a slice of the text, whose start an index counts from | a slice of the text, whose start an index counts from, or a slice of its bytes |
-| Read octets | a parser's `parse(byte[], from, to)` | | | `ParseHostPort(string(octets))` | the same read |
-| Why and where a text is refused, without raising | a parser built with `HostPort.parser()…reading(value, refusal)`: `HostPortValue`, `HostPortRefusal` | `hostPortRefusal(text)`, `parser.refusal(text)` | | the `error` of every read | the `Err` of every read |
-| Make a parser from options | `HostPort.parser()`: a builder of `allowIdn`, `allowNoPort`, `minPort`, `maxPort`; `HostPortParser.ANY` has none set, and `reading(value, refusal)` | `hostPortParser({ allowIdn?, allowNoPort?, minPort?, maxPort? })`, a `HostPortParser` | `HostPortParser(allow_idn=..., allow_no_port=..., min_port=..., max_port=...)` | `NewHostPortParser(HostPortOptions{MinPort: new(1024)})`, and an `error` | `HostPortParser::builder()` ... `.build()`, a `Result` |
+| Read octets | each read with `(byte[], from, to)` | | | `ParseHostPort(string(octets))` | the same read |
+| Why and where a text is refused, without raising | none: a format built with `readRefusal(refusal)` is handed the reason and the index, and answers the exception the read throws | `hostPortRefusal(text)`, `parser.refusal(text)` | | the `error` of every read | the `Err` of every read |
+| Make a parser from options | `HostPortFormat.builder()`: `allowIdn`, `allowNoPort`, `minPort`, `maxPort`, `readRefusal`, `writeRefusal`, then `build()`; `STANDARD`, of none | `hostPortParser({ allowIdn?, allowNoPort?, minPort?, maxPort? })`, a `HostPortParser` | `HostPortParser(allow_idn=..., allow_no_port=..., min_port=..., max_port=...)` | `NewHostPortParser(HostPortOptions{MinPort: new(1024)})`, and an `error` | `HostPortParser::builder()` ... `.build()`, a `Result` |
 | What is wrong with the options | `build()` raises at the first | `hostPortOptionViolations(options)` | the `ValueError` raised | an `*OptionError` of `NewHostPortParser` | the `BuildError` of `build()` |
-| Judge a host and port by the options | `parser.violation(hostPort)` | `parser.violation(hostPort)` | `parser.violation(host_port)` | `parser.Violation(hostPort)` | `parser.violation(&host_port)` |
-| Write a host and port | `text()` | the value itself | `str(host_port)` | `hostPort.String()` | `Display` |
+| Judge a host and port by the options | none: a format's `isWritable(hostPort)` answers whether its write, which the options judge, succeeds | `parser.violation(hostPort)` | `parser.violation(host_port)` | `parser.Violation(hostPort)` | `parser.violation(&host_port)` |
+| Write a host and port | `text()`, which takes no option | the value itself | `str(host_port)` | `hostPort.String()` | `Display` |
+| Write a host and port under the options, refused as its text's read is | `HostPortFormat`'s `write(sink, hostPort)`, `write(sink, int, int)` of an IPv4 address and a port, `write(sink, long, long, int)` of IPv6, -1 being no port, and `write(sink, String)`, of the text as given; `isWritable` of each | | | | |
+| A write's refusal | the format's `WriteRefusal`: `syntax` of a `String`, `constraint` and `bound`, handed the text that would have been written, and `unwritable`, `SCOPED_ADDRESS` and `PORT`; by default the read's exceptions, and an `InternetTextException` | | | | |
 | A host and port from a host and a port; its host, its port | `HostPort.of(host, port)`, `of(host)`; `host()`, `port()` | `hostPort(host, port?)`; `hostPortHost(value)`, `hostPortPort(value)` | `HostPort(host, port=None)`; `host_port.host`, `host_port.port` | `NewHostPort(host, port)`, `NewHostNoPort(host)`; `hostPort.Host()`, `hostPort.Port()`, with whether there is one | `HostPort::new(host, port)`; `.host()`, `.port()`, an `Option<u16>` |
 | A refusal of a text: its reason, its index | `HostPortSyntaxException`: `reason()`, `index()`; `getCause()`, the host's `HostSyntaxException` | `HostPortSyntaxError`: `reason`, `index?`; its `cause`, the host's `HostSyntaxError` | `HostPortSyntaxError`: `reason`, `index`; its `__cause__`, the host's `HostSyntaxError` | `*HostPortSyntaxError`: `Reason`, `Index`; `Unwrap()`, the host's | `HostPortParserError::Syntax`: `reason`, `index`; the host's refusal is data of the reason, `HostPortReason::Host(HostReason)`, and the error has no `source()` |
 | A refusal by an option | `HostPortConstraintException`: `constraint()` | `HostPortConstraintError`: `constraint`, `ALLOW_IDN`, `ALLOW_NO_PORT`, `MIN_PORT`, `MAX_PORT` | `HostPortConstraintError`: `constraint` | `*HostPortConstraintError`: `Constraint` | `HostPortParserError::Constraint`: `constraint` |
@@ -224,14 +229,15 @@ plain writes of `cidr4` and `cidr6` alone: `cidr4-network` and `cidr6-network` h
 write is the format's, which refuses host bits for `zero_host_bits`.
 
 Of the ports, the Java alone writes under options, through its formats, on its `main` and in no
-release. Its write of an address, a network and an EUI is refused for a constraint as the read of
-the text is. It refuses a value that no text spells at `unwritable`, with a reason of
-`InternetTextException`: an IPv6 address with a scope, `SCOPED_ADDRESS`; an EUI of another width
-than the format's, `EUI_WIDTH`; a prefix length outside 0 to the family's width, given by parts,
-`PREFIX_LENGTH`; and a port outside -1 to 65535, `PORT`. No value of the suite's shape is one of
-them, so no case asks them ([`differences.md`](differences.md), Of the surface). The Java's
+release. Its write of an address, a network, an EUI, a host name and a host and port is refused for
+a constraint as the read of the text is. It refuses a value that no text spells at `unwritable`,
+with a reason of `InternetTextException`: an IPv6 address with a scope, `SCOPED_ADDRESS`; an EUI of
+another width than the format's, `EUI_WIDTH`; a prefix length outside 0 to the family's width, given
+by parts, `PREFIX_LENGTH`; and a port outside -1 to 65535, `PORT`. No value of the suite's shape is
+one of them, so no case asks them ([`differences.md`](differences.md), Of the surface). The Java's
 Punycode is written by `Idna.encodePunycode`, which answers an empty `Optional` past the limit and
-gives no reason.
+gives no reason, and writes a lone surrogate, which it is to refuse (Punycode and IDNA2008 over one
+label, above).
 
 The TypeScript, the Python, the Go and the Rust write with no option: the writes the tables name.
 A write under options in each is to come, with its move to formats, and until then each reads the
@@ -373,7 +379,7 @@ with who answers it in each language. **The library** is ltr8-unicode-identifier
 
 - It is imported as `ltr8.internet`. Its oldest Python is 3.12, as ltr8-unicode-identifier's is.
   Its Unicode is the host's: 15.0 in 3.12, 15.1 in 3.13, 16.0 in 3.14 and 17.0 in 3.15.
-- The port declares that it lacks `octets`, and answers every other case: 1,541 of the 8,989 are
+- The port declares that it lacks `octets`, and answers every other case: 1,541 of the 9,078 are
   skipped.
 - A text is a `str`, and an index counts code points. No read takes `bytes`, which is a `TypeError`.
   It asks the cases of a lone surrogate, since a `str` holds one.
