@@ -26,7 +26,11 @@ says so. The Java's reader on its `main`, not released, is of version 3, at a pi
 9,078, and the Java declares it lacks none of them. Its `main` writes under options through its
 formats, and its library's length refusals carry the count: its `IriConstraintException`,
 `MailboxConstraintException` and `UriTemplateConstraintException` have `bound()` and `count()`, and
-its `ReadRefusal`'s `length` is handed the count.
+its `ReadRefusal`'s `length` is handed the count. The TypeScript's reader on its `main`, not
+released, is still of version 2, at its pin. Its `main` writes under options through its formats as
+well, and its length refusals carry the count: its `IriConstraintError`, `MailboxConstraintError`
+and `UriTemplateConstraintError` have `bound` and `count`, each a `number`, absent on every other
+constraint, and its `readRefusal`'s `length` is handed the count.
 
 ## Ones that change an answer
 
@@ -40,8 +44,10 @@ its `ReadRefusal`'s `length` is handed the count.
   suite's order, with a `ValueError` that names no reason: `punycode.value.17`, of 257 code points,
   with its `PunycodeLimitError` of `TOO_LONG`, and `punycode.value.18`, of 101 code points whose
   Punycode would have 284, with the `ValueError`, before it encodes. The TypeScript's
-  `encodePunycode` writes it, as the Java's 1.0.1 does. The Go's and the Rust's strings cannot hold
-  one, and they lack `lone_surrogates`.
+  `encodePunycode` at its `main`, not released, refuses it in the suite's order, answering
+  `undefined` with no reason, where its 1.0.1 wrote U+D800 as `ib9b`, a change of an answer its
+  changelog records. The Go's and the Rust's strings cannot hold one, and they lack
+  `lone_surrogates`.
 
 - **The Unicode version a host name is judged by.** Each port judges by its host's version, so two
   hosts of different versions may part, in one port or between two, by the rule in
@@ -85,15 +91,19 @@ of its own. Whether they need it is worked out when a project uses the type:
 Four questions are asked of some ports and not others, or are answered in shapes that differ. No
 case of the suite asks any of them.
 
-- **A write's refusal of a value no text spells is the Java's alone.** The Java's formats refuse,
-  at their `WriteRefusal`'s `unwritable`, with a reason of `InternetTextException`: an IPv6 address
-  with a scope, `SCOPED_ADDRESS`; an EUI of another width than the format's, `EUI_WIDTH`; a prefix
-  length outside 0 to the family's width, given by parts, `PREFIX_LENGTH`; and a port outside -1 to
-  65535, `PORT`. No value of the suite's shape is one: an `ipv6` value is 16 octets and holds no
-  scope, an EUI's holds the format's width, a network's prefix length is 0 to the width, and a
-  port's 0 to 65535. So none is a writer's reason of the suite (`conformance/cases/README.md`, The
-  writer's reasons), and the Java's own tests hold them. The other ports have no write under
-  options (`surface.md`, A write).
+- **A write's refusal of a value no text spells is the Java's and the TypeScript's.** The Java's
+  formats refuse, at their `WriteRefusal`'s `unwritable`, with a reason of `InternetTextException`:
+  an IPv6 address with a scope, `SCOPED_ADDRESS`; an EUI of another width than the format's,
+  `EUI_WIDTH`; a prefix length outside 0 to the family's width, given by parts, `PREFIX_LENGTH`; and
+  a port outside -1 to 65535, `PORT`. No value of the suite's shape is one: an `ipv6` value is 16
+  octets and holds no scope, an EUI's holds the format's width, a network's prefix length is 0 to
+  the width, and a port's 0 to 65535. So none is a writer's reason of the suite
+  (`conformance/cases/README.md`, The writer's reasons), and the Java's own tests hold them. The
+  TypeScript's formats on its `main`, not released, refuse at their `writeRefusal`'s `unwritable`
+  with a reason of `InternetTextError`: `EUI_WIDTH`, `PREFIX_LENGTH` and `PORT`, a port being no
+  integer of 0 to 65535 nor `undefined`. Its value is its canonical text, which holds no scope, so
+  it has no `SCOPED_ADDRESS`, and its own tests hold the three. The Python, the Go and the Rust have
+  no write under options (`surface.md`, A write).
 
 - **A label's first character that IDNA2008 refuses, and the Bidi rule it breaks, answer in three
   shapes.** The Java's `Idna.characterViolation` and `Idna.bidiViolation` answer an
@@ -172,6 +182,14 @@ case of the suite asks any of them.
 - **A plain read of a network answers an Interface in the Python, and a network parser a Network.**
   `ipaddress.IPv4Interface` holds the host bits that a plain read keeps, and `IPv4Network` holds
   none, which a network parser asks for. A value of either is judged by the parser's `violation`.
+- **A position that is absent is `undefined` in the TypeScript, and -1 in the Java.** A refusal
+  whose reason names no position, a host name's and a host's `NAME_TOO_LONG`, a host and port's
+  `HOST_TOO_LONG`, and a mailbox's `LOCAL_PART_TOO_LONG` and `DOMAIN_TOO_LONG`, has no `index` in
+  the TypeScript. On its `main`, not released, a caller's `syntax` refusal is handed `undefined` for
+  that index, an `IriValue` is handed `undefined` for `schemeEnd`, `userinfoEnd`, `hostFrom`,
+  `hostTo`, `portAt`, `queryAt` and `fragmentAt` where the reference has no such part, and a
+  reference's `constraint` refusal `undefined` for the scheme's end where it has no scheme, where
+  the Java hands -1 for each.
 - **A refusal's index counts UTF-16 units in the Java and the TypeScript**, the units of their
   strings, so a character beyond U+FFFF counts two. The cases count code points, which each reader
   converts (`conformance/cases/README.md`, Indexes and lengths).
