@@ -21,9 +21,9 @@ The conformance suite's stated cases are written, in `conformance/cases/`, to ve
 format, and each port's own test asks them. The Java's and the TypeScript's readers, on their
 `main`, not released, read version 3, the TypeScript's at this hub's `99f10ce` since
 ltr8-io/ltr8-internet-typescript#31. The Python's, the Go's and the Rust's pins hold the suite at
-v1.0.0, at version 2; a port's reader moves to version 3 when it moves its pin. The Java's and the
-TypeScript's `main` hold formats in place of their parsers, in no release. The comparison of ports
-is not written.
+v1.0.0, at version 2; a port's reader moves to version 3 when it moves its pin. The Java's, the
+TypeScript's and the Python's `main` hold formats in place of their parsers, in no release. The
+comparison of ports is not written.
 
 Each question the library answers, and its name in each port, is in `docs/surface.md`. A new
 question is a proposal, and an issue here.
