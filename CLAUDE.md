@@ -18,12 +18,10 @@ here.
 
 Every port has released 1.0.0, on 2026-12-17, and the Java and the TypeScript 1.0.1 the same day.
 The conformance suite's stated cases are written, in `conformance/cases/`, to version 3 of the case
-format, and each port's own test asks them. The Java's and the TypeScript's readers, on their
-`main`, not released, read version 3, the TypeScript's at this hub's `99f10ce` since
-ltr8-io/ltr8-internet-typescript#31. The Python's, the Go's and the Rust's pins hold the suite at
-v1.0.0, at version 2; a port's reader moves to version 3 when it moves its pin. The Java's, the
-TypeScript's and the Python's `main` hold formats in place of their parsers, in no release. The
-comparison of ports is not written.
+format, and each port's own test asks them. Every port's reader, on its `main`, not released, reads
+version 3, at this hub's `407e720`; the Python's, the Go's and the Rust's are each the reader its
+language's ports share, with an adapter of the port's own. Every port's `main` holds formats in
+place of its parsers, in no release. The comparison of ports is not written.
 
 Each question the library answers, and its name in each port, is in `docs/surface.md`. A new
 question is a proposal, and an issue here.
