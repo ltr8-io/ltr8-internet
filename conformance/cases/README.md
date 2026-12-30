@@ -849,8 +849,8 @@ is no writer's reason of the suite and has no row (A writer's reason, in the con
 value of `ipv6` is 16 octets and holds no scope; one of `eui48` or `eui64` holds 6 or 8 octets, the
 format's width; a network's prefix length is 0 to the family's width; a host's IPv6 address holds no
 scope either; and a host and port's port is 0 to 65535. So a scoped address, an EUI of another
-width, and a prefix length or a port outside those given by parts, each of which the Java's write
-refuses with a reason of its own, are not rows: the hub's
+width, and a prefix length or a port outside those given by parts, which a port's write refuses
+with a reason of its own, are not rows: the hub's
 [`docs/differences.md`](../../docs/differences.md) names each, and the port's own tests hold it.
 
 ## The writer's options
