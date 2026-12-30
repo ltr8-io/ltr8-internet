@@ -1266,8 +1266,8 @@ Options are the library's own surface, which no RFC speaks of; their answers are
 The cases of `NOT_UNICODE` fall within those of `lone_surrogates`: each holds a lone surrogate in a
 variable of its expansion. So do those of `CODE_POINT`, each a value holding one, and one of
 `TOO_LONG`'s, a value of 257 code points holding one. A port that lacks `lone_surrogates`,
-`NOT_UNICODE` and `CODE_POINT` skips 121 cases for them, not 130, and with `other_family_network`
-146, not 155. The counts of the table are each capability's own, so that they do not add.
+`NOT_UNICODE` and `CODE_POINT` skips 123 cases for them, not 132, and with `other_family_network`
+148, not 157. The counts of the table are each capability's own, so that they do not add.
 
 `other_family_network` is this hub's own: it marks a case whose `within` or `excluding` names a
 network of the other family than its format's, one holding a `:` for `ipv4` or `cidr4-network`,
