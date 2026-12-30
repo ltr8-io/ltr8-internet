@@ -1560,6 +1560,18 @@ def choice_host_name(w: Writer) -> None:
                  "B\u00dcCHER.example", "a..b", "xn--a.example"]:  # fmt: skip
         for opts in [{"refuse_idn": True}, {"refuse_idn": False}]:
             w.read(cases, f, "options", "host-name", text, opts)
+    # The edges of refuse_idn: a later label's start, an A-label in any case, a label refused by
+    # its size alone before the option and one too long only as an A-label after it, a label's own
+    # fault after the option, a fault of the whole text or of an earlier label before it, and the
+    # name's faults after; xn-- elsewhere in a label is no A-label. Each beside the option false.
+    for text in ["a.b\u00fccher", "a.b.c.XN--BCHER-KVA", "Xn--bcher-kva.example", "a.xN--bcher-kva",
+                 "\u00e9" * 60 + ".a", "a." + "\u00e9" * 60, "a" * 58 + "\u00e9.a", "xn--" + "a" * 60 + ".b",
+                 "a" * 64 + ".b\u00fccher", "b\u00fc_cher.example", "xn--zz.example", "\u0301a.example",
+                 "a.xn--.b", "a_b.b\u00fccher", "a..b\u00fccher", "b\u00fccher%41", "b\u00fccher.example.",
+                 "b\u00fccher.a_b", "b\u00fccher.123", "a.b.c", "axn--b.example", "xn-a.example",
+                 "a-xn--b.c", "\u00e9"]:  # fmt: skip
+        for opts in [{"refuse_idn": True}, {"refuse_idn": False}]:
+            w.read(cases, f, "options-edges", "host-name", text, opts)
 
 
 def host(w: Writer) -> None:
@@ -1831,6 +1843,19 @@ def reference_options(w: Writer) -> None:
     for text in ["https://\u00e9.example/#f", "\u00e9", "https://x/\u00e9", "s:\U000f0000", "ss:x"]:
         for opts in [{"schemes": ["https"]}, {"refuse_relative": True}, {"refuse_fragment": True}]:
             w.read(cases, f, "iri", "iri-reference", text, opts)
+    # The edges of refuse_relative and refuse_fragment: a ':' after a '/', a scheme's place begun
+    # by a digit or a sign, the empty text, '#', '?q#f', a '#' inside what would be a query, two
+    # '#', a ':' after a '?' or a '#', and a fault before and after each place the option refuses;
+    # both options, the scheme's absence first. Each beside the options false.
+    edges = ["a/b:c", "1a:b", "+a:b", "", "#", "?q#f", "s?a:b", "s#a:b", "a\u00e9", "s:a\u00e9#f", "a<b",
+             "s:", "a:", "s:?q#f", "s:?a#b", "s:a#b#c", "s:a<#f", "s:a?<#f", "s:a#<", "s:a#%zz",
+             "s://h:x/#f", "s://[::1#f", "s:a?b", "a#", "a<#f", "//h/#f", "s:a#"]  # fmt: skip
+    for fmt in ("uri-reference", "iri-reference"):
+        for text in edges:
+            for opts in [{"refuse_relative": True}, {"refuse_fragment": True},
+                         {"refuse_relative": True, "refuse_fragment": True},
+                         {"refuse_relative": False, "refuse_fragment": False}]:  # fmt: skip
+                w.read(cases, f, f"{fmt[:3]}.edges", fmt, text, opts)
     for fmt in ("uri-reference", "iri-reference"):
         for opts in [{"schemes": []}, {"schemes": [], "refuse_relative": False}]:
             w.refuse_options(cases, f, f"{fmt[:3]}.empty", fmt, opts)
@@ -2210,6 +2235,18 @@ def host_port_options(w: Writer) -> None:
                  {"refuse_idn": True, "refuse_no_port": True, "max_port": 1023}]:  # fmt: skip
         for text in texts:
             w.read(cases, f, "options", "host-port", text, opts)
+    # The edges of refuse_idn and refuse_no_port: a later label's start, an A-label in upper case,
+    # the host before a port's characters and its absence, the delimiters before the host, a name
+    # too long, an IP literal and an IPv4 address with and without a port, 'host:', an empty host,
+    # and a port's characters and value after its absence. Each beside the options false.
+    for text in ["a.b\u00fccher:80", "XN--BCHER-KVA.example:80", "b\u00fccher.example:x",
+                 "b\u00fccher.example:99999", "b\u00fccher.example:", "b\u00fccher:a:b", "[\u00fc",
+                 "a_b.b\u00fccher:80", "b\u00fccher." + ("a" * 63 + ".") * 4 + "a", "[::1]:", "[::1]:80",
+                 "192.0.2.1", "192.0.2.1:", "192.0.2.1:80", "example.com:x", ":", "", "example.com:99999",
+                 "a_b", "[::1]x", "a:b:c", "[v1.x]:80", "a.b:1"]:  # fmt: skip
+        for opts in [{"refuse_idn": True}, {"refuse_no_port": True}, {"refuse_idn": True, "refuse_no_port": True},
+                     {"refuse_idn": False, "refuse_no_port": False}]:  # fmt: skip
+            w.read(cases, f, "edges", "host-port", text, opts)
     for opts in [{"min_port": -1}, {"min_port": 65536}, {"max_port": -1}, {"max_port": 65536},
                  {"min_port": 8080, "max_port": 1024}, {"min_port": 1, "max_port": 0}]:  # fmt: skip
         w.refuse_options(cases, f, "refused", "host-port", opts)
