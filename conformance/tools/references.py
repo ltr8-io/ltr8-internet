@@ -35,10 +35,13 @@ class Refused(Exception):
         self.reason, self.index = reason, index
 
 
-def scan_reference(fmt: str, t: list[int]):
-    """``("accepted", components)`` or ``("refused", reason, index)``."""
+def scan_reference(fmt: str, t: list[int], options: dict | None = None):
+    """``("accepted", components)`` or ``("refused", reason, index)``. Under ``refuse_relative`` a
+    reference with no scheme is ``MISSING_SCHEME`` at 0, once the delimiters are found, after
+    ``NON_ASCII`` and before every component; under ``refuse_fragment`` one with a fragment is
+    ``FRAGMENT`` at its ``#``, after the query and before the fragment's characters."""
     try:
-        return ("accepted", reference(fmt == "iri-reference", t))
+        return ("accepted", reference(fmt == "iri-reference", t, options or {}))
     except Refused as r:
         return ("refused", r.reason, r.index)
 
@@ -51,7 +54,8 @@ def find(t: list[int], ch: str, start: int = 0) -> int:
     return -1
 
 
-def reference(iri: bool, t: list[int]) -> dict:
+def reference(iri: bool, t: list[int], options: dict | None = None) -> dict:
+    options = options or {}
     if not iri:
         for i, c in enumerate(t):
             if c > 0x7F:
@@ -72,6 +76,8 @@ def reference(iri: bool, t: list[int]) -> dict:
             i += 1
         if i < hier_end and t[i] == ord(":"):
             scheme_end = i
+    if scheme_end < 0 and options.get("refuse_relative") is True:
+        raise Refused("MISSING_SCHEME", 0)
     at = 0
     if scheme_end >= 0:
         out["scheme"] = s[:scheme_end]
@@ -94,6 +100,8 @@ def reference(iri: bool, t: list[int]) -> dict:
     if query_at >= 0:
         characters(iri, t, query_at + 1, after_query, ":@/?", True)
         out["query"] = s[query_at + 1 : after_query]
+    if fragment_at >= 0 and options.get("refuse_fragment") is True:
+        raise Refused("FRAGMENT", fragment_at)
     if fragment_at >= 0:
         characters(iri, t, fragment_at + 1, end, ":@/?", False)
         out["fragment"] = s[fragment_at + 1 :]
@@ -201,7 +209,8 @@ APPENDIX_B = re.compile(r"(([^:/?#]+):)?(//([^/?#]*))?([^?#]*)(\?([^#]*))?(#(.*)
 AUTHORITY = re.compile(r"(?:([^@]*)@)?(\[[^\]]*\]|[^:]*)(?::(.*))?", re.DOTALL)
 
 
-def independent_reference(fmt: str, t: list[int]) -> dict | None:
+def independent_reference(fmt: str, t: list[int], options: dict | None = None) -> dict | None:
+    options = options or {}
     s = "".join(map(chr, t))
     if not ABNF[fmt].fullmatch(s):
         return None
@@ -229,20 +238,20 @@ def independent_reference(fmt: str, t: list[int]) -> dict | None:
     if m.group(8):
         out["fragment"] = m.group(9)
     out["relative"] = "scheme" not in out
+    if options.get("refuse_relative") is True and out["relative"]:
+        return None
+    if options.get("refuse_fragment") is True and "fragment" in out:
+        return None
     return out
 
 
 def iri_constraint(options: dict, value: dict) -> str | None:
-    if options.get("allow_relative") is False and value["relative"]:
-        return "allow_relative"
     schemes = options.get("schemes")
     if schemes:
         folded = [s.translate(str.maketrans(ALPHA[26:], ALPHA[:26])) for s in schemes]
         scheme = value.get("scheme", "").translate(str.maketrans(ALPHA[26:], ALPHA[:26]))
         if value["relative"] or scheme not in folded:
             return "schemes"
-    if options.get("allow_fragment") is False and "fragment" in value:
-        return "allow_fragment"
     return None
 
 

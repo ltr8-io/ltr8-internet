@@ -68,13 +68,15 @@ ADDRESS = ["UNEXPECTED_CHARACTER", "UNEXPECTED_END", "LEADING_ZERO", "OCTET_ABOV
            "OCTET_COUNT"]  # fmt: skip
 IPV6 = [*ADDRESS, "GROUP_TOO_LONG", "GROUP_COUNT", "SECOND_COMPRESSION"]
 HOST_NAME = {r: r != "NAME_TOO_LONG" for r in [
-    "EMPTY", "PERCENT_ENCODED", "TRAILING_DOT", "EMPTY_LABEL", "NOT_AN_A_LABEL", "LABEL_CHARACTER",
-    "LABEL_HYPHEN", "RESERVED_HYPHENS", "NOT_NFC", "LEADING_COMBINING_MARK",
-    "CHARACTER_NOT_PERMITTED", "LABEL_TOO_LONG", "LAST_LABEL_DIGIT", "BIDI_RULE",
-    "NAME_TOO_LONG"]}  # fmt: skip
+    "EMPTY", "PERCENT_ENCODED", "TRAILING_DOT", "EMPTY_LABEL", "INTERNATIONALIZED_LABEL",
+    "NOT_AN_A_LABEL", "LABEL_CHARACTER", "LABEL_HYPHEN", "RESERVED_HYPHENS", "NOT_NFC",
+    "LEADING_COMBINING_MARK", "CHARACTER_NOT_PERMITTED", "LABEL_TOO_LONG", "LAST_LABEL_DIGIT",
+    "BIDI_RULE", "NAME_TOO_LONG"]}  # fmt: skip
+# A host takes no option, so no host is refused for ``refuse_idn``'s reason.
+HOST = {r: i for r, i in HOST_NAME.items() if r != "INTERNATIONALIZED_LABEL"}
 REFERENCE = ["NON_ASCII", "CHARACTER", "PERCENT_ENCODING", "PRIVATE_USE", "NOT_UCSCHAR",
              "UNCLOSED_IP_LITERAL", "AFTER_IP_LITERAL", "IPV6_ADDRESS", "IP_FUTURE", "PORT",
-             "COLON_IN_FIRST_SEGMENT"]  # fmt: skip
+             "COLON_IN_FIRST_SEGMENT", "MISSING_SCHEME", "FRAGMENT"]  # fmt: skip
 MAILBOX = {r: r not in ("LOCAL_PART_TOO_LONG", "DOMAIN_TOO_LONG") for r in [
     "MISSING_AT", "SECOND_AT", "EMPTY_LOCAL_PART", "EMPTY_DOMAIN", "EMPTY_ATOM", "CHARACTER",
     "LOCAL_PART_TOO_LONG", "DOMAIN", "DOMAIN_TOO_LONG"]}  # fmt: skip
@@ -82,8 +84,8 @@ PUNYCODE = ["TOO_LONG", "NOT_BASIC", "DIGIT", "TRUNCATED", "OVERFLOW", "CODE_POI
 TEMPLATE = ["LITERAL", "NOT_UCSCHAR", "PERCENT_ENCODING", "UNCLOSED_EXPRESSION",
             "RESERVED_OPERATOR", "VARIABLE_NAME", "MODIFIER"]  # fmt: skip
 HOST_PORT = {r: r != "HOST_TOO_LONG" for r in [
-    "UNCLOSED_IP_LITERAL", "AFTER_IP_LITERAL", "UNBRACKETED_IPV6", "HOST", "HOST_TOO_LONG", "PORT",
-    "PORT_RANGE"]}  # fmt: skip
+    "UNCLOSED_IP_LITERAL", "AFTER_IP_LITERAL", "UNBRACKETED_IPV6", "HOST", "HOST_TOO_LONG",
+    "MISSING_PORT", "PORT", "PORT_RANGE"]}  # fmt: skip
 TEXT = lc.a_string()
 LENGTHS = dict.fromkeys(write_cases.LENGTHS, lc.an_int(-lc.LARGEST))
 LIMIT = frozenset({"max_length"})
@@ -324,8 +326,9 @@ def name_text(value, options) -> tuple:
     """A host name's ``unicode``, where the value is one name in two forms: each label of
     ``ascii`` lower-case letters, digits and hyphens, the same in ``unicode``, or an A-label whose
     U-label there holds a character beyond ASCII and is what Python's codec encodes to its rest.
-    Refused for ``allow_idn`` where it is false and a label is an A-label. Nothing of IDNA2008 is
-    judged: a value is what a read made, and the writer reads each text back."""
+    Refused for ``INTERNATIONALIZED_LABEL`` under ``refuse_idn`` where a label is an A-label, whose
+    U-label the write's text holds. Nothing of IDNA2008 is judged: a value is what a read made, and
+    the writer reads each text back."""
     if not isinstance(value, dict) or set(value) != {"ascii", "unicode"}:
         return NO_VALUE
     ascii_, unicode_ = value["ascii"], value["unicode"]
@@ -346,12 +349,12 @@ def name_text(value, options) -> tuple:
                 return NO_VALUE
         except (UnicodeError, ValueError):
             return NO_VALUE
-    if not isinstance(options, dict) or set(options) - {"allow_idn"}:
+    if not isinstance(options, dict) or set(options) - {"refuse_idn"}:
         return NO_PARSER
-    if type(options.get("allow_idn", True)) is not bool:
+    if type(options.get("refuse_idn", False)) is not bool:
         return NO_PARSER
-    if options.get("allow_idn") is False and any(a.startswith("xn--") for a, _ in pairs):
-        return ("constraint", "allow_idn", None)
+    if options.get("refuse_idn") is True and any(a.startswith("xn--") for a, _ in pairs):
+        return ("reason", "INTERNATIONALIZED_LABEL")
     return ("written", unicode_)
 
 
@@ -379,12 +382,14 @@ def host_write(value, options) -> tuple:
     return ("written", text) if options == {} else NO_PARSER
 
 
-PORT_OPTIONS = {"allow_idn", "allow_no_port", "min_port", "max_port"}
+PORT_OPTIONS = {"refuse_idn", "refuse_no_port", "min_port", "max_port"}
 
 
 def host_port_write(value, options) -> tuple:
     """A host's text, an IPv6 address in brackets, then ``:`` and the port where there is one;
-    refused for ``allow_idn``, ``allow_no_port``, ``min_port`` and ``max_port``, in that order."""
+    refused as the read of that text is: for ``HOST`` under ``refuse_idn`` where the host is a name
+    with an A-label, then ``MISSING_PORT`` under ``refuse_no_port``, each a reason of the read, then
+    for ``min_port`` and ``max_port``."""
     if not isinstance(value, dict) or not {"host"} <= set(value) <= {"host", "port"}:
         return NO_VALUE
     text, port = host_text(value["host"]), value.get("port")
@@ -392,7 +397,7 @@ def host_port_write(value, options) -> tuple:
         return NO_VALUE
     if not isinstance(options, dict) or set(options) - PORT_OPTIONS:
         return NO_PARSER
-    if any(type(options.get(n, True)) is not bool for n in ("allow_idn", "allow_no_port")):
+    if any(type(options.get(n, False)) is not bool for n in ("refuse_idn", "refuse_no_port")):
         return NO_PARSER
     lo, hi = options.get("min_port", 0), options.get("max_port", 65535)
     if any(type(b) is not int or not 0 <= b <= 65535 for b in (lo, hi)) or lo > hi:
@@ -401,11 +406,11 @@ def host_port_write(value, options) -> tuple:
     if host["kind"] == "ipv6":
         text = f"[{text}]"
     idn = host["kind"] == "name" and any(a.startswith("xn--") for a in host["ascii"].split("."))
-    if options.get("allow_idn") is False and idn:
-        return ("constraint", "allow_idn", None)
+    if options.get("refuse_idn") is True and idn:
+        return ("reason", "HOST")
     if port is None:
-        if options.get("allow_no_port") is False:
-            return ("constraint", "allow_no_port", None)
+        if options.get("refuse_no_port") is True:
+            return ("reason", "MISSING_PORT")
         return ("written", text)
     if port < lo:
         return ("constraint", "min_port", None)
@@ -525,8 +530,8 @@ def eui(name: str, octets: int) -> lc.Format:
 def reference(name: str) -> lc.Format:
     options = LENGTHS | {
         "schemes": lc.strings(),
-        "allow_relative": lc.a_bool,
-        "allow_fragment": lc.a_bool,
+        "refuse_relative": lc.a_bool,
+        "refuse_fragment": lc.a_bool,
     }
     fields = {
         "scheme": TEXT,
@@ -544,7 +549,7 @@ def reference(name: str) -> lc.Format:
         octets=True,
         options=options,
         reasons=dict.fromkeys(REFERENCE, True),
-        constraints=frozenset(options),
+        constraints=frozenset(LENGTHS) | {"schemes"},
         defaults=LIMIT,
         value=lc.an_object(fields, frozenset(fields) - {"path", "relative"}),
         options_refused=True,
@@ -557,7 +562,7 @@ HOST_VALUE = lc.an_object(
     frozenset({"ascii", "unicode", "octets"}),
 )
 PORT_BOUND = lc.an_int(-lc.LARGEST)
-HOST_PORT_OPTIONS = {"allow_idn": lc.a_bool, "allow_no_port": lc.a_bool, "min_port": PORT_BOUND,
+HOST_PORT_OPTIONS = {"refuse_idn": lc.a_bool, "refuse_no_port": lc.a_bool, "min_port": PORT_BOUND,
                      "max_port": PORT_BOUND}  # fmt: skip
 SPEC = lc.Spec(
     {
@@ -573,9 +578,8 @@ SPEC = lc.Spec(
             "host-name",
             octets=True,
             written=True,
-            options={"allow_idn": lc.a_bool},
+            options={"refuse_idn": lc.a_bool},
             reasons=HOST_NAME,
-            constraints=frozenset({"allow_idn"}),
             value=lc.an_object(NAME_VALUE),
             writes=True,
             write=name_text,
@@ -584,7 +588,7 @@ SPEC = lc.Spec(
             "host",
             octets=True,
             written=True,
-            reasons={**HOST_NAME, "ZONE_IDENTIFIER": True, "NOT_IPV6": True, "NOT_IPV4": True},
+            reasons={**HOST, "ZONE_IDENTIFIER": True, "NOT_IPV6": True, "NOT_IPV4": True},
             value=HOST_VALUE,
             writes=True,
             write=host_write,
@@ -633,7 +637,7 @@ SPEC = lc.Spec(
             written=True,
             options=HOST_PORT_OPTIONS,
             reasons=HOST_PORT,
-            constraints=frozenset(HOST_PORT_OPTIONS),
+            constraints=frozenset({"min_port", "max_port"}),
             value=lc.an_object(
                 {"host": HOST_VALUE, "port": lc.an_int(0, 65535)}, frozenset({"port"})
             ),

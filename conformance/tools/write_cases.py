@@ -101,7 +101,7 @@ def scan(fmt: str, t: list[int], options: dict):
     if fmt in ("eui48", "eui64"):
         return ad.scan_eui(fmt, t)
     if fmt == "host-name":
-        return names.scan_host_name(t)
+        return names.scan_host_name(t, options.get("refuse_idn") is True)
     if fmt == "host":
         return names.scan_host(t)
     if fmt == "mailbox":
@@ -111,8 +111,8 @@ def scan(fmt: str, t: list[int], options: dict):
     if fmt == "uri-template":
         return tp.scan_template(t)
     if fmt == "host-port":
-        return hp.scan_host_port(t)
-    return rf.scan_reference(fmt, t)
+        return hp.scan_host_port(t, options)
+    return rf.scan_reference(fmt, t, options)
 
 
 def independent(fmt: str, t: list[int], options: dict):
@@ -123,7 +123,7 @@ def independent(fmt: str, t: list[int], options: dict):
     if fmt in ("eui48", "eui64"):
         return ad.independent_eui(fmt, t)
     if fmt == "host-name":
-        return names.independent_host_name(t)
+        return names.independent_host_name(t, options.get("refuse_idn") is True)
     if fmt == "host":
         return names.independent_host(t)
     if fmt == "mailbox":
@@ -133,8 +133,8 @@ def independent(fmt: str, t: list[int], options: dict):
     if fmt == "uri-template":
         return tp.independent_template(t)
     if fmt == "host-port":
-        return hp.independent_host_port(t)
-    return rf.independent_reference(fmt, t)
+        return hp.independent_host_port(t, options)
+    return rf.independent_reference(fmt, t, options)
 
 
 def as_json(fmt: str, value):
@@ -200,19 +200,15 @@ def constraint(fmt: str, options: dict, value) -> str | None:
                 return "excluding"
         return None
     if fmt == "host-name":
-        idn = any(label.startswith("xn--") for label in value["ascii"].split("."))
-        return "allow_idn" if options.get("allow_idn") is False and idn else None
+        return None
     if fmt in ("uri-reference", "iri-reference"):
         return rf.iri_constraint(options, value)
     if fmt == "uri-template":
         return "max_level" if value["level"] > options.get("max_level", 4) else None
     if fmt == "host-port":
-        host, port = value["host"], value.get("port")
-        idn = host["kind"] == "name" and any(x.startswith("xn--") for x in host["ascii"].split("."))
-        if options.get("allow_idn") is False and idn:
-            return "allow_idn"
+        port = value.get("port")
         if port is None:
-            return "allow_no_port" if options.get("allow_no_port") is False else None
+            return None
         if port < options.get("min_port", 0):
             return "min_port"
         return "max_port" if port > options.get("max_port", hp.LARGEST_PORT) else None
@@ -279,10 +275,16 @@ WRITES_UNDER = {"ipv4", "ipv6", "cidr4", "cidr6", "cidr4-network", "cidr6-networ
 WRITTEN_AS_TEXT = {"uri-reference", "iri-reference", "uri-template"}
 
 
+# The options that narrow what a read admits, each refused as syntax: a value whose text the read
+# under them refuses is refused for the read's reason (the contract's The kind of a write's refusal).
+REFUSE = ("refuse_idn", "refuse_no_port", "refuse_relative", "refuse_fragment")
+
+
 def write_under(fmt: str, value, options: dict) -> tuple | None:
     """What the format made with ``options`` writes for ``value``: ``("written", text)``,
-    ``("reason", name)`` for a writer's reason, judged first, or ``("constraint", name, None)``.
-    None for a format whose write under options the suite does not state."""
+    ``("reason", name)`` for a writer's reason, judged first, or for a reason of the read under
+    ``options`` that refuses the text written, or ``("constraint", name, None)``. None for a format
+    whose write under options the suite does not state."""
     reads = NETWORK_PARSERS.get(fmt, fmt)
     if fmt == "punycode":
         assert not options, options
@@ -301,9 +303,19 @@ def write_under(fmt: str, value, options: dict) -> tuple | None:
         return None
     text = written(reads, value)
     t = lc.code_points(text)
-    back, other = scan(reads, t, options), independent(reads, t, options)
+    # The text written reads back to the value under the options that widen or bound alone; under
+    # all of them it is read as the format reads, and refused for the reason that read gives.
+    wide = {k: v for k, v in options.items() if k not in REFUSE}
+    back, other = scan(reads, t, wide), independent(reads, t, wide)
     if back[0] != "accepted" or back[1] != value or other != value:
         raise SystemExit(f"{fmt} {value!r}: written {text!r}, which reads back {back}, {other!r}")
+    narrow, other = scan(reads, t, options), independent(reads, t, options)
+    if (narrow[0] == "accepted") != (other is not None):
+        raise SystemExit(
+            f"{fmt} {value!r}: written {text!r}, read under {options} {narrow}, {other!r}"
+        )
+    if narrow[0] != "accepted":
+        return ("reason", narrow[1])
     broken = constraint(fmt, options, back[1])
     return ("constraint", broken, None) if broken else ("written", text)
 
@@ -830,9 +842,9 @@ def octets_in_place(w: Writer, cases: list[dict]) -> None:
     for fmt, octets, options in [
         ("ipv4", b"192.0.2.1\xbf", {"within": ["10.0.0.0/8"]}), ("ipv6", b"::1\xbf", {"excluding": ["::/0"]}),
         ("cidr4-network", b"10.0.0.1/8\xbf", {"min_prefix": 9}), ("cidr6-network", b"a::1/16\xbf", {"max_prefix": 8}),
-        ("host-name", "\u00fc".encode() + b"\xbf", {"allow_idn": False}),
-        ("uri-reference", b"a\xbf", {"allow_relative": False}), ("iri-reference", b"s:a#\xbf", {"allow_fragment": False}),
-        ("host-port", b"a:80\xbf", {"max_port": 1}), ("host-port", b"a\xbf", {"allow_no_port": False}),
+        ("host-name", "\u00fc".encode() + b"\xbf", {"refuse_idn": True}),
+        ("uri-reference", b"a\xbf", {"refuse_relative": True}), ("iri-reference", b"s:a#\xbf", {"refuse_fragment": True}),
+        ("host-port", b"a:80\xbf", {"max_port": 1}), ("host-port", b"a\xbf", {"refuse_no_port": True}),
     ]:  # fmt: skip
         w.read_octets(cases, f, f"{fmt}.options", fmt, octets, options)
 
@@ -1542,11 +1554,11 @@ def choice_host_name(w: Writer) -> None:
                  "a.\u0966", "a.\uff11a"]:  # fmt: skip
         w.read(cases, f, "last-digit", "host-name", text)
     for text in ["a.b", "a.b", "example.com"]:
-        for opts in [{"allow_idn": False}, {"allow_idn": True}]:
+        for opts in [{"refuse_idn": True}, {"refuse_idn": False}]:
             w.read(cases, f, "options-ascii", "host-name", text, opts)
     for text in ["b\u00fccher.example", "xn--bcher-kva.example", "example.b\u00fccher", "a.b.xn--bcher-kva",
                  "B\u00dcCHER.example", "a..b", "xn--a.example"]:  # fmt: skip
-        for opts in [{"allow_idn": False}, {"allow_idn": True}]:
+        for opts in [{"refuse_idn": True}, {"refuse_idn": False}]:
             w.read(cases, f, "options", "host-name", text, opts)
 
 
@@ -1803,24 +1815,24 @@ def reference_options(w: Writer) -> None:
     f = "reference-options"
     cases = w.family(
         f,
-        "A reference parser's options: schemes, allow_relative and allow_fragment, each"
-        " alone and together, judged in that order after the grammar.",
+        "A reference parser's options: refuse_relative and refuse_fragment, which narrow the"
+        " grammar and refuse as syntax, and schemes, judged after it; each alone and together.",
     )
     texts = ["https://example.com/a", "HTTPS://example.com/", "http://example.com/", "https://example.com/#",
              "https://example.com/#f", "//example.com/", "a", "", "#f", "mailto:a@b", "s\u017f:x", "ht tp://x"]  # fmt: skip
     for opts in [{"schemes": ["https"]}, {"schemes": ["https", "http"]}, {"schemes": ["HTTPS"]},
-                 {"schemes": ["mailto"]}, {"allow_relative": False}, {"allow_relative": True},
-                 {"allow_fragment": False}, {"allow_fragment": True},
-                 {"schemes": ["https"], "allow_relative": False}, {"schemes": ["https"], "allow_fragment": False},
-                 {"allow_relative": False, "allow_fragment": False},
-                 {"schemes": ["https"], "allow_relative": True, "allow_fragment": False}]:  # fmt: skip
+                 {"schemes": ["mailto"]}, {"refuse_relative": True}, {"refuse_relative": False},
+                 {"refuse_fragment": True}, {"refuse_fragment": False},
+                 {"schemes": ["https"], "refuse_relative": True}, {"schemes": ["https"], "refuse_fragment": True},
+                 {"refuse_relative": True, "refuse_fragment": True},
+                 {"schemes": ["https"], "refuse_relative": False, "refuse_fragment": True}]:  # fmt: skip
         for text in texts:
             w.read(cases, f, "uri", "uri-reference", text, opts)
     for text in ["https://\u00e9.example/#f", "\u00e9", "https://x/\u00e9", "s:\U000f0000", "ss:x"]:
-        for opts in [{"schemes": ["https"]}, {"allow_relative": False}, {"allow_fragment": False}]:
+        for opts in [{"schemes": ["https"]}, {"refuse_relative": True}, {"refuse_fragment": True}]:
             w.read(cases, f, "iri", "iri-reference", text, opts)
     for fmt in ("uri-reference", "iri-reference"):
-        for opts in [{"schemes": []}, {"schemes": [], "allow_relative": True}]:
+        for opts in [{"schemes": []}, {"schemes": [], "refuse_relative": False}]:
             w.refuse_options(cases, f, f"{fmt[:3]}.empty", fmt, opts)
 
 
@@ -2184,17 +2196,18 @@ def host_port_options(w: Writer) -> None:
     f = "host-port-options"
     cases = w.family(
         f,
-        "A host-and-port parser's options: allow_idn, allow_no_port, min_port and max_port, alone"
-        " and together, judged in that order after the grammar, and refused outside 0 to 65535.",
+        "A host-and-port parser's options: refuse_idn and refuse_no_port, which narrow the grammar"
+        " and refuse as syntax, and min_port and max_port, judged after it; alone and together, and"
+        " the bounds refused outside 0 to 65535.",
     )
     texts = ["example.com", "example.com:", "example.com:0", "example.com:80", "example.com:1023",
              "example.com:1024", "example.com:8080", "example.com:65535", "b\u00fccher.example:8080",
              "xn--bcher-kva.example", "192.0.2.1:443", "[::1]", "[::1]:1024", "example.com:x", ":80"]  # fmt: skip
-    for opts in [{"allow_idn": False}, {"allow_idn": True}, {"allow_no_port": False}, {"allow_no_port": True},
+    for opts in [{"refuse_idn": True}, {"refuse_idn": False}, {"refuse_no_port": True}, {"refuse_no_port": False},
                  {"min_port": 1024}, {"max_port": 1023}, {"min_port": 1024, "max_port": 8080},
                  {"min_port": 80, "max_port": 80}, {"min_port": 0, "max_port": 65535},
-                 {"allow_idn": False, "min_port": 1024}, {"allow_no_port": False, "min_port": 1024},
-                 {"allow_idn": False, "allow_no_port": False, "max_port": 1023}]:  # fmt: skip
+                 {"refuse_idn": True, "min_port": 1024}, {"refuse_no_port": True, "min_port": 1024},
+                 {"refuse_idn": True, "refuse_no_port": True, "max_port": 1023}]:  # fmt: skip
         for text in texts:
             w.read(cases, f, "options", "host-port", text, opts)
     for opts in [{"min_port": -1}, {"min_port": 65536}, {"max_port": -1}, {"max_port": 65536},
@@ -2354,23 +2367,23 @@ NETWORK_WRITES = {
 
 
 # Host names and hosts and ports written under each option, by the texts their values are read
-# from: allow_idn true and false over names of ASCII, of an A-label and of a U-label, in any label;
-# allow_no_port true and false over a host with a port and with none, port 0 among them; each port
+# from: refuse_idn false and true over names of ASCII, of an A-label and of a U-label, in any label;
+# refuse_no_port false and true over a host with a port and with none, port 0 among them; each port
 # bound at it, one inside and one past, alone and as a pair, a bound of 0 and of 65535; every host
-# kind; and allow_idn with each other option, the one order a value shows: no value breaks both
-# allow_no_port and a bound, and none both bounds of a pair that builds.
+# kind; and refuse_idn with each other option, the one order a value shows: no value breaks both
+# refuse_no_port and a bound, and none both bounds of a pair that builds.
 HOST_WRITES = {
     "host-name": [
-        ({"allow_idn": True}, ["example.com", "xn--bcher-kva.example", "a.b\u00fccher"]),
-        ({"allow_idn": False}, ["example.com", "a", "a-b.c-d", "xn--bcher-kva.example", "a.b\u00fccher",
+        ({"refuse_idn": False}, ["example.com", "xn--bcher-kva.example", "a.b\u00fccher"]),
+        ({"refuse_idn": True}, ["example.com", "a", "a-b.c-d", "xn--bcher-kva.example", "a.b\u00fccher",
                                 "\u4f8b\u3048.\u30c6\u30b9\u30c8", "b\u00fccher.a.b"]),
     ],
     "host-port": [
-        ({"allow_idn": True}, ["b\u00fccher.example:80", "b\u00fccher.example"]),
-        ({"allow_idn": False}, ["b\u00fccher.example:80", "b\u00fccher.example", "a.xn--bcher-kva:1",
+        ({"refuse_idn": False}, ["b\u00fccher.example:80", "b\u00fccher.example"]),
+        ({"refuse_idn": True}, ["b\u00fccher.example:80", "b\u00fccher.example", "a.xn--bcher-kva:1",
                                 "example.com:80", "example.com", "192.0.2.1:80", "[2001:db8::1]:443"]),
-        ({"allow_no_port": True}, ["example.com", "[2001:db8::1]"]),
-        ({"allow_no_port": False}, ["example.com", "example.com:0", "example.com:80", "192.0.2.1",
+        ({"refuse_no_port": False}, ["example.com", "[2001:db8::1]"]),
+        ({"refuse_no_port": True}, ["example.com", "example.com:0", "example.com:80", "192.0.2.1",
                                     "[2001:db8::1]", "[2001:db8::1]:0", "b\u00fccher.example"]),
         ({"min_port": 1024}, ["example.com:1023", "example.com:1024", "example.com:1025",
                               "example.com:65535", "example.com:0", "example.com"]),
@@ -2386,12 +2399,12 @@ HOST_WRITES = {
         ({"min_port": 1024, "max_port": 8080}, ["example.com:80", "example.com:1024", "example.com:8080",
                                                 "example.com:9000", "192.0.2.1:1023", "192.0.2.1:8081",
                                                 "[2001:db8::1]:1023", "[::ffff:192.0.2.1]:8080"]),
-        ({"allow_idn": False, "allow_no_port": False}, ["b\u00fccher.example", "example.com",
+        ({"refuse_idn": True, "refuse_no_port": True}, ["b\u00fccher.example", "example.com",
                                                         "b\u00fccher.example:80"]),
-        ({"allow_idn": False, "min_port": 1024}, ["b\u00fccher.example:80", "example.com:80",
+        ({"refuse_idn": True, "min_port": 1024}, ["b\u00fccher.example:80", "example.com:80",
                                                   "b\u00fccher.example"]),
-        ({"allow_no_port": False, "max_port": 1023}, ["example.com", "example.com:1024", "example.com:1023"]),
-        ({"allow_idn": False, "allow_no_port": False, "min_port": 1024, "max_port": 8080},
+        ({"refuse_no_port": True, "max_port": 1023}, ["example.com", "example.com:1024", "example.com:1023"]),
+        ({"refuse_idn": True, "refuse_no_port": True, "min_port": 1024, "max_port": 8080},
          ["b\u00fccher.example", "example.com", "example.com:80", "example.com:9000", "example.com:8080",
           "b\u00fccher.example:9000"]),
     ],
@@ -2405,9 +2418,9 @@ def writing_options(w: Writer) -> None:
         "Values written under their format's options: addresses under within and excluding, and"
         " networks under the rule of zero host bits, min_prefix, max_prefix, within and excluding,"
         " each at its edges and either side, at every member of a list and between them, together"
-        " and in the order judged; host names under allow_idn; and hosts and ports under allow_idn,"
-        " allow_no_port, min_port and max_port, each bound at it and either side, and allow_idn judged"
-        " first.",
+        " and in the order judged; host names under refuse_idn; and hosts and ports under refuse_idn,"
+        " refuse_no_port, min_port and max_port, each bound at it and either side, and refuse_idn"
+        " judged first.",
     )
     for fmt, rows in ADDRESS_WRITES.items():
         for options, texts in rows:
@@ -2502,7 +2515,7 @@ def choice_length_limit(w: Writer) -> None:
         w.refuse_options(cases, f, "mailbox.standard", "mailbox", options)
     # The length is judged before the form, and the form before every other option.
     for text in ["s:/aaa#f", "s:/aaa#", "s:/a<", "a#f", "s:/aaaa#f"]:
-        options = {"min_length": 5, "max_length": 8, "schemes": ["t"], "allow_fragment": False}
+        options = {"min_length": 5, "max_length": 8, "schemes": ["t"], "refuse_fragment": True}
         w.read(cases, f, "uri-reference.first", "uri-reference", text, options)
     for text in ["{+a}{a:1}", "{+a}{a:1", "{+a}a", "{+a}{a:10}"]:
         options = {"min_length": 8, "max_length": 9, "max_level": 1}
