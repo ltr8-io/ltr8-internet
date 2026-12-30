@@ -108,6 +108,10 @@ all that its author needs.
     address with a scope, an EUI of another width, a prefix length outside 0 to the width or a port
     outside -1 to 65535, each given by parts, as each port's write refuses
     ([`differences.md`](differences.md), Of the surface);
+  - the index of a host name's and a host and port's write of a value refused under `refuse_idn`
+    or `refuse_no_port`, which no case compares: the index the read of the text the write would
+    have made gives, into that text, the cause of `HOST` at its own index, and that text and that
+    index handed to a caller's write refusal, where the port takes one;
   - the reader's own comparisons, by the contract's A reader's own tests: for each kind of answer it
     compares, a planted wrong answer of that kind in place of the port's, which the reader fails.
     The kinds are the verdict, the reason, the index, the constraint, the kind of the refusal, the
