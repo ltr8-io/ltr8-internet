@@ -112,6 +112,10 @@ all that its author needs.
     or `refuse_no_port`, which no case compares: the index the read of the text the write would
     have made gives, into that text, the cause of `HOST` at its own index, and that text and that
     index handed to a caller's write refusal, where the port takes one;
+  - the host's reason a host and port's `syntax` refusal is handed, of a read and of a write,
+    where the port takes a caller's refusal, since no case states a cause: for `HOST` the host's
+    reason under the format's own options, `refuse_idn` among them, `NAME_TOO_LONG` for
+    `HOST_TOO_LONG`, and none for every other reason;
   - the reader's own comparisons, by the contract's A reader's own tests: for each kind of answer it
     compares, a planted wrong answer of that kind in place of the port's, which the reader fails.
     The kinds are the verdict, the reason, the index, the constraint, the kind of the refusal, the

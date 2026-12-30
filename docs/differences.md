@@ -111,7 +111,7 @@ when a project uses the type:
 
 ## Of the surface
 
-Three questions are asked of some ports and not others, or are answered in shapes that differ. No
+Four questions are asked of some ports and not others, or are answered in shapes that differ. No
 case of the suite asks any of them.
 
 - **A write's refusal of a value no text spells is given in five sets of reasons.** The Java's
@@ -147,6 +147,25 @@ case of the suite asks any of them.
 - **Whether a name holds an internationalized label** is asked of the Java (`HostName.isIdn()`),
   the TypeScript (`isIdnHostName`) and the Rust (`HostName::is_internationalized`), each true where
   a label is written as an A-label or a U-label. The Python and the Go have no such entry point.
+- **What the library's own refusal makes of the host's reason a caller hands it.** On each port's
+  `main`, in no release, a host and port's `syntax` refusal is handed the host's reason
+  (`surface.md`, Hosts and ports), and a caller's refusal may hand its arguments on to the library's
+  own. The Java's `ReadRefusal.throwing()` and `WriteRefusal.throwing()` throw a
+  `NullPointerException` for a null `host`, and an `IllegalArgumentException` for an empty one with
+  `HOST` or `HOST_TOO_LONG`, a present one with any other reason, or a host's reason the text is not
+  refused for. The Python's `DEFAULT_READ_REFUSAL` and `DEFAULT_WRITE_REFUSAL` raise a `ValueError`
+  where the host's reason does not fit: a host's reason for `HOST`, `NAME_TOO_LONG` for
+  `HOST_TOO_LONG`, and `None` for every other reason, and a `TypeError` where it is neither a `str`
+  nor `None`. They make the cause of the reason handed, and do not judge it against the text, so
+  `xn--zz:80` handed `EMPTY_LABEL` answers a cause of `EMPTY_LABEL`. The TypeScript's
+  `HOST_PORT_READ_REFUSAL` and `HOST_PORT_WRITE_REFUSAL` do not read the argument, and read the text
+  again for the cause. The Go has no refusal of the library's own that a caller calls: a format
+  whose `ReadRefusal` or `WriteRefusal` is nil gives the library's errors. The Rust takes no
+  caller's refusal. A caller's refusal written with the earlier parameters, without the host's
+  reason, no longer compiles in the Java and the Go. In the TypeScript it keeps working, handed the
+  argument it leaves unread. In the Python it is taken when the format is made, since a refusal is
+  held to the names of its methods alone, and raises Python's own `TypeError` when a read or a write
+  calls it. No case states a cause.
 
 ## Ones that change no answer
 
