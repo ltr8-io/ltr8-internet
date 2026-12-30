@@ -769,13 +769,16 @@ with the refusal the read would give. A writer's reason is judged first (The wri
   for `TOO_LONG` where its Punycode would have more than 256 (The length of a text, The writer's
   reasons).
 - **`host-name`** writes `unicode`, the name in lower case with each internationalized label as
-  its U-label, whatever the spelling read, and is refused for `allow_idn` where it is false and a
-  label is internationalized, as the read of that text is.
+  its U-label, whatever the spelling read, and is refused as the read of that text is: under
+  `refuse_idn`, a name with an internationalized label, whose U-label the text holds, for
+  `INTERNATIONALIZED_LABEL`, a reason of the read.
 - **`host`** takes no option, and writes a name's `unicode` or an address's text, without
   brackets.
 - **`host-port`** writes the host's text, an IPv6 address in brackets, then `:` and the port where
-  there is one, and is refused as its read is: for `allow_idn` first, then `allow_no_port`,
-  `min_port` and `max_port`. A port bound admits a value with no port.
+  there is one, and is refused as its read is: under `refuse_idn`, a host that is a name with an
+  internationalized label, for `HOST`; then under `refuse_no_port`, a value with no port, for
+  `MISSING_PORT`, each a reason of the read; then for `min_port` and `max_port`. A port bound
+  admits a value with no port.
 - **`uri-template-expansion`** takes no option, and is refused for its two reasons (The writer's
   reasons).
 
@@ -802,12 +805,14 @@ template's `level` and `variables`, and is no value a write is given. No case of
 `written`, and none is a `value` case: a value is its text, and every text a write is given is a
 text an `input` case can state. `check.py` has no write of its own of them.
 
-The value of one refused for `schemes`, `allow_relative`, `allow_fragment` or `max_level` is written
-again as its text, the text read, within its default length. `write_cases.py` holds that it reads
-back to the value, which the options refuse for the same constraint, and that no such text breaks a
-length held by its default (the contract's A value written again past a default length). A text
-refused for `min_length` or `max_length` is written again by no rule, since a length counts the text
-(the contract's Refused, with a constraint).
+A reference refused under `refuse_relative` or `refuse_fragment` is refused for a reason of the
+read, and is read and written again by no rule (the contract's Refused, with a reason). The value of
+one refused for `schemes` or `max_level` is written again as its text, the text read, within its
+default length. `write_cases.py` holds that it reads back to the value, which the options refuse for
+the same constraint, and that no such text breaks a length held by its default (the contract's A
+value written again past a default length). A text refused for `min_length` or `max_length` is
+written again by no rule, since a length counts the text (the contract's Refused, with a
+constraint).
 
 A write the suite asks is one of a format's: of the port's parser made with the case's options, and,
 of a case that holds none, of the port's plain writes too, which take no option and write the text
@@ -984,6 +989,7 @@ from the left, then the name:
 | `PERCENT_ENCODED` | a `%` | the first |
 | `TRAILING_DOT` | the text ends in `.` | that `.` |
 | `EMPTY_LABEL` | two dots together, or a leading one | the empty label's place |
+| `INTERNATIONALIZED_LABEL` | under `refuse_idn`, a label beginning `xn--`, in any case, or holding a character beyond ASCII, a lone surrogate and a maximal subpart of an ill-formed sequence among them (A text given as octets) | the label's start |
 | `NOT_AN_A_LABEL` | a label beginning `xn--` whose rest is no Punycode, decodes to ASCII alone, or does not encode back to itself | the label's start |
 | `LABEL_CHARACTER` | in a label of ASCII, other than a letter, digit or hyphen | that character |
 | `LABEL_HYPHEN` | a label beginning or ending with a hyphen | that hyphen |
@@ -1002,6 +1008,18 @@ An A-label is `xn--` and an octet or more for each character, so no verdict turn
 check of a label takes time that grows with its length, and some with its square, and so reads 63
 characters at most. A U-label short enough to be judged and still too long as an A-label is refused
 for it in the table's place.
+
+`EMPTY_LABEL` is a label's check, and not the whole text's: an empty label is judged in its place
+among the labels, from the left, so `a_b..c` is `LABEL_CHARACTER` at 1.
+
+Under `refuse_idn` a label that is internationalized is refused for `INTERNATIONALIZED_LABEL` first
+of its checks, but for `LABEL_TOO_LONG` where its size alone tells: a label the option refuses is
+not judged by IDNA's rules, so `BÜCHER.example` is `INTERNATIONALIZED_LABEL` at 0, and not
+`CHARACTER_NOT_PERMITTED` at 1. The labels before it are judged first, and the text before them,
+and the labels after it are not: `bücher..a` is `INTERNATIONALIZED_LABEL` at 0, and not
+`EMPTY_LABEL` at 7. `ab--c.example` is `RESERVED_HYPHENS` at 2, since a label is internationalized
+by a leading `xn--` alone where it is ASCII, and not by `--` in its third and fourth places.
+Only a parser with `refuse_idn` gives it, and `host` never does.
 
 A U-label's own checks are made in this order: `NOT_NFC`, `RESERVED_HYPHENS`, `LABEL_HYPHEN`, and
 then as listed from `LEADING_COMBINING_MARK`. Within an A-label, the U-label's refusal is reported
@@ -1045,7 +1063,9 @@ refused first, wherever it is. Then the delimiters are found (the fragment at th
 query at the first `?` before it, the scheme as the leading `ALPHA *( ALPHA / DIGIT / "+" / "-" /
 "." )` ending in `:` before either, the authority after a leading `//` to the next `/`, `?` or
 `#`), and each component judged over its span from the left, in this order: userinfo, host, port,
-path, query, fragment.
+path, query, fragment. Under `refuse_relative` a reference with no scheme is refused once the
+delimiters are found, before every component; under `refuse_fragment` one with a fragment is
+refused in the fragment's place, after the query and before the fragment's characters.
 
 | Reason | What is wrong | `index` |
 |---|---|---|
@@ -1060,11 +1080,26 @@ path, query, fragment.
 | `IP_FUTURE` | an IP literal beginning `v` or `V` that is no `IPvFuture` | the literal's first character |
 | `PORT` | a port holding other than digits | the first that is not one |
 | `COLON_IN_FIRST_SEGMENT` | no scheme or authority, and a `:` in the first path segment (section 4.2) | the `:` |
+| `MISSING_SCHEME` | under `refuse_relative`, no scheme | 0 |
+| `FRAGMENT` | under `refuse_fragment`, a fragment, an empty one among them | the first `#` |
 
 Of two faults in one reference the first the read finds is the refusal. The IP literal's own
 content, `IPV6_ADDRESS` or `IP_FUTURE`, is judged before what follows its `]`, so `//[v.ab]x` is
 `IP_FUTURE` and not `AFTER_IP_LITERAL`. `COLON_IN_FIRST_SEGMENT` is judged before the characters of
 the path: `a b:c` is `COLON_IN_FIRST_SEGMENT` at 3, and not `CHARACTER` at 1.
+
+`MISSING_SCHEME` is at 0 for every reference with no scheme: the fault is an absence, and the
+family's rule puts a refusal at the start where its exact position is not specific
+(ltr8-io-standards `docs/project-model.md`, Where a refusal points). So `a`, `//example.com/`, `#f`,
+the empty text and `ht tp://x` are each `MISSING_SCHEME` at 0, and under the option the last is not
+`COLON_IN_FIRST_SEGMENT` at 5, which a reference with no scheme alone can give. Under the URI
+grammar `NON_ASCII` is judged before it. `FRAGMENT` is met after every fault before the `#`, and
+before every other fault after it. Under the URI grammar `NON_ASCII` comes before it wherever it
+stands, as it comes before every other reason: `s:#é` under `refuse_fragment` is `NON_ASCII` at 3 as
+a `uri-reference`, and `FRAGMENT` at 2 as an `iri-reference`. Under the IRI grammar the octets of
+`s:a#` and then `BF`, under `refuse_fragment`, are `FRAGMENT` at 3, and not `NOT_UCSCHAR` at 4. Each
+comes before every constraint but a length, so a text with a fragment that `schemes` refuses is
+`FRAGMENT` under `refuse_fragment`.
 
 **`punycode`**, its length first (The length of a text), then read from the left: the basic code
 points, then each integer's digits.
@@ -1105,8 +1140,9 @@ and a `,` or the expression's end.
 | `VARIABLE_NAME` | an empty name; where a name is read, or after it, a character other than a `varchar`, `.`, `:`, `*` or `,`, every character beyond ASCII among them; a `.` first in a name, after another `.`, or last | that character, the one ending an empty name, or the `.` |
 | `MODIFIER` | after `:`, other than a digit 1 to 9; after `*`, or `:` and at most four digits, other than `,` or the expression's end | that character |
 
-**`host-port`**, judged in this order: the delimiters, the host, the port's characters, the port's
-value.
+**`host-port`**, judged in this order: the delimiters, the host, under `refuse_no_port` a port's
+absence, the port's characters, the port's value. Under `refuse_idn` the host is read as a name
+under it, and its `INTERNATIONALIZED_LABEL` is `HOST` at the label's start.
 
 | Reason | What is wrong | `index` |
 |---|---|---|
@@ -1115,6 +1151,7 @@ value.
 | `UNBRACKETED_IPV6` | a text not beginning `[` holding a second `:` | the second `:` |
 | `HOST` | a host `host` refuses, an empty one among them, but for its length | the host's own refusal's index, counted from the text's start |
 | `HOST_TOO_LONG` | a host name of more than 253 octets as A-labels, which `host` refuses as `NAME_TOO_LONG` | absent |
+| `MISSING_PORT` | under `refuse_no_port`, no `:` after the host, or nothing after the `:` | the text's length |
 | `PORT` | a port holding other than an ASCII digit | the first |
 | `PORT_RANGE` | a port of digits above 65535 | its first digit |
 
@@ -1128,33 +1165,38 @@ value.
 | | `max_prefix` | integer | a prefix length at most this | `max_prefix` |
 | | `within` | networks' texts | a subnet of one of them | `within` |
 | | `excluding` | networks' texts | a network overlapping none of them | `excluding` |
-| `host-name` | `allow_idn` | boolean | where false, a name of no A-label or U-label | `allow_idn` |
+| `host-name` | `refuse_idn` | boolean | where true, a name of no A-label or U-label | none |
 | `mailbox` | `min_length`, `max_length` | integers | with `allow_dot_atom_domain`, a text of that length | each its own |
 | | `allow_dot_atom_domain` | boolean | where true, a domain of any `dot-atom-text`, and neither side's own limit | none |
 | | `allow_internationalized` | boolean | where true, RFC 6531's mailbox: `atext` also any character beyond ASCII but a surrogate (RFC 6532's `UTF8-non-ascii`), and U-labels in a host-name domain | none |
 | `uri-reference`, `iri-reference` | `min_length`, `max_length` | integers | a text of that length | each its own |
-| | `allow_relative` | boolean | where false, a reference with a scheme | `allow_relative` |
+| | `refuse_relative` | boolean | where true, a reference with a scheme | none |
 | | `schemes` | strings | a reference whose scheme is one of them, compared with ASCII letters folded | `schemes` |
-| | `allow_fragment` | boolean | where false, a reference with no fragment | `allow_fragment` |
+| | `refuse_fragment` | boolean | where true, a reference with no fragment | none |
 | `uri-template` | `min_length`, `max_length` | integers | a text of that length | each its own |
 | | `max_level` | integer | a template of that level or below | `max_level` |
-| `host-port` | `allow_idn` | boolean | where false, a host that is no name holding an A-label or U-label | `allow_idn` |
-| | `allow_no_port` | boolean | where false, a text with a port, not empty | `allow_no_port` |
+| `host-port` | `refuse_idn` | boolean | where true, a host that is no name holding an A-label or U-label | none |
+| | `refuse_no_port` | boolean | where true, a text with a port, not empty | none |
 | | `min_port` | integer | no port, or a port at least this | `min_port` |
 | | `max_port` | integer | no port, or a port at most this | `max_port` |
 
-An option a case does not name is unset: an unset list admits everything, `allow_idn`,
-`allow_relative`, `allow_fragment` and `allow_no_port` are true, every other boolean is false,
+An option a case does not name is unset: an unset list admits everything, every boolean is false,
 `max_level` is 4, `max_length` is its format's default, and an unset port bound admits every port. A
 list is the set it holds: an empty `within` or `schemes` admits nothing, so no parser is made with
 it, and an empty `excluding` excludes nothing, the parser made as written. A network's text in an
 option is as `cidr4` or `cidr6` reads it, host bits and all: one holding a `:` is IPv6's, as `cidr6`
 reads it, even where it holds an `IPv4address` too, and one holding none IPv4's. The checker holds
-every network an option names to be one, so that no case
-refuses its options for a text that is no network. A length is judged first, before the text is read
-(The length of a text). Every other option judges a value once the text is of the format: a text not
-of it is refused for that next. Where a value breaks more than one, the constraint named is the
-first in the table's order for its format.
+every network an option names to be one, so that no case refuses its options for a text that is no
+network. A length is judged first, before the text is read (The length of a text). Every other
+option but the four that refuse, below, judges a value once the text is of the format: a text not of
+it is refused for that next. Where a value breaks more than one, the constraint named is the first
+in the table's order for its format.
+
+`refuse_idn`, `refuse_relative`, `refuse_fragment` and `refuse_no_port` narrow what the grammar
+reads, and break no constraint: a text one refuses is refused for a reason, at an index, in its
+place in the format's order (The reasons). `host-name` has no constraint. A text of a format with a
+length is held to the length first, then read under these, then held to the format's other options.
+A case that sets one sets it `true` to narrow the read, or `false`, the reading left unset.
 
 `cidr4` and `cidr6` take no option and judge no host bits. `cidr4-network` and `cidr6-network`
 read a text as they do, then hold the network to a rule no option sets, before any option: its
@@ -1192,8 +1234,8 @@ Options are the library's own surface, which no RFC speaks of; their answers are
 
 | Capability | Cases | A port lacks it where |
 |---|---:|---|
-| `lone_surrogates` | 121 | its string cannot hold a lone surrogate, or is octets |
-| `octets` | 1,541 | it has no read that takes octets |
+| `lone_surrogates` | 123 | its string cannot hold a lone surrogate, or is octets |
+| `octets` | 1,543 | it has no read that takes octets |
 | `NOT_UNICODE` | 5 | its string cannot hold a lone surrogate for the expansion to refuse, or is octets |
 | `TOO_LONG` | 9 | its value cannot hold a text the writer refuses for it |
 | `CODE_POINT` | 4 | its string cannot hold a lone surrogate, or is octets |
@@ -1263,7 +1305,7 @@ Java's reads of Punycode answer only whether, so it has no kind to give this lim
 | [`choice-eui-colon`](choice-eui-colon.json) | 12 | EUIs separated by `:`, and mixed separators | the library's choice; RFC 9542 section 1.1 writes `-` |
 | [`choice-host`](choice-host.json) | 12 | A bare IPv6 address as a host, and zone identifiers refused | the library's choice and the owner's ruling, beside RFC 3986 section 3.2.2 and RFC 6874 |
 | [`choice-host-port`](choice-host-port.json) | 19 | An empty host, IPvFuture literals, zone identifiers, and ports above 65535, refused | the owner's ruling, beside RFC 3986 sections 3.2.2 and 3.2.3, RFC 6874 and RFC 6335 section 6 |
-| [`choice-host-name`](choice-host-name.json) | 56 | Names a lookup might map or trim: UTS #46 mappings, trailing dots, percent-encoding, a last label beginning with a digit, and `allow_idn` | the library's choice: IDNA2008 without UTS #46; its reading of RFC 1123 section 2.1 for the last label |
+| [`choice-host-name`](choice-host-name.json) | 113 | Names a lookup might map or trim: UTS #46 mappings, trailing dots, percent-encoding, a last label beginning with a digit, an empty label after an earlier label's fault, and `refuse_idn`, at its edges: a later label, an A-label in any case, `--` that is no A-label, a lone surrogate, a label's size and its own faults, and the faults of the text, of an earlier label, of a later empty label and of the name | the library's choice: IDNA2008 without UTS #46; its reading of RFC 1123 section 2.1 for the last label |
 | [`choice-ipv6-mixed`](choice-ipv6-mixed.json) | 10 | Addresses with an IPv4 address in their last 32 bits outside `::ffff:0:0/96`, written in hexadecimal | the library's choice, against RFC 5952 section 5's recommendation |
 | [`choice-length-limit`](choice-length-limit.json) | 331 | References, URI Templates and mailboxes of any dot-atom domain at the length limit and past it, by default, set lower, set higher and to its upper bound, and below and at a least length, of the format and not, in ASCII and beyond it, and octets that are no UTF-8, of a reference and a mailbox; lengths that admit nothing; each refusal for a length with its `count` | this README, The length of a text |
 | [`choice-mailbox`](choice-mailbox.json) | 60 | Quoted local parts, comments, obsolete forms and address literals, refused in every mode | the owner's ruling, beside RFC 5321 section 4.1.2, RFC 5322 sections 3.4.1 and 4.4, RFC 6531 section 3.3 |
@@ -1274,9 +1316,9 @@ Java's reads of Punycode answer only whether, so it has no kind to give this lim
 | [`eui-written`](eui-written.json) | 14 | EUIs written from their octets, an octet of a zero high digit among them, and lower case read and written in upper | RFC 9542 section 1.1 |
 | [`host`](host.json) | 117 | Each form of a host and its refusals, and a name of each leading octet of UTF-8 | RFC 3987 section 2.2's `ihost`; this README |
 | [`host-patterns`](host-patterns.json) | 521 | Texts that a host's own functions take and the grammar does not, or refuse and it does not: digits and letters of other scripts, a sign or an underscore in a number, `inet_aton`'s forms, a line's end, letters that fold to ASCII's, lone surrogates in a host, an IPv4-mapped address inside a network, and more than 30 marks on a letter | as each case's format; UAX #15 for the marks; this README, The options |
-| [`octets`](octets.json) | 1,493 | Octets that are no UTF-8, in each format but `punycode` and `uri-template`: each maximal subpart of an ill-formed sequence refused where a lone surrogate would be, the index counting octets, in each place of a text and at its end, beside whole characters and other faults, in labels about the greatest they may be, and each leading octet of UTF-8 before the octets just outside those that may follow it | RFC 3629 section 4 for what is a character; this README, The formats |
+| [`octets`](octets.json) | 1,495 | Octets that are no UTF-8, in each format but `punycode` and `uri-template`: each maximal subpart of an ill-formed sequence refused where a lone surrogate would be, the index counting octets, in each place of a text and at its end, beside whole characters and other faults, in labels about the greatest they may be, and each leading octet of UTF-8 before the octets just outside those that may follow it | RFC 3629 section 4 for what is a character; this README, The formats |
 | [`host-port`](host-port.json) | 188 | Each form of a host with a port, an empty one and none, leading zeros, a name's length, each fault, the delimiters first, and a name of each leading octet of UTF-8 | RFC 3986 sections 3.2.2 and 3.2.3; this README |
-| [`host-port-options`](host-port-options.json) | 186 | `allow_idn`, `allow_no_port`, `min_port` and `max_port`, alone and together, and refused | this README |
+| [`host-port-options`](host-port-options.json) | 286 | `refuse_idn`, `refuse_no_port`, `min_port` and `max_port`, alone and together, and refused; the first two at their edges: a later label, the delimiters before the host, the host before a port's absence and its absence before its characters and value, IP literals, IPv4 addresses and `host:` | this README |
 | [`host-name-idna`](host-name-idna.json) | 540 | U-labels and A-labels, each check of RFC 5891 section 5.4 and the order of them, RFC 5892's properties and contexts, the Bidi rule, a label's length, and each leading octet of UTF-8 | RFC 5891, RFC 5892, RFC 5893, RFC 3492 |
 | [`host-name-ldh`](host-name-ldh.json) | 160 | Names of ASCII labels: every character, a label's and a name's length | RFC 1123 section 2.1, RFC 1035 section 2.3.4 |
 | [`ipv4`](ipv4.json) | 208 | Each dec-octet's bounds and leading zeros in each place, octet counts, characters | RFC 3986 section 3.2.2 |
@@ -1287,7 +1329,7 @@ Java's reads of Punycode answer only whether, so it has no kind to give this lim
 | [`mailbox-options`](mailbox-options.json) | 304 | `allow_dot_atom_domain` and `allow_internationalized`, alone and together, and a mailbox of each leading octet of UTF-8 | RFC 5322 section 3.4.1; RFC 6531 section 3.3 and RFC 6532 section 3.1, by the owner's ruling |
 | [`module-tables`](module-tables.json) | 53 | Texts first stated by one port's own tests, kept as cases; no port is the reference, and each answer is derived here as every other case's | as each case's format |
 | [`punycode`](punycode.json) | 199 | RFC 3492's samples read and written, the delimiter, digits and integers in each place, code points out of range, the overflow of section 6.4, lengths of 256 code points, 257 and thousands on each side, a text of each leading octet of UTF-8, a lone surrogate refused written, and two texts that hold the damp to 700 | RFC 3492 sections 5, 6 and 7.1; The choices |
-| [`reference-options`](reference-options.json) | 163 | `schemes`, `allow_relative`, `allow_fragment`, alone, together and empty | this README |
+| [`reference-options`](reference-options.json) | 395 | `schemes`, `refuse_relative`, `refuse_fragment`, alone, together and empty; the two at their edges: a scheme's place that is none, `#` and `?` in each place, two `#`, `NON_ASCII` first, before the `#` and after it, and a fault before and after each place they refuse | this README |
 | [`reference-structure`](reference-structure.json) | 216 | References of every shape and each fault of structure | RFC 3986 sections 3 and 4 |
 | [`rfc3492`](rfc3492.json) | 44 | RFC 3492's sample strings as A-labels and U-labels | RFC 3492 section 7.1; IDNA2008 |
 | [`rfc3986`](rfc3986.json) | 140 | RFC 3986's own references, read under each grammar | RFC 3986 sections 1.1.2, 3 and 5.4 |
@@ -1299,8 +1341,8 @@ Java's reads of Punycode answer only whether, so it has no kind to give this lim
 | [`uri-template-expansion`](uri-template-expansion.json) | 428 | Each operator over each kind of value, exploded and not, prefixes, percent-encoding, undefined variables, a lone surrogate either side of a prefix's cut, each leading octet of UTF-8, and refusals | RFC 6570 sections 2.3, 2.4 and 3.2; The choices |
 | [`uri-template-options`](uri-template-options.json) | 92 | `max_level` at each level, after the grammar, and refused | RFC 6570 section 1.2; this README |
 | [`uritemplate-test`](uritemplate-test.json) | 145 | uritemplate-test's extended and negative cases, converted | uritemplate-test, below; RFC 6570; The choices |
-| [`writing-options`](writing-options.json) | 392 | Addresses written under `within` and `excluding`, and networks under the rule `zero_host_bits`, `min_prefix`, `max_prefix`, `within` and `excluding`: at each network's edges and either side, at every member of a list, between them and out of order, a network named twice or with host bits, together and in the order judged; host names under `allow_idn`; hosts and ports under `allow_idn`, `allow_no_port`, `min_port` and `max_port`, each bound at it and either side, every host kind, and `allow_idn` judged before each other option | this README, A write and The options |
-| Total | 9,102 | | |
+| [`writing-options`](writing-options.json) | 392 | Addresses written under `within` and `excluding`, and networks under the rule `zero_host_bits`, `min_prefix`, `max_prefix`, `within` and `excluding`: at each network's edges and either side, at every member of a list, between them and out of order, a network named twice or with host bits, together and in the order judged; host names under `refuse_idn`; hosts and ports under `refuse_idn`, `refuse_no_port`, `min_port` and `max_port`, each bound at it and either side, every host kind, and `refuse_idn` judged before each other option | this README, A write and The options |
+| Total | 9,493 | | |
 
 Every verdict and every value in the suite is computed twice, by `../tools/write_cases.py`'s
 scans, written from this README, and by an independent reading that shares no code with them:

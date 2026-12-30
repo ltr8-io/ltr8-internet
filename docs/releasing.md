@@ -45,7 +45,8 @@ here.
 2. The suite passes between the commits to be released.
 3. Every difference is an entry of [`differences.md`](differences.md).
 4. [`surface.md`](surface.md) has the names the version fixes. Before a port's first version its
-   names are free; after it, a rename is a major version.
+   names are free; after it, a released name is renamed only where the ruling quoted in
+   ltr8-io/ltr8-internet#80 says so, in the next minor version agreed in every port.
 
 ## The release
 

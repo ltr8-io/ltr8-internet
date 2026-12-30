@@ -248,9 +248,17 @@ def too_long_unread(label: list[int]) -> bool:
     return len(label) > (63 if all(c < 0x80 for c in label) else 59)
 
 
-def scan_host_name(t: list[int]):
+def is_internationalized(label: list[int]) -> bool:
+    """Whether a label, folded, begins ``xn--``, as ``NOT_AN_A_LABEL`` reads one, or holds a
+    character beyond ASCII: a label ``refuse_idn`` refuses."""
+    return any(c >= 0x80 for c in label) or label[:4] == [ord(c) for c in "xn--"]
+
+
+def scan_host_name(t: list[int], refuse_idn: bool = False):
     """``("accepted", {"ascii": .., "unicode": ..})`` or ``("refused", reason, index)``, the
-    index None for NAME_TOO_LONG."""
+    index None for NAME_TOO_LONG. Under ``refuse_idn`` a label that is internationalized is
+    refused for ``INTERNATIONALIZED_LABEL`` at its start, first of its checks after
+    ``LABEL_TOO_LONG`` where its size alone tells."""
     if not t:
         return ("refused", "EMPTY", 0)
     if ord("%") in t:
@@ -268,6 +276,8 @@ def scan_host_name(t: list[int]):
         label = fold(written)
         if too_long_unread(label):
             return ("refused", "LABEL_TOO_LONG", start)
+        if refuse_idn and is_internationalized(label):
+            return ("refused", "INTERNATIONALIZED_LABEL", start)
         if all(c < 0x80 for c in label):
             text = "".join(map(chr, label))
             if text.startswith("xn--"):
@@ -317,9 +327,10 @@ def is_dotted_digits(t: list[int]) -> bool:
     return bool(t) and all(c == ord(".") or 48 <= c <= 57 for c in t)
 
 
-def scan_host(t: list[int]):
+def scan_host(t: list[int], refuse_idn: bool = False):
     """A host: an IPv6 address, bracketed or not, where the text begins ``[`` or holds ``:``; an
-    IPv4 address; a refusal of dotted digits as one; and a host name."""
+    IPv4 address; a refusal of dotted digits as one; and a host name, read under ``refuse_idn``
+    where a host and port's option sets it."""
     if (t and t[0] == ord("[")) or ord(":") in t:
         if ord("%") in t:
             return ("refused", "ZONE_IDENTIFIER", t.index(ord("%")))
@@ -343,7 +354,7 @@ def scan_host(t: list[int]):
         return ("accepted", {"kind": "ipv4", "octets": v4[1].hex()})
     if is_dotted_digits(t):
         return ("refused", "NOT_IPV4", v4[2])
-    name = scan_host_name(t)
+    name = scan_host_name(t, refuse_idn)
     if name[0] == "refused":
         return name
     return ("accepted", {"kind": "name", **name[1]})
@@ -358,11 +369,14 @@ def written_host(value: dict) -> str:
 # The independent reading
 
 
-def independent_host_name(t: list[int]) -> dict | None:
+def independent_host_name(t: list[int], refuse_idn: bool = False) -> dict | None:
     """The name's two forms, by RFC 1123's LDH syntax and Python's Punycode codec, given the U-label
-    verdict of the scan: None where a label is no LDH label, A-label or U-label."""
+    verdict of the scan: None where a label is no LDH label, A-label or U-label, and under
+    ``refuse_idn`` where a label, in lower case, begins ``xn--`` or is not of ASCII alone."""
     text = "".join(map(chr, t))
     if not text or text.endswith(".") or len(text.encode("utf-8", "surrogatepass")) > 1000:
+        return None
+    if refuse_idn and any(not x.isascii() or x.lower().startswith("xn--") for x in text.split(".")):
         return None
     ascii_labels, unicode_labels = [], []
     for label in text.split("."):
@@ -408,7 +422,7 @@ def independent_host_name(t: list[int]) -> dict | None:
     return {"ascii": ascii_name, "unicode": ".".join(unicode_labels)}
 
 
-def independent_host(t: list[int]) -> dict | None:
+def independent_host(t: list[int], refuse_idn: bool = False) -> dict | None:
     text = "".join(map(chr, t))
     inner = text[1:-1] if text.startswith("[") and text.endswith("]") else text
     if text.startswith("[") or ":" in text:
@@ -419,5 +433,5 @@ def independent_host(t: list[int]) -> dict | None:
         return {"kind": "ipv4", "octets": octets.hex()}
     if re.fullmatch(r"[0-9.]+", text):
         return None
-    name = independent_host_name(t)
+    name = independent_host_name(t, refuse_idn)
     return None if name is None else {"kind": "name", **name}
