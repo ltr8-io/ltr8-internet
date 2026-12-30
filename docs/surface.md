@@ -248,12 +248,12 @@ Of the surface). The Java's Punycode is written by `Idna.encodePunycode`, which 
 `Optional` past the limit and of a text holding a lone surrogate, and gives no reason (Punycode and
 IDNA2008 over one label, above).
 
-The TypeScript's formats refuse as the read of the text refuses. Its value is its canonical text, which holds no scope, so it has no `SCOPED_ADDRESS`: it refuses at
-`unwritable`, with a reason of `InternetTextError`, an EUI of another width than the format's,
-`EUI_WIDTH`; a prefix length given by parts that is no integer of 0 to the family's width,
-`PREFIX_LENGTH`; and a port given by parts that is no integer of 0 to 65535 nor `undefined`,
-`PORT`. Its `encodePunycode` on its `main` answers `undefined` past the limit and of a text holding
-a lone surrogate, and gives no reason.
+The TypeScript's formats refuse as the read of the text refuses. Its value is its canonical text,
+which holds no scope, so it has no `SCOPED_ADDRESS`: it refuses at `unwritable`, with a reason of
+`InternetTextError`, an EUI of another width than the format's, `EUI_WIDTH`; a prefix length given
+by parts that is no integer of 0 to the family's width, `PREFIX_LENGTH`; and a port given by parts
+that is no integer of 0 to 65535 nor `undefined`, `PORT`. Its `encodePunycode` on its `main` answers
+`undefined` past the limit and of a text holding a lone surrogate, and gives no reason.
 
 The Python's formats write a value, the parts of an address, a network and an EUI, and a text as
 given, and refuse as the read of the text refuses. Its write of a host name answers the name's
@@ -295,8 +295,8 @@ level among them: -1 in the Java and the Go, `None` in the Python, and absent in
 Rust's refusal of a length is a variant of its own, `Length`, which no other constraint gives. Every
 port's `main` gives beside it the text's length in code points as `count`, absent where `bound` is:
 `count()`, -1, in the Java, `count`, absent, in the TypeScript, `count`, `None`, in the Python,
-`Count`, -1, in the Go, and `count` of `Length` in the Rust. An address, a network, a host name and a host and
-port have no length option, and their errors carry no `bound`.
+`Count`, -1, in the Go, and `count` of `Length` in the Rust. An address, a network, a host name and
+a host and port have no length option, and their errors carry no `bound`.
 
 ## The caller's own functions
 
@@ -531,9 +531,9 @@ with who answers it in each language. **The library** is ltr8-unicode-identifier
   nil beside the error. `Parse`, `TryParse`, `ParseString`, `TryParseString`, `Valid`, `Append`,
   `AppendString`, `Writable` and `WritableString` are the methods of every format, and each option
   has an accessor. A `Value` has no text form: `MarshalText` answers `ErrNoText`, so that
-  `encoding/json` does not write one as `{}`. The zero `HostName`, `Host`, `HostPort` and `Mailbox` are no value
-  (`IsZero`, and `ErrZero` from `MarshalText`); the zero `IRI` and `URITemplate` are the empty
-  reference and the empty template.
+  `encoding/json` does not write one as `{}`. The zero `HostName`, `Host`, `HostPort` and `Mailbox`
+  are no value: `MarshalText` answers `ErrZero`, and `IsZero` of a `HostName` and a `Host` says so.
+  The zero `IRI` and `URITemplate` are the empty reference and the empty template.
 - A `*HostPortSyntaxError` of reason `HOST` unwraps to a `*HostSyntaxError`, and one of
   `HOST_TOO_LONG` to a `*HostSyntaxError` of `NAME_TOO_LONG`. No other error wraps one.
 - `UnmarshalText` of a reference or a template reads to the default length, and judges the length
@@ -566,8 +566,8 @@ with who answers it in each language. **The library** is ltr8-unicode-identifier
 - The options of an IPv4 format take an `Ipv4Network`, so a network of the other family is not
   written, and the port declares that it lacks `other_family_network`.
 - A prefix length is a `u8`, a port a `u16`, a template's level a `u8` and a length a `u64`, each
-  unset where the builder is not given it. The contract's section The options says what the reader does with the cases that
-  state a number none of them holds.
+  unset where the builder is not given it. The contract's section The options says what the reader
+  does with the cases that state a number none of them holds.
 - `std::net` needs no `std`: both addresses are in `core::net` from Rust 1.77. The crate needs
   `alloc` alone.
 - `u16::from_str` takes `+80`, so no port or prefix length is read by it.
