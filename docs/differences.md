@@ -13,15 +13,24 @@ The capabilities each port declares it lacks, which its reader of the conformanc
 | --- | --- |
 | Java | none |
 | TypeScript | `octets`: every read takes a `string`, and none takes octets |
-| Python | none: every read but a URI Template's takes a `str` or its UTF-8 as octets, so the 1,541 cases of `octets` are run, and no case is skipped |
-| Rust | `lone_surrogates`, `NOT_UNICODE`, `CODE_POINT` and `other_family_network`: a `str` holds no lone surrogate, which the 5 cases of `NOT_UNICODE` and the 4 of `CODE_POINT` fall within, and an `Ipv4Network` option cannot hold a network of the other family, so 146 cases are skipped, 121 and 25 |
-| Go | `lone_surrogates`, `NOT_UNICODE` and `CODE_POINT`: a `string` holds any octets and a JSON lone surrogate cannot reach one, so 121 cases are skipped, the 5 of `NOT_UNICODE` and the 4 of `CODE_POINT` within them. It runs the 1,541 of `octets`, the 25 of `other_family_network` (a `netip.Prefix` holds a network of either family) and the 20 of `PREFIX_OF_COMPOSITE` |
+| Python | none: every read but a URI Template's takes a `str` or its UTF-8 as octets, so the 1,543 cases of `octets` are run, and no case is skipped |
+| Rust | `lone_surrogates`, `NOT_UNICODE`, `CODE_POINT` and `other_family_network`: a `str` holds no lone surrogate, which the 5 cases of `NOT_UNICODE` and the 4 of `CODE_POINT` fall within, and an `Ipv4Network` option cannot hold a network of the other family, so 148 cases are skipped, 123 and 25 |
+| Go | `lone_surrogates`, `NOT_UNICODE` and `CODE_POINT`: a `string` holds any octets and a JSON lone surrogate cannot reach one, so 123 cases are skipped, the 5 of `NOT_UNICODE` and the 4 of `CODE_POINT` within them. It runs the 1,543 of `octets`, the 25 of `other_family_network` (a `netip.Prefix` holds a network of either family) and the 20 of `PREFIX_OF_COMPOSITE` |
 
-Every port's reader, on its `main`, not released, reads version 3 of the case format, at `407e720`,
-a commit of this hub's `main`, of 9,102 cases. That commit is before the suite's `refuse_idn`,
-`refuse_no_port`, `refuse_relative` and `refuse_fragment` (ltr8-io/ltr8-internet#80): every port's
-`main` holds the four as `allow_idn`, `allow_no_port`, `allow_relative` and `allow_fragment`, each
-true where unset and each a constraint, and no port reads the suite's cases of them. No port
+Every port's reader, on its `main`, not released, reads version 3 of the case format, at `fca64b7`,
+a commit of this hub's `main`, of 9,493 cases. That commit states the suite's `refuse_idn`,
+`refuse_no_port`, `refuse_relative` and `refuse_fragment` (ltr8-io/ltr8-internet#80), and every
+port's `main` holds the four and reads their cases. Each port's own count of the suite:
+
+| Port | At `fca64b7` |
+| --- | --- |
+| Java | 9,493 run, none skipped |
+| TypeScript | 7,950 run, the 1,543 of `octets` skipped |
+| Python | 9,493 run, none skipped |
+| Go | 9,370 run, the 123 of `lone_surrogates` skipped, the 5 of `NOT_UNICODE` and the 4 of `CODE_POINT` within them |
+| Rust | 9,345 run, of which 8,097 pass and 1,248 are asked nothing by a stated cause, and 148 skipped: the 123 of `lone_surrogates` and the 25 of `other_family_network` |
+
+No port
 declares `write_options` or `count`: each writes under options through its formats, and each one's
 length refusals carry the count. The TypeScript's reader asks the writer's reason of each refused
 write of Punycode of `punycodeWriteRefusal`, a function of `src/punycode.ts` that the package does
@@ -172,8 +181,17 @@ case of the suite asks any of them.
   `NAME_TOO_LONG` as the cause.
 - **An expansion's refusal has no `variable`** in any port: it has the reason and the index of the
   variable's name in the template.
+- **The index of a value's refused write under `refuse_idn` or `refuse_no_port`.** A host name's
+  and a host and port's write of a value refused under either option is given an index in some
+  ports and none in others. The Java and the TypeScript hand the write refusal the text the write
+  would have made, a host name's as its U-labels, and the index into it. The Go gives -1, the
+  Python `None`, and the Rust no index. The Rust's `HostPortFormat::write_parts` names the index of
+  `refuse_idn` within the name it is given, and none for `refuse_no_port`. A reference's write is of
+  its text in every port, and keeps the read's index, so `s:a#f` under `refuse_fragment` is
+  `FRAGMENT` at 3. The contract allows either, and no case compares the index of a write's refusal
+  (`conformance/cases/README.md`, A write).
 - **A refusal's index counts bytes in the Go**, an `int` that is -1 where a reason names no
-  position, in every error. The `*...ParseError` types hold `Reason` and `Index`, and a refusal by
+  position, in every error. The `*...SyntaxError` types hold `Reason` and `Index`, and a refusal by
   an option, `*...ConstraintError`, holds a `Constraint` and no index. The cases count code points,
   which the Go's reader converts.
 - **The index of an expansion's refusal does not count bytes in the Java, the TypeScript and the
@@ -187,8 +205,8 @@ case of the suite asks any of them.
 - **A Go `netip.Prefix` and `netip.Addr` hold either family**, so a format of IPv4 may be given an
   option of IPv6: it is refused as an option that admits nothing, the 25 cases of
   `other_family_network`.
-- **A host and port's refusal wraps the host's in the Go.** A `*HostPortParseError` of `HOST`
-  unwraps to a `*HostParseError`, and one of `HOST_TOO_LONG` to a `*HostParseError` of
+- **A host and port's refusal wraps the host's in the Go.** A `*HostPortSyntaxError` of `HOST`
+  unwraps to a `*HostSyntaxError`, and one of `HOST_TOO_LONG` to a `*HostSyntaxError` of
   `NAME_TOO_LONG`, as the Java and the TypeScript attach it as the cause. The Rust holds it as data.
 - **A refusal's index counts bytes in the Rust.** It is an `Option<usize>` in the errors of host
   names, hosts, hosts and ports, mailboxes and Punycode, where a reason may name no position, and a
