@@ -18,12 +18,15 @@ The capabilities each port declares it lacks, which its reader of the conformanc
 | Go | `lone_surrogates`, `NOT_UNICODE` and `CODE_POINT`: a `string` holds any octets and a JSON lone surrogate cannot reach one, so 121 cases are skipped, the 5 of `NOT_UNICODE` and the 4 of `CODE_POINT` within them. It runs the 1,541 of `octets`, the 25 of `other_family_network` (a `netip.Prefix` holds a network of either family) and the 20 of `PREFIX_OF_COMPOSITE` |
 
 Every port's reader, on its `main`, not released, reads version 3 of the case format, at `407e720`,
-a commit of this hub's `main`, of 9,102 cases. No port declares `write_options` or `count`: each
-writes under options through its formats, and each one's length refusals carry the count. The
-TypeScript's reader asks the writer's reason of each refused write of Punycode of
-`punycodeWriteRefusal`, a function of `src/punycode.ts` that the package does not export, so it
-declares no `write_reasons`; a caller of the package's `encodePunycode` is answered `undefined`, and
-no reason.
+a commit of this hub's `main`, of 9,102 cases. That commit is before the suite's `refuse_idn`,
+`refuse_no_port`, `refuse_relative` and `refuse_fragment` (ltr8-io/ltr8-internet#80): every port's
+`main` holds the four as `allow_idn`, `allow_no_port`, `allow_relative` and `allow_fragment`, each
+true where unset and each a constraint, and no port reads the suite's cases of them. No port
+declares `write_options` or `count`: each writes under options through its formats, and each one's
+length refusals carry the count. The TypeScript's reader asks the writer's reason of each refused
+write of Punycode of `punycodeWriteRefusal`, a function of `src/punycode.ts` that the package does
+not export, so it declares no `write_reasons`; a caller of the package's `encodePunycode` is
+answered `undefined`, and no reason.
 
 - The Java's `IriConstraintException`, `MailboxConstraintException` and
   `UriTemplateConstraintException` have `bound()` and `count()`, and its `ReadRefusal`'s `length` is

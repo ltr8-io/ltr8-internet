@@ -10,7 +10,11 @@ The names are those of each port at `main`. Every port has released 1.0.0, so a 
 that a port released is a major version. Every port's `main` has replaced its parsers with formats,
 in no release yet, and each column names the formats. The README of the Java, the Python and the
 Go, What the formats replace, and of the TypeScript and the Rust, From 1.0, list what each replaces.
-Where the ports differ in a
+The suite states four options that narrow a read by the names `refuse_idn`, `refuse_no_port`,
+`refuse_relative` and `refuse_fragment`, each false where unset and refusing as syntax, with a
+reason and an index (ltr8-io/ltr8-internet#80). Every port's `main` pins `407e720`, a commit of the
+suite before them, and holds the four as below: `allow_idn`, `allow_no_port`, `allow_relative` and
+`allow_fragment`, each true where unset, and each a constraint. Where the ports differ in a
 question's answer or its shape, beside its name, [`differences.md`](differences.md) says so. The
 types each port takes from its host, and why, are below, under The types each port takes. The entry
 points of a format are the questions the case format names: a raising read, a read that answers
