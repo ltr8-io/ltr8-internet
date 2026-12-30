@@ -102,5 +102,14 @@
 {"id": "choice-host-name.options-edges.45", "format": "host-name", "options": {"refuse_idn": true}, "input": "a-xn--b.c", "accepted": {"ascii": "a-xn--b.c", "unicode": "a-xn--b.c"}, "written": "a-xn--b.c"},
 {"id": "choice-host-name.options-edges.46", "format": "host-name", "options": {"refuse_idn": false}, "input": "a-xn--b.c", "accepted": {"ascii": "a-xn--b.c", "unicode": "a-xn--b.c"}, "written": "a-xn--b.c"},
 {"id": "choice-host-name.options-edges.47", "format": "host-name", "options": {"refuse_idn": true}, "input": "\u00e9", "refused": {"reason": "INTERNATIONALIZED_LABEL", "index": 0}},
-{"id": "choice-host-name.options-edges.48", "format": "host-name", "options": {"refuse_idn": false}, "input": "\u00e9", "accepted": {"ascii": "xn--9ca", "unicode": "\u00e9"}, "written": "\u00e9"}
+{"id": "choice-host-name.options-edges.48", "format": "host-name", "options": {"refuse_idn": false}, "input": "\u00e9", "accepted": {"ascii": "xn--9ca", "unicode": "\u00e9"}, "written": "\u00e9"},
+{"id": "choice-host-name.options-edges.49", "format": "host-name", "options": {"refuse_idn": true}, "input": "ab--c.example", "refused": {"reason": "RESERVED_HYPHENS", "index": 2}},
+{"id": "choice-host-name.options-edges.50", "format": "host-name", "options": {"refuse_idn": false}, "input": "ab--c.example", "refused": {"reason": "RESERVED_HYPHENS", "index": 2}},
+{"id": "choice-host-name.options-edges.51", "format": "host-name", "options": {"refuse_idn": true}, "input": "a.ab--c", "refused": {"reason": "RESERVED_HYPHENS", "index": 4}},
+{"id": "choice-host-name.options-edges.52", "format": "host-name", "options": {"refuse_idn": false}, "input": "a.ab--c", "refused": {"reason": "RESERVED_HYPHENS", "index": 4}},
+{"id": "choice-host-name.options-edges.53", "format": "host-name", "options": {"refuse_idn": true}, "input": "b\u00fccher..a", "refused": {"reason": "INTERNATIONALIZED_LABEL", "index": 0}},
+{"id": "choice-host-name.options-edges.54", "format": "host-name", "options": {"refuse_idn": false}, "input": "b\u00fccher..a", "refused": {"reason": "EMPTY_LABEL", "index": 7}},
+{"id": "choice-host-name.options-edges.55", "format": "host-name", "options": {"refuse_idn": true}, "input": [97, 55296, 46, 98], "refused": {"reason": "INTERNATIONALIZED_LABEL", "index": 0}},
+{"id": "choice-host-name.options-edges.56", "format": "host-name", "options": {"refuse_idn": false}, "input": [97, 55296, 46, 98], "refused": {"reason": "CHARACTER_NOT_PERMITTED", "index": 1}},
+{"id": "choice-host-name.empty-label.1", "format": "host-name", "input": "a_b..c", "refused": {"reason": "LABEL_CHARACTER", "index": 1}}
 ]}

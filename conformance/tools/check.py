@@ -476,6 +476,96 @@ def write_faults(cases_dir: Path) -> list[str]:
     return faults
 
 
+# The four options that narrow a read, held by rules of their own, sharing no code with the scans: a
+# text is its code points, or its octets where a case states octets, so that an index counts what
+# the case counts and an octet past ASCII stands for a character beyond it.
+REFUSES = ("refuse_idn", "refuse_no_port", "refuse_relative", "refuse_fragment")
+SCHEME = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*:")
+
+
+def units(case: dict) -> list[int] | None:
+    given = case.get("input")
+    if isinstance(given, str):
+        return [ord(c) for c in given]
+    if isinstance(given, list):
+        return given
+    return list(bytes.fromhex(case["octets"])) if isinstance(case.get("octets"), str) else None
+
+
+def first_idn_label(t: list[int]) -> int | None:
+    """The start of the first label beginning ``xn--`` in any case or holding a unit past ASCII."""
+    start = 0
+    for i in range(len(t) + 1):
+        if i == len(t) or t[i] == ord("."):
+            label = t[start:i]
+            lead = bytes(c | 0x20 if 0x41 <= c <= 0x5A else c for c in label[:4] if c < 0x80)
+            if any(c > 0x7F for c in label) or (len(label) >= 4 and lead == b"xn--"):
+                return start
+            start = i + 1
+    return None
+
+
+def refuse_faults(cases_dir: Path) -> list[str]:
+    """Each refusal for one of the four reasons is at its place, and a text a read under the option
+    accepts holds nothing the option refuses."""
+    faults: list[str] = []
+    for path in lc.family_files(cases_dir):
+        try:
+            cases = json.loads(path.read_text(encoding="ascii"))["cases"]
+        except (ValueError, KeyError, TypeError, UnicodeDecodeError):
+            continue
+        for case in cases if isinstance(cases, list) else []:
+            options = case.get("options") if isinstance(case, dict) else None
+            t = units(case) if isinstance(options, dict) else None
+            if t is None or not any(options.get(n) is True for n in REFUSES):
+                continue
+            refused = case.get("refused") if isinstance(case.get("refused"), dict) else {}
+            reason, index = refused.get("reason"), refused.get("index")
+            text = "".join(chr(c) if c < 0x80 else "\ufffd" for c in t)
+            colon = -1 if text.startswith("[") else text.find(":")
+            host = (
+                text[: text.find("]") + 1]
+                if text.startswith("[")
+                else text[: len(text) if colon < 0 else colon]
+            )
+            port = text[len(host) + 1 :] if len(host) < len(text) else ""
+            ends = [text.find(c) for c in "?#" if c in text]
+            scheme = SCHEME.match(text[: min(ends, default=len(text))]) is not None
+            idn = first_idn_label(
+                [ord(c) if c < "\x80" else 0x80 for c in host]
+                if case["format"] == "host-port"
+                else t
+            )
+            if case["format"] == "host-port" and (
+                host.startswith("[") or set(host) <= set("0123456789.")
+            ):
+                idn = None
+            want = {
+                "FRAGMENT": ("refuse_fragment", t.index(ord("#")) if ord("#") in t else None),
+                "MISSING_SCHEME": ("refuse_relative", None if scheme else 0),
+                "MISSING_PORT": ("refuse_no_port", len(t) if not port else None),
+                "INTERNATIONALIZED_LABEL": ("refuse_idn", idn),
+            }.get(reason)
+            where = f"{path.stem}: case {case.get('id', '?')}"
+            if want is not None and (options.get(want[0]) is not True or index != want[1]):
+                faults.append(f"{where}: {reason} at {index}, where {want[0]} gives {want[1]}")
+            if (
+                reason == "HOST"
+                and options.get("refuse_idn") is True
+                and idn is not None
+                and index > idn
+            ):
+                faults.append(
+                    f"{where}: HOST at {index}, past the internationalized label at {idn}"
+                )
+            if "accepted" in case:
+                held = {"refuse_fragment": "#" not in text, "refuse_relative": scheme,
+                        "refuse_no_port": bool(port), "refuse_idn": idn is None}  # fmt: skip
+                for name in (n for n in REFUSES if options.get(n) is True and not held[n]):
+                    faults.append(f"{where}: accepted, where {name} refuses the text")
+    return faults
+
+
 def address(name: str, octets: int, reasons: list[str]) -> lc.Format:
     return lc.Format(
         name,
@@ -655,7 +745,7 @@ def main() -> None:
     parser.add_argument("--cases", type=Path)
     args = parser.parse_args()
     cases = args.cases or HERE.parent / "cases"
-    faults = write_faults(cases)
+    faults = write_faults(cases) + refuse_faults(cases)
     for fault in faults:
         print(fault)
     # The shared check runs whatever the hub's found, so that each fault of either is named.

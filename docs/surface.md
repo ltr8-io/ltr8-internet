@@ -3,11 +3,13 @@
 A port is the same questions in its language's idiom. This is the map: a row is a question asked
 of every port, stated without a host's words, and a column is a port's name for it. An empty cell
 says the port has no such entry point. A name a port adds or changes is added or changed here in
-the same change. Before a port's first version its names are free; after it, a rename is a major
-version.
+the same change. Before a port's first version its names are free; after it, a released name is
+renamed only where the ruling quoted in ltr8-io/ltr8-internet#80 says so, in the next minor version
+agreed in every port.
 
-The names are those of each port at `main`. Every port has released 1.0.0, so a rename of a name
-that a port released is a major version. Every port's `main` has replaced its parsers with formats,
+The names are those of each port at `main`. Every port has released 1.0.0, so a name that a port
+released is renamed only where the ruling quoted in ltr8-io/ltr8-internet#80 says so, in the next
+minor version agreed in every port. Every port's `main` has replaced its parsers with formats,
 in no release yet, and each column names the formats. The README of the Java, the Python and the
 Go, What the formats replace, and of the TypeScript and the Rust, From 1.0, list what each replaces.
 The suite states four options that narrow a read by the names `refuse_idn`, `refuse_no_port`,

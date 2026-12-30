@@ -989,7 +989,7 @@ from the left, then the name:
 | `PERCENT_ENCODED` | a `%` | the first |
 | `TRAILING_DOT` | the text ends in `.` | that `.` |
 | `EMPTY_LABEL` | two dots together, or a leading one | the empty label's place |
-| `INTERNATIONALIZED_LABEL` | under `refuse_idn`, a label beginning `xn--`, in any case, or holding a character beyond ASCII | the label's start |
+| `INTERNATIONALIZED_LABEL` | under `refuse_idn`, a label beginning `xn--`, in any case, or holding a character beyond ASCII, a lone surrogate and a maximal subpart of an ill-formed sequence among them (A text given as octets) | the label's start |
 | `NOT_AN_A_LABEL` | a label beginning `xn--` whose rest is no Punycode, decodes to ASCII alone, or does not encode back to itself | the label's start |
 | `LABEL_CHARACTER` | in a label of ASCII, other than a letter, digit or hyphen | that character |
 | `LABEL_HYPHEN` | a label beginning or ending with a hyphen | that hyphen |
@@ -1009,10 +1009,16 @@ check of a label takes time that grows with its length, and some with its square
 characters at most. A U-label short enough to be judged and still too long as an A-label is refused
 for it in the table's place.
 
+`EMPTY_LABEL` is a label's check, and not the whole text's: an empty label is judged in its place
+among the labels, from the left, so `a_b..c` is `LABEL_CHARACTER` at 1.
+
 Under `refuse_idn` a label that is internationalized is refused for `INTERNATIONALIZED_LABEL` first
 of its checks, but for `LABEL_TOO_LONG` where its size alone tells: a label the option refuses is
 not judged by IDNA's rules, so `BÜCHER.example` is `INTERNATIONALIZED_LABEL` at 0, and not
-`CHARACTER_NOT_PERMITTED` at 1. The labels before it are judged first, and the text before them.
+`CHARACTER_NOT_PERMITTED` at 1. The labels before it are judged first, and the text before them,
+and the labels after it are not: `bücher..a` is `INTERNATIONALIZED_LABEL` at 0, and not
+`EMPTY_LABEL` at 7. `ab--c.example` is `RESERVED_HYPHENS` at 2, since a label is internationalized
+by a leading `xn--` alone where it is ASCII, and not by `--` in its third and fourth places.
 Only a parser with `refuse_idn` gives it, and `host` never does.
 
 A U-label's own checks are made in this order: `NOT_NFC`, `RESERVED_HYPHENS`, `LABEL_HYPHEN`, and
@@ -1088,9 +1094,12 @@ family's rule puts a refusal at the start where its exact position is not specif
 the empty text and `ht tp://x` are each `MISSING_SCHEME` at 0, and under the option the last is not
 `COLON_IN_FIRST_SEGMENT` at 5, which a reference with no scheme alone can give. Under the URI
 grammar `NON_ASCII` is judged before it. `FRAGMENT` is met after every fault before the `#`, and
-before one after it: the octets of `s:a#` and then `BF`, under `refuse_fragment`, are `FRAGMENT` at
-3, and not `NOT_UCSCHAR` at 4. Each comes before every constraint but a length, so a text with a
-fragment that `schemes` refuses is `FRAGMENT` under `refuse_fragment`.
+before every other fault after it. Under the URI grammar `NON_ASCII` comes before it wherever it
+stands, as it comes before every other reason: `s:#é` under `refuse_fragment` is `NON_ASCII` at 3 as
+a `uri-reference`, and `FRAGMENT` at 2 as an `iri-reference`. Under the IRI grammar the octets of
+`s:a#` and then `BF`, under `refuse_fragment`, are `FRAGMENT` at 3, and not `NOT_UCSCHAR` at 4. Each
+comes before every constraint but a length, so a text with a fragment that `schemes` refuses is
+`FRAGMENT` under `refuse_fragment`.
 
 **`punycode`**, its length first (The length of a text), then read from the left: the basic code
 points, then each integer's digits.
@@ -1225,8 +1234,8 @@ Options are the library's own surface, which no RFC speaks of; their answers are
 
 | Capability | Cases | A port lacks it where |
 |---|---:|---|
-| `lone_surrogates` | 121 | its string cannot hold a lone surrogate, or is octets |
-| `octets` | 1,541 | it has no read that takes octets |
+| `lone_surrogates` | 123 | its string cannot hold a lone surrogate, or is octets |
+| `octets` | 1,543 | it has no read that takes octets |
 | `NOT_UNICODE` | 5 | its string cannot hold a lone surrogate for the expansion to refuse, or is octets |
 | `TOO_LONG` | 9 | its value cannot hold a text the writer refuses for it |
 | `CODE_POINT` | 4 | its string cannot hold a lone surrogate, or is octets |
@@ -1296,7 +1305,7 @@ Java's reads of Punycode answer only whether, so it has no kind to give this lim
 | [`choice-eui-colon`](choice-eui-colon.json) | 12 | EUIs separated by `:`, and mixed separators | the library's choice; RFC 9542 section 1.1 writes `-` |
 | [`choice-host`](choice-host.json) | 12 | A bare IPv6 address as a host, and zone identifiers refused | the library's choice and the owner's ruling, beside RFC 3986 section 3.2.2 and RFC 6874 |
 | [`choice-host-port`](choice-host-port.json) | 19 | An empty host, IPvFuture literals, zone identifiers, and ports above 65535, refused | the owner's ruling, beside RFC 3986 sections 3.2.2 and 3.2.3, RFC 6874 and RFC 6335 section 6 |
-| [`choice-host-name`](choice-host-name.json) | 104 | Names a lookup might map or trim: UTS #46 mappings, trailing dots, percent-encoding, a last label beginning with a digit, and `refuse_idn`, at its edges: a later label, an A-label in any case, a label's size and its own faults, and the faults of the text, of an earlier label and of the name | the library's choice: IDNA2008 without UTS #46; its reading of RFC 1123 section 2.1 for the last label |
+| [`choice-host-name`](choice-host-name.json) | 113 | Names a lookup might map or trim: UTS #46 mappings, trailing dots, percent-encoding, a last label beginning with a digit, an empty label after an earlier label's fault, and `refuse_idn`, at its edges: a later label, an A-label in any case, `--` that is no A-label, a lone surrogate, a label's size and its own faults, and the faults of the text, of an earlier label, of a later empty label and of the name | the library's choice: IDNA2008 without UTS #46; its reading of RFC 1123 section 2.1 for the last label |
 | [`choice-ipv6-mixed`](choice-ipv6-mixed.json) | 10 | Addresses with an IPv4 address in their last 32 bits outside `::ffff:0:0/96`, written in hexadecimal | the library's choice, against RFC 5952 section 5's recommendation |
 | [`choice-length-limit`](choice-length-limit.json) | 331 | References, URI Templates and mailboxes of any dot-atom domain at the length limit and past it, by default, set lower, set higher and to its upper bound, and below and at a least length, of the format and not, in ASCII and beyond it, and octets that are no UTF-8, of a reference and a mailbox; lengths that admit nothing; each refusal for a length with its `count` | this README, The length of a text |
 | [`choice-mailbox`](choice-mailbox.json) | 60 | Quoted local parts, comments, obsolete forms and address literals, refused in every mode | the owner's ruling, beside RFC 5321 section 4.1.2, RFC 5322 sections 3.4.1 and 4.4, RFC 6531 section 3.3 |
@@ -1307,9 +1316,9 @@ Java's reads of Punycode answer only whether, so it has no kind to give this lim
 | [`eui-written`](eui-written.json) | 14 | EUIs written from their octets, an octet of a zero high digit among them, and lower case read and written in upper | RFC 9542 section 1.1 |
 | [`host`](host.json) | 117 | Each form of a host and its refusals, and a name of each leading octet of UTF-8 | RFC 3987 section 2.2's `ihost`; this README |
 | [`host-patterns`](host-patterns.json) | 521 | Texts that a host's own functions take and the grammar does not, or refuse and it does not: digits and letters of other scripts, a sign or an underscore in a number, `inet_aton`'s forms, a line's end, letters that fold to ASCII's, lone surrogates in a host, an IPv4-mapped address inside a network, and more than 30 marks on a letter | as each case's format; UAX #15 for the marks; this README, The options |
-| [`octets`](octets.json) | 1,493 | Octets that are no UTF-8, in each format but `punycode` and `uri-template`: each maximal subpart of an ill-formed sequence refused where a lone surrogate would be, the index counting octets, in each place of a text and at its end, beside whole characters and other faults, in labels about the greatest they may be, and each leading octet of UTF-8 before the octets just outside those that may follow it | RFC 3629 section 4 for what is a character; this README, The formats |
+| [`octets`](octets.json) | 1,495 | Octets that are no UTF-8, in each format but `punycode` and `uri-template`: each maximal subpart of an ill-formed sequence refused where a lone surrogate would be, the index counting octets, in each place of a text and at its end, beside whole characters and other faults, in labels about the greatest they may be, and each leading octet of UTF-8 before the octets just outside those that may follow it | RFC 3629 section 4 for what is a character; this README, The formats |
 | [`host-port`](host-port.json) | 188 | Each form of a host with a port, an empty one and none, leading zeros, a name's length, each fault, the delimiters first, and a name of each leading octet of UTF-8 | RFC 3986 sections 3.2.2 and 3.2.3; this README |
-| [`host-port-options`](host-port-options.json) | 278 | `refuse_idn`, `refuse_no_port`, `min_port` and `max_port`, alone and together, and refused; the first two at their edges: a later label, the delimiters before the host, the host before a port's absence and its absence before its characters and value, IP literals, IPv4 addresses and `host:` | this README |
+| [`host-port-options`](host-port-options.json) | 286 | `refuse_idn`, `refuse_no_port`, `min_port` and `max_port`, alone and together, and refused; the first two at their edges: a later label, the delimiters before the host, the host before a port's absence and its absence before its characters and value, IP literals, IPv4 addresses and `host:` | this README |
 | [`host-name-idna`](host-name-idna.json) | 540 | U-labels and A-labels, each check of RFC 5891 section 5.4 and the order of them, RFC 5892's properties and contexts, the Bidi rule, a label's length, and each leading octet of UTF-8 | RFC 5891, RFC 5892, RFC 5893, RFC 3492 |
 | [`host-name-ldh`](host-name-ldh.json) | 160 | Names of ASCII labels: every character, a label's and a name's length | RFC 1123 section 2.1, RFC 1035 section 2.3.4 |
 | [`ipv4`](ipv4.json) | 208 | Each dec-octet's bounds and leading zeros in each place, octet counts, characters | RFC 3986 section 3.2.2 |
@@ -1320,7 +1329,7 @@ Java's reads of Punycode answer only whether, so it has no kind to give this lim
 | [`mailbox-options`](mailbox-options.json) | 304 | `allow_dot_atom_domain` and `allow_internationalized`, alone and together, and a mailbox of each leading octet of UTF-8 | RFC 5322 section 3.4.1; RFC 6531 section 3.3 and RFC 6532 section 3.1, by the owner's ruling |
 | [`module-tables`](module-tables.json) | 53 | Texts first stated by one port's own tests, kept as cases; no port is the reference, and each answer is derived here as every other case's | as each case's format |
 | [`punycode`](punycode.json) | 199 | RFC 3492's samples read and written, the delimiter, digits and integers in each place, code points out of range, the overflow of section 6.4, lengths of 256 code points, 257 and thousands on each side, a text of each leading octet of UTF-8, a lone surrogate refused written, and two texts that hold the damp to 700 | RFC 3492 sections 5, 6 and 7.1; The choices |
-| [`reference-options`](reference-options.json) | 379 | `schemes`, `refuse_relative`, `refuse_fragment`, alone, together and empty; the two at their edges: a scheme's place that is none, `#` and `?` in each place, two `#`, `NON_ASCII` first, and a fault before and after each place they refuse | this README |
+| [`reference-options`](reference-options.json) | 395 | `schemes`, `refuse_relative`, `refuse_fragment`, alone, together and empty; the two at their edges: a scheme's place that is none, `#` and `?` in each place, two `#`, `NON_ASCII` first, before the `#` and after it, and a fault before and after each place they refuse | this README |
 | [`reference-structure`](reference-structure.json) | 216 | References of every shape and each fault of structure | RFC 3986 sections 3 and 4 |
 | [`rfc3492`](rfc3492.json) | 44 | RFC 3492's sample strings as A-labels and U-labels | RFC 3492 section 7.1; IDNA2008 |
 | [`rfc3986`](rfc3986.json) | 140 | RFC 3986's own references, read under each grammar | RFC 3986 sections 1.1.2, 3 and 5.4 |
@@ -1333,7 +1342,7 @@ Java's reads of Punycode answer only whether, so it has no kind to give this lim
 | [`uri-template-options`](uri-template-options.json) | 92 | `max_level` at each level, after the grammar, and refused | RFC 6570 section 1.2; this README |
 | [`uritemplate-test`](uritemplate-test.json) | 145 | uritemplate-test's extended and negative cases, converted | uritemplate-test, below; RFC 6570; The choices |
 | [`writing-options`](writing-options.json) | 392 | Addresses written under `within` and `excluding`, and networks under the rule `zero_host_bits`, `min_prefix`, `max_prefix`, `within` and `excluding`: at each network's edges and either side, at every member of a list, between them and out of order, a network named twice or with host bits, together and in the order judged; host names under `refuse_idn`; hosts and ports under `refuse_idn`, `refuse_no_port`, `min_port` and `max_port`, each bound at it and either side, every host kind, and `refuse_idn` judged before each other option | this README, A write and The options |
-| Total | 9,458 | | |
+| Total | 9,493 | | |
 
 Every verdict and every value in the suite is computed twice, by `../tools/write_cases.py`'s
 scans, written from this README, and by an independent reading that shares no code with them:

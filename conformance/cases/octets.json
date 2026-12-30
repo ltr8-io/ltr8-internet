@@ -910,6 +910,8 @@
 {"id": "octets.iri-reference.options.1", "format": "iri-reference", "options": {"refuse_fragment": true}, "octets": "733a6123bf", "refused": {"reason": "FRAGMENT", "index": 3}},
 {"id": "octets.host-port.options.1", "format": "host-port", "options": {"max_port": 1}, "octets": "613a3830bf", "refused": {"reason": "PORT", "index": 4}},
 {"id": "octets.host-port.options.2", "format": "host-port", "options": {"refuse_no_port": true}, "octets": "61bf", "refused": {"reason": "HOST", "index": 1}},
+{"id": "octets.host-name.options.2", "format": "host-name", "options": {"refuse_idn": true}, "octets": "61bf2e62", "refused": {"reason": "INTERNATIONALIZED_LABEL", "index": 0}},
+{"id": "octets.host-name.options.3", "format": "host-name", "octets": "61bf2e62", "refused": {"reason": "CHARACTER_NOT_PERMITTED", "index": 1}},
 {"id": "octets.labels.1", "format": "host-name", "octets": "61616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161bf", "refused": {"reason": "CHARACTER_NOT_PERMITTED", "index": 58}},
 {"id": "octets.labels.2", "format": "host-name", "octets": "c3bc2e61616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161bf2e6465", "refused": {"reason": "CHARACTER_NOT_PERMITTED", "index": 61}},
 {"id": "octets.labels.3", "format": "host-port", "octets": "61616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161bf3a3830", "refused": {"reason": "HOST", "index": 58}},
