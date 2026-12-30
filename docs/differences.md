@@ -181,15 +181,6 @@ case of the suite asks any of them.
   `NAME_TOO_LONG` as the cause.
 - **An expansion's refusal has no `variable`** in any port: it has the reason and the index of the
   variable's name in the template.
-- **The index of a value's refused write under `refuse_idn` or `refuse_no_port`.** A host name's
-  and a host and port's write of a value refused under either option is given an index in some
-  ports and none in others. The Java and the TypeScript hand the write refusal the text the write
-  would have made, a host name's as its U-labels, and the index into it. The Go gives -1, the
-  Python `None`, and the Rust no index. The Rust's `HostPortFormat::write_parts` names the index of
-  `refuse_idn` within the name it is given, and none for `refuse_no_port`. A reference's write is of
-  its text in every port, and keeps the read's index, so `s:a#f` under `refuse_fragment` is
-  `FRAGMENT` at 3. The contract allows either, and no case compares the index of a write's refusal
-  (`conformance/cases/README.md`, A write).
 - **A refusal's index counts bytes in the Go**, an `int` that is -1 where a reason names no
   position, in every error. The `*...SyntaxError` types hold `Reason` and `Index`, and a refusal by
   an option, `*...ConstraintError`, holds a `Constraint` and no index. The cases count code points,
