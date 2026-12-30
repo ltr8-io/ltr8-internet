@@ -19,12 +19,12 @@ here.
 Every port has released 1.0.0, on 2026-12-17, and the Java and the TypeScript 1.0.1 the same day.
 The conformance suite's stated cases are written, in `conformance/cases/`, to version 3 of the case
 format, and each port's own test asks them. Every port's reader, on its `main`, not released, reads
-version 3, at this hub's `407e720`; the Python's, the Go's and the Rust's are each the reader its
+version 3, at this hub's `fca64b7`; the Python's, the Go's and the Rust's are each the reader its
 language's ports share, with an adapter of the port's own. Every port's `main` holds formats in
 place of its parsers, in no release. The suite states four options that narrow a read as
 `refuse_idn`, `refuse_no_port`, `refuse_relative` and `refuse_fragment`, each refusing as syntax
-(ltr8-io/ltr8-internet#80); `407e720` is before them, and every port's `main` holds them as
-`allow_idn`, `allow_no_port`, `allow_relative` and `allow_fragment`, each a constraint. The
+(ltr8-io/ltr8-internet#80); every port's `main` holds them by those names, each refusing as
+syntax, and the four constraints of 1.0.0 that they replace are removed, in no release. The
 comparison of ports is not written.
 
 Each question the library answers, and its name in each port, is in `docs/surface.md`. A new
