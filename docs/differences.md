@@ -32,10 +32,9 @@ port's `main` holds the four and reads their cases. Each port's own count of the
 
 No port
 declares `write_options` or `count`: each writes under options through its formats, and each one's
-length refusals carry the count. The TypeScript's reader asks the writer's reason of each refused
-write of Punycode of `punycodeWriteRefusal`, a function of `src/punycode.ts` that the package does
-not export, so it declares no `write_reasons`; a caller of the package's `encodePunycode` is
-answered `undefined`, and no reason.
+length refusals carry the count. No port declares `write_reasons`: the Java's reader asks the
+writer's reason of each refused write of Punycode of `Idna.writePunycode`, and the TypeScript's of
+`writePunycode`, each of which throws for it.
 
 - The Java's `IriConstraintException`, `MailboxConstraintException` and
   `UriTemplateConstraintException` have `bound()` and `count()`, and its `ReadRefusal`'s `length` is
@@ -53,23 +52,6 @@ answered `undefined`, and no reason.
   `Length`, of `constraint`, `count` and `bound`, the two figures each a `u64`.
 
 ## Ones that change an answer
-
-- **A lone surrogate written as Punycode.** The suite refuses the write of a text holding one, with
-  the writer's reason `CODE_POINT`, since its Punycode is a text every read refuses (the manager's
-  reading; `conformance/cases/README.md`, The writer's reasons). The Java's `Idna.encodePunycode` at
-  its `main`, not released, refuses it with an empty `Optional`, where its 1.0.1 wrote U+D800 as
-  `ib9b`, a change of an answer its changelog records. It judges the surrogate before it encodes,
-  after a text's 256 code points, so `punycode.value.14` to `.18` agree with it on the verdict; its
-  write gives no reason. The Python's `encode_punycode` at its `main`, not released, run, refuses
-  it in the suite's order, with an `InternetTextError`, a `ValueError`, whose `reason` is
-  `CODE_POINT`: `punycode.value.17`, of 257 code points, with its `PunycodeLimitError` of
-  `TOO_LONG`, and `punycode.value.18`, of 101 code points whose Punycode would have 284, with the
-  `InternetTextError`, before it encodes. Its 1.0.0 raised a `ValueError` that names no reason, and
-  its changelog records the change of the error's type and `args`. The TypeScript's
-  `encodePunycode` at its `main`, not released, refuses it in the suite's order, answering
-  `undefined` with no reason, where its 1.0.1 wrote U+D800 as `ib9b`, a change of an answer its
-  changelog records. The Go's and the Rust's strings cannot hold one, and they lack
-  `lone_surrogates`.
 
 - **The Unicode version a host name is judged by.** Each port judges by its host's version, so two
   hosts of different versions may part, in one port or between two, by the rule in

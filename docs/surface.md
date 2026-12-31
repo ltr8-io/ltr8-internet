@@ -131,12 +131,13 @@ and a write.
 | Question | Java | TypeScript | Python | Go | Rust |
 | --- | --- | --- | --- | --- | --- |
 | Read Punycode, answering nothing where it refuses | `Idna.decodePunycode(text)`, an `Optional` | `decodePunycode(text)` | `try_decode_punycode(text)` | | `.ok()` of the `Result`, the language's |
-| Read Punycode, raising a refusal | | `parsePunycode(text)` | `decode_punycode(text)` | `DecodePunycode(text)`, and an `error` | `decode_punycode(text)`, a `Result<String, PunycodeError>` |
+| Read Punycode, raising a refusal | `Idna.readPunycode(text)` | `parsePunycode(text)` | `decode_punycode(text)` | `DecodePunycode(text)`, and an `error` | `decode_punycode(text)`, a `Result<String, PunycodeError>` |
 | Why and where a text is no Punycode, without raising | | `punycodeRefusal(text)` | | the `error` of every read | the `Err` of every read |
-| A refusal of a text: its reason, its index | | `PunycodeSyntaxError`: `reason`, `index` | `PunycodeSyntaxError`: `reason`, `index` | `*PunycodeSyntaxError`: `Reason`, `Index` | `PunycodeError::Syntax`: `reason`, `index` |
-| A text past the limit, read or written: which, its figure, and where | | `PunycodeLimitError`, a `RangeError`: `limit`, `'TOO_LONG'`; `bound`, a `number`, 256; `index`, 0 of a text read; in the data, `PunycodeLimitRefusal`; `encodePunycode` answers `undefined` past it | `PunycodeLimitError`: `limit`, `TOO_LONG`, whose type is `PunycodeLimit`; `bound`, an `int`; `index`, an `int`, or `None` of a text written | `*PunycodeLimitError`: `Limit`, `LimitTooLong`, whose text is `TOO_LONG`; `Bound`, an `int64`; `Index`, -1 of a text written | `PunycodeError::Limit`: `limit`, `PunycodeLimit::TooLong`; `bound`, an `i64`; `index`, an `Option<usize>`, `None` of a text written |
-| Every refusal of a read or a write | | `PunycodeParserError`, the type `PunycodeSyntaxError \| PunycodeLimitError`, with the guard `isPunycodeParserError(e)`; `instanceof` narrows over it, and a caller keeps a default arm | `PunycodeError`, a `ValueError`: a `PunycodeSyntaxError` or a `PunycodeLimitError`, and no other; a write's refusal of a lone surrogate is an `InternetTextError`, which is neither | `PunycodeError`, an interface that `*PunycodeSyntaxError` and `*PunycodeLimitError` alone implement, the target of `errors.As`; a type switch over it has a `default` | `PunycodeError`, the enum of `Syntax` and `Limit`, `#[non_exhaustive]`, so a `match` on it has an arm for the rest |
-| Write a text as Punycode, answering nothing where it refuses | `Idna.encodePunycode(text)`, an `Optional` | `encodePunycode(text)` | `encode_punycode(text)`, which raises: a `PunycodeLimitError` past the limit, and an `InternetTextError` of `CODE_POINT` for a text holding a lone surrogate | `EncodePunycode(text)`, and an `error` | `encode_punycode(text)`, a `Result` |
+| A refusal of a text: its reason, its index | `PunycodeSyntaxException`: `reason()`, `index()` | `PunycodeSyntaxError`: `reason`, `index` | `PunycodeSyntaxError`: `reason`, `index` | `*PunycodeSyntaxError`: `Reason`, `Index` | `PunycodeError::Syntax`: `reason`, `index` |
+| A text past the limit, read or written: which, its figure, and where | `PunycodeLimitException`: `limit()`, `TOO_LONG`, of `PunycodeLimitException.Limit`; `bound()`, a `long`, 256; `index()`, 0 of a text read and -1 of a text written; `Idna.decodePunycode` and `Idna.encodePunycode` answer an empty `Optional` past it | `PunycodeLimitError`, a `RangeError`: `limit`, `'TOO_LONG'`; `bound`, a `number`, 256; `index?`, 0 of a text read and absent of a text written; in the data, `PunycodeLimitRefusal`; `decodePunycode` and `encodePunycode` answer `undefined` past it | `PunycodeLimitError`: `limit`, `TOO_LONG`, whose type is `PunycodeLimit`; `bound`, an `int`; `index`, an `int`, or `None` of a text written | `*PunycodeLimitError`: `Limit`, `LimitTooLong`, whose text is `TOO_LONG`; `Bound`, an `int64`; `Index`, -1 of a text written | `PunycodeError::Limit`: `limit`, `PunycodeLimit::TooLong`; `bound`, an `i64`; `index`, an `Option<usize>`, `None` of a text written |
+| Every refusal of a read or a write | `PunycodeParserException`, sealed and abstract, an `IllegalArgumentException`: a `PunycodeSyntaxException` or a `PunycodeLimitException`, and no other; a write's refusal of a lone surrogate is an `InternetTextException`, which is neither | `PunycodeParserError`, the type `PunycodeSyntaxError \| PunycodeLimitError`, with the guard `isPunycodeParserError(e)`; `instanceof` narrows over it, and a caller keeps a default arm; a write's refusal of a lone surrogate is an `InternetTextError`, which is neither | `PunycodeError`, a `ValueError`: a `PunycodeSyntaxError` or a `PunycodeLimitError`, and no other; a write's refusal of a lone surrogate is an `InternetTextError`, which is neither | `PunycodeError`, an interface that `*PunycodeSyntaxError` and `*PunycodeLimitError` alone implement, the target of `errors.As`; a type switch over it has a `default` | `PunycodeError`, the enum of `Syntax` and `Limit`, `#[non_exhaustive]`, so a `match` on it has an arm for the rest |
+| Write a text as Punycode, answering nothing where it refuses | `Idna.encodePunycode(text)`, an `Optional` | `encodePunycode(text)` |  |  | `.ok()` of the `Result`, the language's |
+| Write a text as Punycode, raising a refusal | `Idna.writePunycode(text)`: a `PunycodeLimitException` past the limit, and an `InternetTextException` of `CODE_POINT` for a text holding a lone surrogate | `writePunycode(text)`: a `PunycodeLimitError` past the limit, and an `InternetTextError` of `'CODE_POINT'` for a text holding a lone surrogate | `encode_punycode(text)`: a `PunycodeLimitError` past the limit, and an `InternetTextError` of `CODE_POINT` for a text holding a lone surrogate | `EncodePunycode(text)`, and an `error` | `encode_punycode(text)`, a `Result` |
 | RFC 5892's derived property of a code point | `Idna.property(codePoint)` | `idnaProperty(codePoint)` | `idna_property(character)`, its name | `IDNAPropertyOf(r)` | `idna_property(character)`, an `IdnaProperty` |
 | The first character a label may not hold | `Idna.characterViolation(label)`, an `Optional<Idna.Violation>`: `rule()`, `index()`, `message()` | `idnaCharacterViolation(label)`, an `IdnaCharacterViolation` or `undefined`: `rule`, `index`, `message` | `idna_character_violation(label)`, the character's index, an `int`, or `None` | `IDNACharacterViolation(label)`, the character's index in bytes, and whether there is one | `idna_character_violation(label)`, an `Option` of its place in bytes |
 | Whether RFC 5893's rule applies, and what it refuses | `Idna.hasRightToLeft`, `Idna.bidiViolation`, an `Optional<Idna.Violation>` of rule `BIDI_RULE_1` to `BIDI_RULE_6` | `idnaHasRightToLeft`, `idnaBidiViolation`, an `IdnaViolation` of rule `'BIDI_RULE_1'` to `'BIDI_RULE_6'`, or `undefined` | `idna_has_right_to_left(label)`, `idna_bidi_violation(label)`, the condition's number, 1 to 6, or `None` | `IDNAHasRightToLeft(label)`, `IDNABidiViolation(label)`, the condition's number, 1 to 6, and whether there is one | `idna_has_right_to_left(label)`, `idna_bidi_violation(label)`, an `Option<IdnaBidiRule>` |
@@ -147,20 +148,20 @@ text is refused before it is read, and a text whose Punycode would be longer is 
 suite the refusal is the reason `TOO_LONG`: of a read, a reason of the format, and of a write, a
 writer's reason (`conformance/cases/README.md`, The writer's reasons). In a port it is a limit, a
 kind of refusal of its own beside syntax and a constraint (ltr8-io-standards `docs/limits.md`),
-whose limit a reader compares with the case's reason: the TypeScript, the Python, the Go and the
-Rust refuse a read with their limit error, with the figure, 256, so `TOO_LONG` is no reason of their
-syntax error. The Python, the Go and the Rust refuse a write with the same limit error, with no
-index; the TypeScript's `encodePunycode` answers `undefined`. The Java's reads answer only whether,
-and its write `Idna.encodePunycode` answers an empty `Optional`, so it has no kind for it.
+whose limit a reader compares with the case's reason: every port refuses a read with its limit
+error, with the figure, 256, so `TOO_LONG` is no reason of its syntax error. Every port refuses a
+write with the same limit error, with no index. The Java's and the TypeScript's forms that answer
+nothing where they refuse, `Idna.decodePunycode` and `Idna.encodePunycode`, and `decodePunycode`
+and `encodePunycode`, answer an empty `Optional` and `undefined`, and give no reason.
 
 A text holding a lone surrogate is refused written too, with the writer's reason `CODE_POINT`, since
 every read refuses the code point its Punycode decodes to; this is the manager's reading, on which
 the owner has not ruled. A write refuses in the manager's order: a text of more than 256 code points
 for `TOO_LONG`, then a lone surrogate for `CODE_POINT`, before any of it is encoded, then a
-Punycode of more than 256 code points for `TOO_LONG`. The Python's `encode_punycode`, on its
-`main`, not released, refuses it with an `InternetTextError`, a `ValueError` whose `reason` is
-`CODE_POINT`; no other port gives a reason for it
-([`differences.md`](differences.md), Ones that change an answer).
+Punycode of more than 256 code points for `TOO_LONG`. On its `main`, not released, the Java's
+`Idna.writePunycode` refuses it with an `InternetTextException`, and the TypeScript's
+`writePunycode` and the Python's `encode_punycode` with an `InternetTextError`, each of the reason
+`CODE_POINT`. The Go's and the Rust's strings cannot hold one.
 
 ## References and mailboxes: `uri-reference`, `iri-reference`, `mailbox`
 
@@ -278,16 +279,18 @@ the read of that text refuses, so that the write of the value read is the write 
 `SCOPED_ADDRESS`; an EUI of another width than the format's, `EUI_WIDTH`; a prefix length outside 0
 to the family's width, given by parts, `PREFIX_LENGTH`; and a port outside -1 to 65535, `PORT`. No
 value of the suite's shape is one of them, so no case asks them ([`differences.md`](differences.md),
-Of the surface). The Java's Punycode is written by `Idna.encodePunycode`, which answers an empty
-`Optional` past the limit and of a text holding a lone surrogate, and gives no reason (Punycode and
-IDNA2008 over one label, above).
+Of the surface). The Java's Punycode is written by `Idna.writePunycode`, which throws a
+`PunycodeLimitException` past the limit and an `InternetTextException` of `CODE_POINT` of a text
+holding a lone surrogate, and by `Idna.encodePunycode`, which answers an empty `Optional` for
+either (Punycode and IDNA2008 over one label, above).
 
 The TypeScript's formats refuse as the read of the text refuses. Its value is its canonical text,
 which holds no scope, so it has no `SCOPED_ADDRESS`: it refuses at `unwritable`, with a reason of
 `InternetTextError`, an EUI of another width than the format's, `EUI_WIDTH`; a prefix length given
 by parts that is no integer of 0 to the family's width, `PREFIX_LENGTH`; and a port given by parts
-that is no integer of 0 to 65535 nor `undefined`, `PORT`. Its `encodePunycode` on its `main` answers
-`undefined` past the limit and of a text holding a lone surrogate, and gives no reason.
+that is no integer of 0 to 65535 nor `undefined`, `PORT`. Its `writePunycode` on its `main` throws a
+`PunycodeLimitError` past the limit and an `InternetTextError` of `CODE_POINT` of a text holding a
+lone surrogate, and its `encodePunycode` answers `undefined` for either.
 
 The Python's formats write a value, the parts of an address, a network and an EUI, and a text as
 given, and refuse as the read of the text refuses. Its write of a host name answers the name's
