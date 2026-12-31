@@ -37,19 +37,22 @@ writer's reason of each refused write of Punycode of `Idna.writePunycode`, and t
 `writePunycode`, each of which throws for it.
 
 - The Java's `IriConstraintException`, `MailboxConstraintException` and
-  `UriTemplateConstraintException` have `bound()` and `count()`, and its `ReadRefusal`'s `length` is
-  handed the count.
+  `UriTemplateConstraintException` have `bound()` and `count()`, each a `long`, `count()` -1 on
+  every other constraint, and its `ReadRefusal`'s `length` is handed the count.
 - The TypeScript's `IriConstraintError`, `MailboxConstraintError` and `UriTemplateConstraintError`
-  have `bound` and `count`, each a `number`, absent on every other constraint, and its
+  have `bound` and `count`, each a `number`, `count` absent on every other constraint, and its
   `readRefusal`'s `length` is handed the count.
 - The Python's `IriConstraintError`, `MailboxConstraintError` and `UriTemplateConstraintError` have
-  `bound` and `count`, each an `int`, `None` on every other constraint, and its `ReadRefusal`'s
-  `length` is handed the count.
+  `bound` and `count`, each an `int`, `count` `None` on every other constraint, and its
+  `ReadRefusal`'s `length` is handed the count.
 - The Go's `IRIConstraintError`, `MailboxConstraintError` and `URITemplateConstraintError` have
-  `Count` and `Bound`, each an `int64`, -1 on every other constraint, and its `ReadRefusal`'s
-  `Length` is handed the count.
+  `Count` and `Bound`, each an `int64`, `Count` -1 on every other constraint, and its
+  `ReadRefusal`'s `Length` is handed the count.
 - The Rust's `IriParserError`, `MailboxParserError` and `UriTemplateParserError` refuse a length as
   `Length`, of `constraint`, `count` and `bound`, the two figures each a `u64`.
+
+What every other constraint's bound is, a template's level, a network's prefix length and a host
+and port's port among them, is in [`surface.md`](surface.md), The length of a text.
 
 ## Ones that change an answer
 
